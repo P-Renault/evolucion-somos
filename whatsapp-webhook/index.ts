@@ -1,47 +1,517 @@
-// Leer primero permite detectar el caso crítico: Meta notificó el estado
-          // antes de que whatsapp-api persistiera el mensaje saliente.
-          const { data: existing, error: readError } = await supabase
+
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const VERIFY_TOKEN = Deno.env.get("WHATSAPP_WEBHOOK_VERIFY_TOKEN") || "";
+const APP_SECRET = Deno.env.get("META_APP_SECRET") || "";
+const WABA_ID = Deno.env.get("WHATSAPP_BUSINESS_ACCOUNT_ID") || "";
+const PHONE_NUMBER_ID = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID") || "";
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+
+const supabase = SUPABASE_URL && SERVICE_ROLE_KEY
+  ? createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    })
+  : null;
+
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function cleanPhone(value: unknown) {
+  return String(value || "").replace(/[^0-9]/g, "");
+}
+
+function messageBody(message: any) {
+  if (message?.type === "text") return message.text?.body || null;
+  if (message?.type === "image") return message.image?.caption || "[Imagen recibida]";
+  if (message?.type === "video") return message.video?.caption || "[Video recibido]";
+  if (message?.type === "audio") return "[Audio recibido]";
+  if (message?.type === "document") {
+    return message.document?.filename
+      ? `[Documento: ${message.document.filename}]`
+      : "[Documento recibido]";
+  }
+  if (message?.type === "sticker") return "[Sticker recibido]";
+  if (message?.type === "location") return "[Ubicación recibida]";
+  if (message?.type === "contacts") return "[Contacto recibido]";
+  return `[${message?.type || "Mensaje recibido"}]`;
+}
+
+async function verifySignature(req: Request, raw: string) {
+  if (!APP_SECRET) return false;
+
+  const header = req.headers.get("x-hub-signature-256") || "";
+  if (!header.startsWith("sha256=")) return false;
+
+  const expected = header.slice(7);
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(APP_SECRET),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+
+  const signature = new Uint8Array(
+    await crypto.subtle.sign(
+      "HMAC",
+      key,
+      new TextEncoder().encode(raw),
+    ),
+  );
+
+  const actual = Array.from(signature)
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+
+  if (actual.length !== expected.length) return false;
+
+  let diff = 0;
+  for (let i = 0; i < actual.length; i++) {
+    diff |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+
+  return diff === 0;
+}
+
+async function ensureContact(phone: string, name: string | null) {
+  if (!supabase) {
+    throw new Error("Supabase service role no está configurado.");
+  }
+
+  const { data: existing, error: lookupError } = await supabase
+    .from("contacts")
+    .select("id,name")
+    .eq("phone", phone)
+    .maybeSingle();
+
+  if (lookupError) {
+    throw new Error(`Error buscando contacto WhatsApp: ${lookupError.message}`);
+  }
+
+  if (existing?.id) {
+    if (name && (!existing.name || existing.name === phone)) {
+      const { error: updateError } = await supabase
+        .from("contacts")
+        .update({ name })
+        .eq("id", existing.id);
+
+      if (updateError) {
+        throw new Error(`Error actualizando nombre del contacto: ${updateError.message}`);
+      }
+    }
+
+    return existing.id as string;
+  }
+
+  const { data, error } = await supabase
+    .from("contacts")
+    .insert({
+      phone,
+      name: name || phone,
+      contact_type: "Prospecto",
+      source: "WhatsApp",
+    })
+    .select("id")
+    .single();
+
+  if (error || !data?.id) {
+    const { data: raced } = await supabase
+      .from("contacts")
+      .select("id")
+      .eq("phone", phone)
+      .maybeSingle();
+
+    if (raced?.id) return raced.id as string;
+
+    throw new Error(
+      `No fue posible asociar el contacto WhatsApp: ${
+        error?.message || "contacto no encontrado"
+      }`,
+    );
+  }
+
+  return data.id as string;
+}
+
+async function syncConversation(args: {
+  contactId: string;
+  phone: string;
+  businessPhone: string | null;
+  phoneNumberId: string;
+  wabaId: string;
+  timestamp: string;
+  direction: "inbound" | "outbound";
+}) {
+  if (!supabase) {
+    throw new Error("Supabase service role no está configurado.");
+  }
+
+  const { data, error } = await supabase.rpc(
+    "whatsapp_sync_conversation",
+    {
+      p_contact_id: args.contactId,
+      p_phone_number: args.phone,
+      p_business_phone: args.businessPhone,
+      p_phone_number_id: args.phoneNumberId,
+      p_waba_id: args.wabaId,
+      p_message_timestamp: args.timestamp,
+      p_direction: args.direction,
+    },
+  );
+
+  if (error || !data) {
+    throw new Error(
+      `No fue posible sincronizar la conversación: ${
+        error?.message || "sin ID de conversación"
+      }`,
+    );
+  }
+
+  return data as string;
+}
+
+// Evita retrocesos de estado por notificaciones que llegan fuera de orden.
+const statusRank: Record<string, number> = {
+  sent: 1,
+  delivered: 2,
+  read: 3,
+};
+
+function shouldAdvanceStatus(
+  current: string | null,
+  incoming: string | null,
+) {
+  if (!incoming) return false;
+
+  if (incoming === "failed") {
+    return current !== "failed";
+  }
+
+  if (current === "failed") return false;
+
+  if (!current || current === "received") return true;
+
+  return (statusRank[incoming] ?? 0) > (statusRank[current] ?? 0);
+}
+
+Deno.serve(async (req) => {
+  // Verificación de Meta y diagnóstico.
+  if (req.method === "GET") {
+    const url = new URL(req.url);
+
+    if (url.searchParams.get("check") === "health") {
+      return json({
+        ok: !!supabase && !!VERIFY_TOKEN && !!APP_SECRET,
+        service: "whatsapp-webhook",
+        verify_configured: !!VERIFY_TOKEN,
+        signature_configured: !!APP_SECRET,
+        waba_configured: !!WABA_ID,
+        phone_number_id_configured: !!PHONE_NUMBER_ID,
+        supabase_configured: !!supabase,
+        checks: {
+          database_client: !!supabase,
+          meta_signature: !!APP_SECRET,
+          verification_token: !!VERIFY_TOKEN,
+        },
+      });
+    }
+
+    const mode = url.searchParams.get("hub.mode");
+    const token = url.searchParams.get("hub.verify_token");
+    const challenge = url.searchParams.get("hub.challenge");
+
+    if (mode === "subscribe" && token && token === VERIFY_TOKEN) {
+      return new Response(challenge || "", { status: 200 });
+    }
+
+    return json({
+      ok: false,
+      error: "Webhook verification failed.",
+    }, 403);
+  }
+
+  if (req.method !== "POST") {
+    return json({ ok: false, error: "Method not allowed" }, 405);
+  }
+
+  if (!supabase) {
+    return json({
+      ok: false,
+      error: "Supabase service role no está configurado.",
+    }, 503);
+  }
+
+  if (!APP_SECRET) {
+    return json({
+      ok: false,
+      error: "META_APP_SECRET no está configurado; se rechazan webhooks sin verificación de firma.",
+    }, 503);
+  }
+
+  const raw = await req.text();
+
+  if (!(await verifySignature(req, raw))) {
+    return json({
+      ok: false,
+      error: "Invalid webhook signature.",
+    }, 403);
+  }
+
+  let eventId: string | null = null;
+
+  try {
+    const payload = JSON.parse(raw);
+
+    if (payload?.object !== "whatsapp_business_account") {
+      return json({ ok: true, ignored: true });
+    }
+
+    // Guardar el evento original antes de procesarlo.
+    const firstChange = payload?.entry?.[0]?.changes?.[0];
+
+    const eventInsert = await supabase
+      .from("whatsapp_webhook_events")
+      .insert({
+        waba_id: payload?.entry?.[0]?.id || WABA_ID || null,
+        phone_number_id:
+          firstChange?.value?.metadata?.phone_number_id ||
+          PHONE_NUMBER_ID ||
+          null,
+        field: firstChange?.field || null,
+        received_at: new Date().toISOString(),
+        payload,
+        processing_status: "received",
+        error_message: null,
+      })
+      .select("id")
+      .single();
+
+    if (eventInsert.error) {
+      throw new Error(
+        `No fue posible registrar el evento: ${eventInsert.error.message}`,
+      );
+    }
+
+    eventId = eventInsert.data.id;
+
+    let processedMessages = 0;
+    let processedStatuses = 0;
+    let unmatchedStatuses = 0;
+    let ignoredStatuses = 0;
+
+    const statusWarnings: string[] = [];
+    const processingWarnings: string[] = [];
+
+    for (const entry of payload.entry || []) {
+      for (const change of entry.changes || []) {
+        const value = change?.value || {};
+
+        const metadataPhone = cleanPhone(
+          value?.metadata?.display_phone_number,
+        );
+
+        const phoneNumberId = String(
+          value?.metadata?.phone_number_id || PHONE_NUMBER_ID || "",
+        );
+
+        const wabaId = String(entry?.id || WABA_ID || "");
+
+        if (
+          PHONE_NUMBER_ID &&
+          phoneNumberId &&
+          phoneNumberId !== PHONE_NUMBER_ID
+        ) {
+          continue;
+        }
+
+        // RECEPCIÓN DE MENSAJES ENTRANTES.
+        for (const message of value.messages || []) {
+          const phone = cleanPhone(message.from);
+
+          if (!phone || !message.id) continue;
+
+          const contactName =
+            value.contacts?.find(
+              (contact: any) =>
+                cleanPhone(contact?.wa_id) === phone,
+            )?.profile?.name || null;
+
+          const timestamp = message.timestamp
+            ? new Date(Number(message.timestamp) * 1000).toISOString()
+            : new Date().toISOString();
+
+          // Persistir primero el mensaje. La asociación con contacts/RPC es
+          // secundaria y nunca debe impedir que el historial reciba el wamid.
+          const { data: savedMessage, error: saveError } = await supabase
             .from("whatsapp_messages")
-            .select("id,direction,status,raw")
-            .eq("wamid", status.id)
-            .maybeSingle();
+            .upsert({
+              phone_number: phone,
+              direction: "inbound",
+              message_type: message.type || "unknown",
+              body: messageBody(message),
+              wamid: message.id,
+              status: "received",
+              contact_name: contactName,
+              message_timestamp: timestamp,
+              conversation_id: null,
+              phone_number_id: phoneNumberId || null,
+              waba_id: wabaId || null,
+              raw: {
+                ...message,
+                metadata_phone: metadataPhone,
+                metadata: value.metadata || {},
+              },
+            }, {
+              onConflict: "wamid",
+            })
+            .select("id")
+            .single();
 
-          if (readError) throw new Error(`whatsapp_messages status lookup: ${readError.message}`);
+          if (saveError || !savedMessage?.id) {
+            throw new Error(
+              `whatsapp_messages inbound: ${saveError?.message || "No se obtuvo el ID del mensaje"}`,
+            );
+          }
 
+          processedMessages++;
+
+          // Enriquecimiento no bloqueante: un fallo de contacto o del RPC
+          // queda registrado, pero el mensaje entrante permanece disponible.
+          try {
+            const contactId = await ensureContact(phone, contactName);
+            const conversationId = await syncConversation({
+              contactId,
+              phone,
+              businessPhone: metadataPhone || null,
+              phoneNumberId,
+              wabaId,
+              timestamp,
+              direction: "inbound",
+            });
+
+            const { error: linkError } = await supabase
+              .from("whatsapp_messages")
+              .update({ conversation_id: conversationId })
+              .eq("id", savedMessage.id);
+
+            if (linkError) {
+              throw new Error(`No fue posible asociar el mensaje a la conversación: ${linkError.message}`);
+            }
+          } catch (associationError) {
+            const detail = associationError instanceof Error
+              ? associationError.message
+              : String(associationError);
+            processingWarnings.push(`Mensaje ${message.id} guardado sin asociación: ${detail}`);
+            console.warn("[whatsapp-webhook] Mensaje guardado; asociación pendiente", {
+              wamid: message.id,
+              phone,
+              error: detail,
+            });
+          }
+        }
+
+        // ACTUALIZACIÓN DE ESTADOS DE MENSAJES SALIENTES.
+        for (const status of value.statuses || []) {
+          if (!status?.id || !status?.status) {
+            ignoredStatuses++;
+            continue;
+          }
+
+          // Meta puede notificar el estado unos instantes antes de que la
+          // función de envío termine de persistir el mensaje. Reintentar brevemente.
+          let existing: any = null;
+          for (let attempt = 0; attempt < 4; attempt++) {
+            const { data, error: readError } = await supabase
+              .from("whatsapp_messages")
+              .select("id,direction,status,raw")
+              .eq("wamid", status.id)
+              .maybeSingle();
+
+            if (readError) {
+              throw new Error(
+                `whatsapp_messages status lookup: ${readError.message}`,
+              );
+            }
+            if (data?.id) {
+              existing = data;
+              break;
+            }
+            if (attempt < 3) {
+              await new Promise((resolve) => setTimeout(resolve, 300));
+            }
+          }
+
+          // Si sigue sin existir, el evento conserva el payload completo y
+          // la advertencia permite reconciliación posterior sin perder evidencia.
           if (!existing?.id) {
             unmatchedStatuses++;
             statusWarnings.push(`${status.id}:${status.status}`);
-            console.warn("[whatsapp-webhook] Estado sin mensaje asociado", {
-              wamid: status.id,
-              status: status.status,
-              recipient_id: status.recipient_id || null,
-              timestamp: status.timestamp || null,
-            });
-            // No marcarlo como procesado: el payload completo queda conservado
-            // en whatsapp_webhook_events para diagnóstico/reconciliación posterior.
+
+            console.warn(
+              "[whatsapp-webhook] Estado sin mensaje asociado",
+              {
+                wamid: status.id,
+                status: status.status,
+                recipient_id: status.recipient_id || null,
+                timestamp: status.timestamp || null,
+              },
+            );
+
             continue;
           }
 
           if (existing.direction !== "outbound") {
             ignoredStatuses++;
-            console.warn("[whatsapp-webhook] Estado recibido para mensaje no saliente", {
-              wamid: status.id,
-              direction: existing.direction,
-            });
+
+            console.warn(
+              "[whatsapp-webhook] Estado recibido para mensaje no saliente",
+              {
+                wamid: status.id,
+                direction: existing.direction,
+              },
+            );
+
             continue;
           }
 
+          const previousHistory = Array.isArray(
+            existing.raw?.status_history,
+          )
+            ? existing.raw.status_history
+            : [];
+
+          const alreadyRecorded = previousHistory.some((item: any) =>
+            item?.status === status.status &&
+            String(item?.timestamp || "") === String(status.timestamp || "") &&
+            String(item?.id || "") === String(status.id || "")
+          );
           const mergedRaw = {
             ...(existing.raw || {}),
             latest_status: status,
-            status_history: [
-              ...((Array.isArray(existing.raw?.status_history) ? existing.raw.status_history : [])),
-              status,
-            ].slice(-20),
+            status_history: alreadyRecorded
+              ? previousHistory.slice(-20)
+              : [...previousHistory, status].slice(-20),
           };
 
-          const update: Record<string, unknown> = { raw: mergedRaw };
-          if (shouldAdvanceStatus(existing.status || null, status.status)) {
+          const update: Record<string, unknown> = {
+            raw: mergedRaw,
+          };
+
+          if (
+            shouldAdvanceStatus(
+              existing.status || null,
+              status.status,
+            )
+          ) {
             update.status = status.status;
           }
 
@@ -50,19 +520,40 @@
             .update(update)
             .eq("id", existing.id);
 
-          if (updateError) throw new Error(`whatsapp_messages status update: ${updateError.message}`);
+          if (updateError) {
+            throw new Error(
+              `whatsapp_messages status update: ${updateError.message}`,
+            );
+          }
+
           processedStatuses++;
         }
       }
     }
-    const warningText = statusWarnings.length
-      ? `Estados sin mensaje asociado (${unmatchedStatuses}): ${statusWarnings.join(", ")}`
-      : null;
 
-    const { error: eventUpdateError } = await supabase.from("whatsapp_webhook_events")
-      .update({ processing_status: "processed", error_message: warningText }).eq("id", eventId);
+    const warningParts: string[] = [];
+    if (statusWarnings.length) {
+      warningParts.push(
+        `Estados sin mensaje asociado (${unmatchedStatuses}): ${statusWarnings.join(", ")}`,
+      );
+    }
+    if (processingWarnings.length) {
+      warningParts.push(...processingWarnings);
+    }
+    const warningText = warningParts.length ? warningParts.join(" | ").slice(0, 4000) : null;
+
+    const { error: eventUpdateError } = await supabase
+      .from("whatsapp_webhook_events")
+      .update({
+        processing_status: "processed",
+        error_message: warningText,
+      })
+      .eq("id", eventId);
+
     if (eventUpdateError) {
-      throw new Error(`No fue posible cerrar el evento webhook: ${eventUpdateError.message}`);
+      throw new Error(
+        `No fue posible cerrar el evento webhook: ${eventUpdateError.message}`,
+      );
     }
 
     return json({
@@ -72,14 +563,29 @@
       processed_statuses: processedStatuses,
       unmatched_statuses: unmatchedStatuses,
       ignored_statuses: ignoredStatuses,
-      warnings: statusWarnings,
+      warnings: [...statusWarnings, ...processingWarnings],
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = error instanceof Error
+      ? error.message
+      : String(error);
+
     if (eventId && supabase) {
-      await supabase.from("whatsapp_webhook_events")
-        .update({ processing_status: "error", error_message: message }).eq("id", eventId);
+      await supabase
+        .from("whatsapp_webhook_events")
+        .update({
+          processing_status: "error",
+          error_message: message,
+        })
+        .eq("id", eventId);
     }
-    return json({ ok: false, event_id: eventId, error: message }, 500);
+
+    console.error("[whatsapp-webhook] Error:", message);
+
+    return json({
+      ok: false,
+      event_id: eventId,
+      error: message,
+    }, 500);
   }
 });
