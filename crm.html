@@ -1216,7 +1216,7 @@ async function waLoadConversationList(){
  try{
   let data=[],offset=0,page=[];
   do{
-   const result=await client.from('whatsapp_messages').select('*').order('message_timestamp',{ascending:false}).range(offset,offset+999);
+   const result=await client.from('whatsapp_messages').select('*').eq('is_deleted',false).order('message_timestamp',{ascending:false}).range(offset,offset+999);
    if(result.error)throw result.error;
    page=result.data||[];data.push(...page);offset+=page.length;
   }while(page.length===1000);
@@ -1238,7 +1238,15 @@ async function waLoadConversationList(){
    g.messages.sort((a,b)=>new Date(a.message_timestamp||0)-new Date(b.message_timestamp||0));
    return g;
   }).sort((a,b)=>new Date(b.latest.message_timestamp||0)-new Date(a.latest.message_timestamp||0));
-  await waLoadConversationState(client);
+  // El estado auxiliar nunca debe bloquear el historial principal.
+  // Si la tabla no existe, falla RLS o expira la sesión, mostramos igualmente
+  // las conversaciones y usamos valores por defecto (no archivadas / sin lectura).
+  try{
+   await waLoadConversationState(client);
+  }catch(stateError){
+   console.warn('[WhatsApp] No se pudo cargar el estado auxiliar; se muestra el historial igualmente:',stateError?.message||stateError);
+   waConversationState={};
+  }
   waRenderConversationList();
  }catch(e){
   list.innerHTML=`<div class="wa-error">No fue posible sincronizar el historial.<br><span>${waEsc(e?.message||String(e))}</span></div>`;
@@ -1321,7 +1329,7 @@ async function waLoadConversation(phoneOverride){
   if(!rows.length){
    let data=[],offset=0,page=[];
    do{
-    const result=await client.from('whatsapp_messages').select('*').order('message_timestamp',{ascending:true}).range(offset,offset+999);
+    const result=await client.from('whatsapp_messages').select('*').eq('is_deleted',false).order('message_timestamp',{ascending:true}).range(offset,offset+999);
     if(result.error)throw result.error;
     page=result.data||[];data.push(...page);offset+=page.length;
    }while(page.length===1000);
