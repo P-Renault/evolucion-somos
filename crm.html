@@ -1205,8 +1205,9 @@ async function waSaveConversationState(phone,patch){
 }
 function waUnreadCount(group){
  const state=waConversationState[group.phone];
- // Si nunca se abrió la conversación, todos sus mensajes entrantes están pendientes.
- const readAt=state?.last_read_at?new Date(state.last_read_at).getTime():0;
+ // Si nunca se registró una lectura, todos los mensajes entrantes están pendientes.
+ if(!state?.last_read_at)return group.messages.filter(m=>m.direction==='inbound'&&m.is_deleted!==true).length;
+ const readAt=new Date(state.last_read_at).getTime();
  return group.messages.filter(m=>m.direction==='inbound'&&m.is_deleted!==true&&new Date(m.message_timestamp||m.created_at||0).getTime()>readAt).length;
 }
 async function waLoadConversationList(){
@@ -1220,6 +1221,8 @@ async function waLoadConversationList(){
    if(result.error)throw result.error;
    page=result.data||[];data.push(...page);offset+=page.length;
   }while(page.length===1000);
+  // is_deleted puede ser NULL en registros históricos; solo ocultar true.
+  data=data.filter(m=>m.is_deleted!==true);
   waAllMessages=data;
   const groups=new Map();
   for(const m of data){
@@ -1238,7 +1241,12 @@ async function waLoadConversationList(){
    g.messages.sort((a,b)=>new Date(a.message_timestamp||0)-new Date(b.message_timestamp||0));
    return g;
   }).sort((a,b)=>new Date(b.latest.message_timestamp||0)-new Date(a.latest.message_timestamp||0));
-  await waLoadConversationState(client);
+  // El estado de lectura/archivo es auxiliar: si su tabla o RLS falla,
+  // no se debe impedir la visualización del historial de WhatsApp.
+  try{await waLoadConversationState(client)}catch(stateError){
+   console.warn('[WhatsApp] No se pudo cargar estado de conversaciones; se mostrará el historial igualmente:',stateError?.message||stateError);
+   waConversationState={};
+  }
   waRenderConversationList();
  }catch(e){
   list.innerHTML=`<div class="wa-error">No fue posible sincronizar el historial.<br><span>${waEsc(e?.message||String(e))}</span></div>`;
@@ -1360,23 +1368,21 @@ async function waLoadConversation(phoneOverride){
   const client=waClient();if(!client)throw new Error('Cliente Supabase no disponible.');
   // Consultar siempre Supabase para evitar mostrar una copia antigua.
   // La lista y el historial abierto se actualizan por separado.
-  // Buscar tanto el formato internacional con '+' como el formato normalizado.
-  // No filtrar is_deleted=false en SQL: las filas antiguas pueden tener NULL.
-  const phoneVariants=[to,`+${to}`];
-  let freshRows=[],offset=0,page=[];
+  // No filtrar por igualdad literal del teléfono: Meta/CRM pueden almacenar
+  // 569..., +569... u otros formatos equivalentes. Tampoco usar eq(false),
+  // porque excluye filas antiguas cuyo is_deleted es NULL.
+  let allRows=[],offset=0,page=[];
   do{
    const result=await client.from('whatsapp_messages')
     .select('*')
-    .in('phone_number',phoneVariants)
     .order('message_timestamp',{ascending:true})
     .range(offset,offset+999);
    if(result.error)throw result.error;
    page=result.data||[];
-   freshRows.push(...page);
+   allRows.push(...page);
    offset+=page.length;
   }while(page.length===1000);
-  // Normalizar en cliente para cubrir números históricos con espacios o prefijos.
-  freshRows=freshRows.filter(m=>waCleanPhone(m.phone_number)===to);
+  const freshRows=allRows.filter(m=>waCleanPhone(m.phone_number)===to&&m.is_deleted!==true);
   const otherMessages=(waAllMessages||[]).filter(m=>waCleanPhone(m.phone_number)!==to);
   waAllMessages=[...otherMessages,...freshRows];
   let rows=freshRows;
