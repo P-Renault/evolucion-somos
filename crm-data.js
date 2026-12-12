@@ -164,6 +164,16 @@ export const CRMStore={
   if(error){console.warn('crm_sale update:',error);return null}
   return data;
  },
+ async listSalePayments(saleId){
+  if(!sb||!authUser||!saleId)return[];
+  const{data,error}=await sb.from('crm_sale_payments').select('*').eq('sale_id',saleId).order('payment_date',{ascending:false});
+  if(error){console.warn('crm_sale_payments list:',error);return[]}return data||[];
+ },
+ async registerSalePayment(saleId,payment){
+  if(!sb||!authUser||!saleId)return null;
+  const{data,error}=await sb.rpc('crm_register_sale_payment',{p_sale_id:saleId,p_amount:payment.amount,p_payment_method:payment.payment_method,p_payment_date:payment.payment_date,p_reference:payment.reference,p_receipt_number:payment.receipt_number,p_notes:payment.notes});
+  if(error){console.warn('crm_register_sale_payment:',error);return null}return data;
+ },
  async subscribeRealtime(callback){
   if(!sb||!authUser||typeof callback!=='function')return null;
   const channel=sb.channel('somos-crm-b108')

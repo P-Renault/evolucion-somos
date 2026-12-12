@@ -1,17 +1,23 @@
-NUVORA CRM · NV-03 · TARJETAS MÓVILES DE VENTAS
+# NUVORA CRM · NV-03.1 · Registro y trazabilidad de cobros
 
-Instalación:
-1. Respaldar el crm.html actualmente publicado.
-2. Reemplazar únicamente crm.html por el incluido en este paquete.
-3. Publicar el archivo y recargar el CRM en el móvil.
+## Archivos
+- `NV-03.1-REGISTRO-COBROS.sql`: crea el historial de cobros y la RPC transaccional.
+- `crm.html`: incorpora formulario de cobro, fecha/hora efectiva, referencia, comprobante e historial en el detalle de venta.
+- `crm-data.js`: incorpora lectura del historial y llamada RPC.
 
-Cambios:
-- En móvil, la tabla de ventas se oculta y se muestra una tarjeta por venta.
-- En escritorio se conserva la tabla.
-- La tarjeta sigue el mismo sistema visual de las tarjetas de cotizaciones.
-- Incluye número, estado comercial, cliente, fecha, estado de cobro, total, pagado/saldo, cantidad de ítems, vencimiento y acciones Ver/Editar.
-- Los botones conservan los manejadores existentes.
+## Instalación
+1. Respaldar la base de datos.
+2. Ejecutar `NV-03.1-REGISTRO-COBROS.sql` en Supabase SQL Editor.
+3. Reemplazar `crm.html` y `crm-data.js` en el proyecto.
+4. Publicar el sitio. No desplegar Edge Functions ni modificar WhatsApp.
 
-No requiere SQL. No modifica crm-data.js, Supabase ni las funciones de WhatsApp.
-Validación técnica realizada: sintaxis del módulo JavaScript con Node.js.
-Pendiente: comprobación visual y funcional en el entorno publicado.
+## Comportamiento
+- Cada cobro nuevo se almacena como movimiento independiente.
+- Fecha y hora se guardan juntas en `payment_date` (`timestamptz`).
+- `reference` y `receipt_number` son opcionales; importe, medio y fecha/hora son obligatorios.
+- La RPC bloquea la fila de venta, valida el saldo y registra el movimiento y los totales en una sola transacción.
+- Para ventas ya pagadas o parcialmente pagadas antes de NV-03.1, se puede registrar el importe histórico faltante: se crea el movimiento documental sin volver a incrementar `paid_amount`. El sistema evita duplicar el total pagado.
+- Los cobros no pueden superar el saldo pendiente.
+
+## Pruebas pendientes en el entorno del usuario
+La sintaxis local y la estructura del paquete pueden verificarse antes de publicar, pero la ejecución real contra Supabase debe confirmarse en la instancia del usuario.
