@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05070c">
-<title>Somos Software · CRM + Inteligencia Comercial B10.10</title>
+<title>Somos Software · CRM + Inteligencia Comercial B10.15</title>
 <link rel="stylesheet" href="styles.css">
 <style>
 :root{--crm-bg:#05070c;--crm-panel:#08111b;--crm-line:#172432;--crm-cyan:#18c8f4;--crm-muted:#718095}
@@ -169,6 +169,13 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
  .sales-toolbar{display:grid;grid-template-columns:1fr 1fr}.sales-toolbar input{grid-column:1/-1;min-width:0}.sales-toolbar select{width:100%}
  .sale-detail-head{flex-direction:column}.sale-detail-grid{grid-template-columns:1fr}.sale-pay-grid{grid-template-columns:1fr}.sale-pay-grid .field.full{grid-column:auto}
 }
+
+
+/* B10.15 - selección y carga inmediata de conversación */
+.wa-chat-main-button{width:100%;min-height:72px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:rgba(24,200,244,.18)}
+.wa-chat-item{cursor:pointer;touch-action:manipulation}
+.wa-chat-item .wa-chat-side{pointer-events:auto}
+.wa-chat-main-button:focus-visible{outline:2px solid #18c8f4;outline-offset:-2px;border-radius:10px}
 
 </style>
 </head>
@@ -1254,7 +1261,17 @@ function waRenderConversationList(){
    </span>
   </div>`;
  }).join('');
- list.querySelectorAll('[data-wa-open]').forEach(btn=>btn.onclick=()=>waSelectConversation(btn.dataset.waOpen));
+ // Delegación: el listener permanece aunque la lista se reconstruya con innerHTML.
+ if(!list.dataset.waDelegated){
+  list.addEventListener('click',event=>{
+   const openButton=event.target.closest('[data-wa-open]');
+   if(openButton){event.preventDefault();event.stopPropagation();waSelectConversation(openButton.dataset.waOpen);return;}
+   const row=event.target.closest('[data-wa-row]');
+   if(row&&!event.target.closest('[data-wa-archive]'))waSelectConversation(row.dataset.waRow);
+  });
+  list.dataset.waDelegated='1';
+ }
+
  list.querySelectorAll('[data-wa-archive]').forEach(btn=>btn.onclick=async()=>{
   const phone=btn.dataset.waArchive;
   const archived=!!waConversationState[phone]?.is_archived;
@@ -1262,18 +1279,61 @@ function waRenderConversationList(){
   catch(e){alert('No fue posible actualizar el archivo de conversación: '+(e?.message||String(e)));}
  });
 }
-async function waSelectConversation(phone){
+function waRenderConversationRows(rows,to){
+ const box=$('#waConversation');if(!box)return;
+ const ordered=[...(rows||[])].sort((a,b)=>new Date(a.message_timestamp||a.created_at||0)-new Date(b.message_timestamp||b.created_at||0));
+ const g=waConversationCache.find(x=>x.phone===to);
+ const contact=ordered.find(x=>x.contact_name)?.contact_name||g?.name||to;
+ if($('#waContactLabel'))$('#waContactLabel').textContent=contact;
+ if($('#waConversationMeta'))$('#waConversationMeta').textContent=`+${to} · ${ordered.length} mensajes · historial completo`;
+ if(!ordered.length){
+  box.innerHTML='<div class="wa-empty"><div class="wa-empty-icon">◌</div><strong>Conversación sin mensajes registrados</strong><span>El contacto está seleccionado. Los mensajes nuevos aparecerán aquí cuando se reciban o se envíen.</span></div>';
+  return;
+ }
+ let lastDay='';
+ box.innerHTML=ordered.map(m=>{
+  const outbound=String(m.direction||'').toLowerCase()==='outbound';
+  const deleted=m.is_deleted===true;
+  const stamp=m.message_timestamp||m.created_at;
+  const date=stamp?new Date(stamp):null;
+  const validDate=date&&!Number.isNaN(date.getTime());
+  const day=validDate?date.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'';
+  const time=validDate?date.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}):'';
+  const status=String(m.status||'').toLowerCase();
+  const ticks=outbound?(status==='read'||status==='delivered'?'✓✓':status==='sent'?'✓':'') : '';
+  const statusClass=status==='read'?' read':status==='delivered'?' delivered':'';
+  const content=deleted?'[Mensaje ocultado]':waEsc(m.body||`[${m.message_type||'Mensaje'} sin texto]`);
+  const dayDivider=day&&day!==lastDay?`<div class="wa-day-divider"><span>${waEsc(day)}</span></div>`:'';
+  lastDay=day||lastDay;
+  return `${dayDivider}<div class="wa-bubble-row ${outbound?'outbound':'inbound'}"><div class="wa-bubble ${outbound?'outbound':'inbound'}"><div class="wa-bubble-author">${outbound?'TÚ':'CLIENTE'}</div><div class="wa-bubble-body">${content}</div><div class="wa-bubble-meta"><time>${waEsc(time)}</time>${outbound?`<span class="wa-message-status${statusClass}" title="${waEsc(status||'enviado')}">${ticks||'·'} ${waEsc(status||'enviado')}</span>`:''}</div></div></div>`;
+ }).join('');
+ box.scrollTop=box.scrollHeight;
+}
+function waSelectConversation(phone){
  const to=waCleanPhone(phone);if(!to)return;
+ // Actualizar inmediatamente la interfaz; no esperar a la escritura del estado leído.
  waSelectedPhone=to;
  if($('#waTo'))$('#waTo').value=to;
  const g=waConversationCache.find(x=>x.phone===to);
  if($('#waContactLabel'))$('#waContactLabel').textContent=g?.name||to;
- try{await waSaveConversationState(to,{last_read_at:new Date().toISOString()});}catch(e){console.warn('No se pudo marcar conversación como leída:',e)}
  waRenderConversationList();
- await waLoadConversation(to);
+ // Cargar primero desde los mensajes que ya alimentaron la bandeja.
+ const cached=(waAllMessages||[]).filter(m=>waCleanPhone(m.phone_number)===to);
+ const box=$('#waConversation');
+ if(box){
+  box.innerHTML='<div class="wa-empty"><div class="wa-empty-icon">◌</div><strong>Cargando conversación…</strong><span>Recuperando mensajes enviados y recibidos.</span></div>';
+  if(cached.length)waRenderConversationRows(cached,to);
+ }
+ waSetStatus(cached.length?`Conversación activa · ${cached.length} mensajes`:'Consultando historial…');
+ // Persistir lectura en segundo plano: un fallo de RLS/tabla no debe bloquear la apertura.
+ waSaveConversationState(to,{last_read_at:new Date().toISOString()})
+  .then(()=>waRenderConversationList())
+  .catch(e=>console.warn('No se pudo marcar la conversación como leída:',e));
+ // Consultar Supabase por RPC para obtener el historial completo y reconciliar el caché.
+ waLoadConversation(to,{preferCache:cached.length>0});
  if(window.matchMedia('(max-width:700px)').matches)$('#waConversation')?.scrollIntoView({behavior:'smooth',block:'start'});
 }
-async function waLoadConversation(phoneOverride){
+async function waLoadConversation(phoneOverride,options={}){
  const to=waCleanPhone(phoneOverride||waSelectedPhone||$('#waTo')?.value);
  const box=$('#waConversation');if(!box)return;
  if(!to){
@@ -1282,47 +1342,45 @@ async function waLoadConversation(phoneOverride){
   if($('#waConversationMeta'))$('#waConversationMeta').textContent='Selecciona un chat';
   return;
  }
- // Establecer la conversación seleccionada antes de consultar o renderizar.
  waSelectedPhone=to;
  if($('#waTo'))$('#waTo').value=to;
+ const requestId=(window.__waConversationRequestId=(window.__waConversationRequestId||0)+1);
+ const cached=(waAllMessages||[]).filter(m=>waCleanPhone(m.phone_number)===to);
+ if(cached.length&&!options.preferCache)waRenderConversationRows(cached,to);
+ if(!cached.length){
+  box.innerHTML='<div class="wa-empty"><div class="wa-empty-icon">◌</div><strong>Cargando conversación…</strong><span>Recuperando mensajes enviados y recibidos.</span></div>';
+ }
  waSetStatus('Cargando historial…');
- box.innerHTML='<div class="wa-empty"><div class="wa-empty-icon">◌</div><strong>Cargando conversación…</strong><span>Recuperando mensajes enviados y recibidos.</span></div>';
  try{
   const client=waClient();if(!client)throw new Error('Cliente Supabase no disponible.');
-  // La RPC compara el teléfono normalizado para admitir números guardados con +, espacios o guiones.
   const {data,error}=await client.rpc('whatsapp_get_conversation_messages',{p_phone_number:to});
   if(error)throw new Error(`No se pudo recuperar el historial normalizado. Ejecuta la migración B10.14: ${error.message}`);
+  if(requestId!==window.__waConversationRequestId||to!==waSelectedPhone)return;
   const rows=Array.isArray(data)?data:[];
-  rows.sort((a,b)=>new Date(a.message_timestamp||a.created_at||0)-new Date(b.message_timestamp||b.created_at||0));
-  const g=waConversationCache.find(x=>x.phone===to);
-  const contact=rows.find(x=>x.contact_name)?.contact_name||g?.name||to;
-  if($('#waContactLabel'))$('#waContactLabel').textContent=contact;
-  if($('#waConversationMeta'))$('#waConversationMeta').textContent=`+${to} · ${rows.length} mensajes · historial completo`;
-  if(!rows.length){
-   box.innerHTML='<div class="wa-empty"><div class="wa-empty-icon">◌</div><strong>Conversación sin mensajes registrados</strong><span>El número está seleccionado. Los mensajes nuevos aparecerán aquí cuando se reciban o se envíen.</span></div>';
+  // Si la RPC devuelve filas, usar la respuesta autoritativa. Si no, mantener el caché
+  // que ya permitió construir la lista y mostrar un diagnóstico visible.
+  if(rows.length){
+   waRenderConversationRows(rows,to);
+   waSetStatus(`Conversación activa · ${rows.length} mensajes`);
+  }else if(cached.length){
+   waRenderConversationRows(cached,to);
+   waSetStatus(`Conversación activa · ${cached.length} mensajes (caché)`);
   }else{
-   let lastDay='';
-   box.innerHTML=rows.map(m=>{
-    const outbound=m.direction==='outbound',deleted=m.is_deleted===true;
-    const stamp=m.message_timestamp||m.created_at;
-    const date=stamp?new Date(stamp):null;
-    const day=date&&!Number.isNaN(date.getTime())?date.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'';
-    const time=date&&!Number.isNaN(date.getTime())?date.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}):'';
-    const status=String(m.status||'').toLowerCase();
-    const ticks=outbound?(status==='read'?'✓✓':status==='delivered'?'✓✓':status==='sent'?'✓':'') : '';
-    const statusClass=status==='read'?' read':status==='delivered'?' delivered':'';
-    const content=deleted?'[Mensaje ocultado]':waEsc(m.body||`[${m.message_type||'Mensaje'} sin texto]`);
-    const dayDivider=day&&day!==lastDay?`<div class="wa-day-divider"><span>${waEsc(day)}</span></div>`:'';
-    lastDay=day||lastDay;
-    return `${dayDivider}<div class="wa-bubble-row ${outbound?'outbound':'inbound'}"><div class="wa-bubble ${outbound?'outbound':'inbound'}"><div class="wa-bubble-author">${outbound?'TÚ':'CLIENTE'}</div><div class="wa-bubble-body">${content}</div><div class="wa-bubble-meta"><time>${waEsc(time)}</time>${outbound?`<span class="wa-message-status${statusClass}" title="${waEsc(status||'enviado')}">${ticks||'·'} ${waEsc(status||'enviado')}</span>`:''}</div></div></div>`;
-   }).join('');
+   waRenderConversationRows([],to);
+   waSetStatus('Conversación sin mensajes');
   }
-  box.scrollTop=box.scrollHeight;
-  waSetStatus(`Conversación activa · ${rows.length} mensajes`);
   waRenderConversationList();
  }catch(e){
-  box.innerHTML=`<div class="wa-error">No fue posible cargar la conversación.<br><span>${waEsc(e?.message||String(e))}</span></div>`;
-  waSetStatus('Error al cargar conversación');
+  if(requestId!==window.__waConversationRequestId||to!==waSelectedPhone)return;
+  // No vaciar el chat si el historial ya está disponible en el caché de la bandeja.
+  if(cached.length){
+   waRenderConversationRows(cached,to);
+   waSetStatus(`Conversación activa · ${cached.length} mensajes (caché; RPC no disponible)`);
+   console.warn('RPC de historial no disponible; se conserva el historial cargado en la bandeja:',e);
+  }else{
+   box.innerHTML=`<div class="wa-error">No fue posible cargar la conversación.<br><span>${waEsc(e?.message||String(e))}</span></div>`;
+   waSetStatus('Error al cargar conversación');
+  }
  }
 }
 async function waSendMessage(){
