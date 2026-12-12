@@ -85,7 +85,16 @@ Deno.serve(async (req) => {
   if (req.method === "GET") {
     const url = new URL(req.url);
     if (url.searchParams.get("check") === "health") {
-      return json({ ok: !!supabase, service: "whatsapp-webhook", verify_configured: !!VERIFY_TOKEN, signature_configured: !!APP_SECRET, waba_configured: !!WABA_ID, phone_number_id_configured: !!PHONE_NUMBER_ID, supabase_configured: !!supabase });
+      return json({
+        ok: !!supabase && !!VERIFY_TOKEN && !!APP_SECRET,
+        service: "whatsapp-webhook",
+        verify_configured: !!VERIFY_TOKEN,
+        signature_configured: !!APP_SECRET,
+        waba_configured: !!WABA_ID,
+        phone_number_id_configured: !!PHONE_NUMBER_ID,
+        supabase_configured: !!supabase,
+        checks: { database_client: !!supabase, meta_signature: !!APP_SECRET, verification_token: !!VERIFY_TOKEN },
+      });
     }
     const mode = url.searchParams.get("hub.mode");
     const token = url.searchParams.get("hub.verify_token");
