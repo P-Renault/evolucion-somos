@@ -672,6 +672,14 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
     <div class="field"><label>TOTAL</label><input name="total" type="number" min="0" step="1" value="0"></div>
     <div class="field full"><label>NOTAS</label><textarea name="notes" rows="3" placeholder="Entrega, alcance, observaciones de cierre..."></textarea></div>
    </div>
+   <section class="sale-detail-items" id="saleEditTraceability" style="margin-top:14px;display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+     <div><h3 style="margin:0">Trazabilidad de pagos</h3><div class="module-note">Registro de fecha, hora, medio, referencia y comprobante de cada cobro.</div></div>
+     <button type="button" class="btnx" id="saleEditRegisterPayment">Registrar cobro</button>
+    </div>
+    <div id="saleEditPaymentSummary" class="sale-detail-grid" style="margin-top:10px"></div>
+    <div id="saleEditPaymentHistory" style="margin-top:10px"><div class="module-note">Cargando historial…</div></div>
+   </section>
    <div class="sale-convert-note">Una venta creada desde una cotización conserva la trazabilidad mediante <b>quote_id</b> y <b>lead_id</b>. El estado comercial del lead se mantiene en Ganado.</div>
    <div class="modal-actions"><button type="button" class="btnx" data-sale-close>Cancelar</button><button type="submit" class="btnx primary">Guardar venta</button></div>
   </form>
@@ -982,7 +990,7 @@ async function renderActivities(){
 
 
 
-let salesRowsCache=[];let saleEditingId=null;let saleDetailId=null;
+let salesRowsCache=[];let saleEditingId=null;let saleDetailId=null;let salePaymentReturnToEdit=false;
 const saleMoney=x=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(Number(x||0));
 const saleDate=x=>x?new Date(`${String(x).slice(0,10)}T12:00:00`).toLocaleDateString('es-CL',{day:'2-digit',month:'short',year:'numeric'}):'—';
 function saleNumber(){const d=new Date();return `VEN-${d.toISOString().slice(0,10).replaceAll('-','')}-${String(Math.floor(Math.random()*1000000)).padStart(6,'0')}`}
@@ -1055,6 +1063,28 @@ function salePayload(){
   notes:f.elements.notes.value.trim()||null
  };
 }
+async function renderSaleEditPaymentTraceability(s){
+ const summary=$('#saleEditPaymentSummary'),host=$('#saleEditPaymentHistory');
+ if(!summary||!host||!s)return;
+ const rows=await CRMStore.listSalePayments?.(s.id)||[];
+ const recorded=rows.reduce((n,p)=>n+Number(p.amount||0),0);
+ const undocumented=Math.max(0,Number(s.paid_amount||0)-recorded);
+ summary.innerHTML=`
+  <div class="sale-detail-card"><span>Total venta</span><b>${saleMoney(s.total)}</b></div>
+  <div class="sale-detail-card"><span>Pagado registrado</span><b>${saleMoney(s.paid_amount)}</b></div>
+  <div class="sale-detail-card"><span>Con trazabilidad</span><b>${saleMoney(recorded)}</b></div>
+  <div class="sale-detail-card"><span>Pago histórico sin detalle</span><b>${saleMoney(undocumented)}</b></div>`;
+ if(!rows.length){
+  host.innerHTML='<div class="module-note">Aún no hay cobros detallados asociados. Usa “Registrar cobro” para documentar fecha, hora, medio, referencia y comprobante. Los montos históricos se conservan.</div>';
+  return;
+ }
+ host.innerHTML=rows.map(p=>`<div class="sale-detail-card" style="margin-bottom:8px">
+  <span>${saleDate(p.payment_date)} · ${esc((p.payment_date||'').slice(11,16)||'')}</span>
+  <b>${saleMoney(p.amount)} · ${esc(p.payment_method||'—')}</b>
+  <div class="module-note">Referencia: ${esc(p.reference||'—')} · Comprobante: ${esc(p.receipt_number||'—')}</div>
+  ${p.notes?`<div class="module-note">${esc(p.notes)}</div>`:''}
+ </div>`).join('');
+}
 async function openSaleModal(id=''){
  saleEditingId=id||null;
  const f=$('#saleForm');f.reset();
@@ -1063,7 +1093,12 @@ async function openSaleModal(id=''){
    const s=salesRowsCache.find(x=>String(x.id)===String(id))||await CRMStore.getSale?.(id);
    if(!s)return;
    for(const k of ['sale_number','status','customer_name','customer_business','customer_email','customer_phone','sale_date','due_date','payment_method','paid_amount','subtotal','discount','tax','total','notes'])if(f.elements[k])f.elements[k].value=s[k]??'';
+   saleDetailId=id;
+   $('#saleEditTraceability').style.display='block';
+   await renderSaleEditPaymentTraceability(s);
  }else{
+   saleDetailId=null;
+   $('#saleEditTraceability').style.display='none';
    f.elements.sale_number.value=saleNumber();
    f.elements.status.value='Confirmada';
    f.elements.sale_date.value=new Date().toISOString().slice(0,10);
@@ -1143,7 +1178,9 @@ async function saveSalePayment(e){
   notes:f.notes.value.trim()||null
  });
  if(!result){alert('No se pudo registrar el cobro. Verifica que hayas ejecutado la migración NV-03.1 en Supabase.');return}
- closeSalePaymentModal();salesRowsCache=await listSales();renderSales();await openSaleDetail(s.id);
+ closeSalePaymentModal();salesRowsCache=await listSales();renderSales();
+ if(salePaymentReturnToEdit){salePaymentReturnToEdit=false;await openSaleModal(s.id)}
+ else await openSaleDetail(s.id);
 }
 async function renderSalePaymentHistory(saleId){
  const host=$('#salePaymentHistory');if(!host)return;
@@ -1264,7 +1301,7 @@ if($('#activitySearch')) $('#activitySearch').oninput=renderActivities;
 if($('#catalogNew'))$('#catalogNew').onclick=()=>openCatalogModal();if($('#catalogRefresh'))$('#catalogRefresh').onclick=renderCatalog;if($('#catalogSearch'))$('#catalogSearch').oninput=renderCatalog;if($('#catalogType'))$('#catalogType').onchange=renderCatalog;if($('#catalogState'))$('#catalogState').onchange=renderCatalog;if($('#catalogCategory'))$('#catalogCategory').onchange=renderCatalog;if($('#catalogForm'))$('#catalogForm').onsubmit=saveCatalog;$$('[data-catalog-close]').forEach(x=>x.onclick=closeCatalogModal);if($('#quoteCatalogAdd'))$('#quoteCatalogAdd').onclick=addCatalogItemToQuote;
 if($('#quoteRefresh'))$('#quoteRefresh').onclick=renderQuotes;if($('#quoteSearch'))$('#quoteSearch').oninput=renderQuotes;if($('#quoteStatus'))$('#quoteStatus').onchange=renderQuotes;if($('#quoteNew'))$('#quoteNew').onclick=()=>openQuoteModal();if($('#quoteAddItem'))$('#quoteAddItem').onclick=()=>{quoteItems.push({name:'',qty:1,price:0,description:''});renderQuoteItems();renderQuoteSummary()};if($('#quoteForm'))$('#quoteForm').onsubmit=saveQuote;$$('[data-quote-close]').forEach(x=>x.onclick=closeQuoteModal);$$('[data-quote-detail-close]').forEach(x=>x.onclick=closeQuoteDetail);if($('#quotePrint'))$('#quotePrint').onclick=printQuote;if($('#quoteWhatsApp'))$('#quoteWhatsApp').onclick=()=>{const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(q&&q.customer_phone)window.open(`https://wa.me/${String(q.customer_phone).replace(/\D/g,'')}?text=${encodeURIComponent(quoteMessage(q))}`,'_blank');else alert('La cotización no tiene teléfono/WhatsApp.');};if($('#quoteEmail'))$('#quoteEmail').onclick=()=>{const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(q&&q.customer_email)window.location.href=`mailto:${q.customer_email}?subject=${encodeURIComponent('Cotización '+q.quote_number+' · Somos Software')}&body=${encodeURIComponent(quoteMessage(q))}`;else alert('La cotización no tiene correo.');};if($('#quoteAccept'))$('#quoteAccept').onclick=acceptQuote;if($('#quoteConvertSale'))$('#quoteConvertSale').onclick=()=>convertQuoteToSale(quoteDetailId);
 
-if($('#salesRefresh'))$('#salesRefresh').onclick=async()=>{salesRowsCache=await listSales();renderSales()};if($('#salesSearch'))$('#salesSearch').oninput=renderSales;if($('#salesStatus'))$('#salesStatus').onchange=renderSales;if($('#salesPayment'))$('#salesPayment').onchange=renderSales;if($('#saleNew'))$('#saleNew').onclick=()=>openSaleModal();if($('#saleForm'))$('#saleForm').onsubmit=saveSale;$$('[data-sale-close]').forEach(x=>x.onclick=closeSaleModal);$$('[data-sale-detail-close]').forEach(x=>x.onclick=closeSaleDetail);if($('#saleRegisterPayment'))$('#saleRegisterPayment').onclick=registerSalePayment;if($('#salePaymentForm'))$('#salePaymentForm').onsubmit=saveSalePayment;$$('[data-payment-close]').forEach(x=>x.onclick=closeSalePaymentModal);if($('#saleMarkDelivered'))$('#saleMarkDelivered').onclick=markSaleDelivered;if($('#saleMarkPaid'))$('#saleMarkPaid').onclick=markSalePaid;
+if($('#salesRefresh'))$('#salesRefresh').onclick=async()=>{salesRowsCache=await listSales();renderSales()};if($('#salesSearch'))$('#salesSearch').oninput=renderSales;if($('#salesStatus'))$('#salesStatus').onchange=renderSales;if($('#salesPayment'))$('#salesPayment').onchange=renderSales;if($('#saleNew'))$('#saleNew').onclick=()=>openSaleModal();if($('#saleForm'))$('#saleForm').onsubmit=saveSale;$$('[data-sale-close]').forEach(x=>x.onclick=closeSaleModal);$$('[data-sale-detail-close]').forEach(x=>x.onclick=closeSaleDetail);if($('#saleRegisterPayment'))$('#saleRegisterPayment').onclick=registerSalePayment;if($('#saleEditRegisterPayment'))$('#saleEditRegisterPayment').onclick=()=>{salePaymentReturnToEdit=true;registerSalePayment()};if($('#salePaymentForm'))$('#salePaymentForm').onsubmit=saveSalePayment;$$('[data-payment-close]').forEach(x=>x.onclick=closeSalePaymentModal);if($('#saleMarkDelivered'))$('#saleMarkDelivered').onclick=markSaleDelivered;if($('#saleMarkPaid'))$('#saleMarkPaid').onclick=markSalePaid;
 
 if($('#socialRefresh')) $('#socialRefresh').onclick=renderSocial;
 if($('#socialPostsSync')) $('#socialPostsSync').onclick=async()=>{const b=$('#socialPostsSync');const s=$('#socialSyncStatus');b.disabled=true;b.textContent='Sincronizando Redes…';s.textContent='Sincronizando métricas + publicaciones…';try{const results=await Promise.all([CRMStore.syncMeta(),CRMStore.syncSocialPosts()]);const metrics=results[0]||{};const posts=results[1]||{};await renderSocial();const metricsOk=!!metrics.ok;const postsOk=!!posts.ok;const fb=posts.facebook??posts.data?.facebook??0;const ig=posts.instagram??posts.data?.instagram??0;const total=posts.total??posts.data?.total??0;const lines=[metricsOk?'Métricas Meta: OK':`Métricas Meta: ERROR — ${metrics.error||'sin detalle'}`,postsOk?`Publicaciones: OK · FB ${fb} · IG ${ig}`:`Publicaciones: ERROR — ${posts.error||'sin detalle'}`];if(metricsOk&&postsOk){s.textContent=`Redes sincronizadas · FB ${fb} · IG ${ig} · ${total} publicaciones`;alert(`Sincronización integral completada.\n\n${lines.join('\n')}\nTotal publicaciones: ${total}`)}else if(metricsOk||postsOk){s.textContent='Sincronización parcial';alert(`Sincronización parcial.\n\n${lines.join('\n')}`)}else{s.textContent='Error de sincronización';alert(`No fue posible completar la sincronización.\n\n${lines.join('\n')}`)}}catch(e){s.textContent='Error de sincronización';alert(e?.message||'Error inesperado durante la sincronización.')}finally{b.disabled=false;b.textContent='Sincronizar Redes'}};
