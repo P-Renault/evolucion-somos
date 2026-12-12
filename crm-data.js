@@ -164,6 +164,28 @@ export const CRMStore={
   if(error){console.warn('crm_sale update:',error);return null}
   return data;
  },
+ async listExpenses(){
+  if(!sb||!authUser)return[];
+  const{data,error}=await sb.from('crm_expenses').select('*').order('expense_date',{ascending:false});
+  if(error){console.warn('crm_expenses list:',error);return[]}return data||[];
+ },
+ async saveExpense(expense){
+  if(!sb||!authUser)return null;
+  const payload={...expense,created_by:authUser.id};delete payload.id;
+  const{data,error}=await sb.from('crm_expenses').insert(payload).select().single();
+  if(error){console.warn('crm_expenses save:',error);return null}return data;
+ },
+ async updateExpense(id,patch){
+  if(!sb||!authUser||!id)return null;
+  const payload={...patch,updated_at:new Date().toISOString()};delete payload.id;
+  const{data,error}=await sb.from('crm_expenses').update(payload).eq('id',id).select().single();
+  if(error){console.warn('crm_expenses update:',error);return null}return data;
+ },
+ async deleteExpense(id){
+  if(!sb||!authUser||!id)return false;
+  const{error}=await sb.from('crm_expenses').delete().eq('id',id);
+  if(error){console.warn('crm_expenses delete:',error);return false}return true;
+ },
  async listSalePayments(saleId){
   if(!sb||!authUser||!saleId)return[];
   const{data,error}=await sb.from('crm_sale_payments').select('*').eq('sale_id',saleId).order('payment_date',{ascending:false});

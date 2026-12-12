@@ -310,6 +310,7 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
  <button class="tabx" data-tab="quotes"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M15 3v5h5M9 13h6M9 17h6"/></svg><span>COTIZACIONES</span></button>
  <button class="tabx" data-tab="sales"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 11.5a2 2 0 0 0 2 1.5h8.6a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg><span>VENTAS</span></button>
  <button class="tabx" data-tab="catalog"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.5 13h-13L4 7Z"/><path d="M8 7a4 4 0 0 1 8 0M9 11v.01M15 11v.01"/></svg><span>CATÁLOGO</span></button>
+ <button class="tabx" data-tab="expenses"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M8 17h3"/></svg><span>GASTOS</span></button>
  <button class="tabx" data-tab="attribution"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 6.5v5M12 11.5 5 16.5M12 11.5l7 5"/></svg><span>ATRIBUCIÓN</span></button>
 </nav>
 
@@ -336,6 +337,7 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
   <button type="button" data-mobile-tab="quotes"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M15 3v5h5M9 13h6M9 17h6"/></svg></span><b>Cotizaciones</b><small>Propuestas comerciales</small></button>
   <button type="button" data-mobile-tab="sales"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 11.5a2 2 0 0 0 2 1.5h8.6a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg></span><b>Ventas</b><small>Operaciones y cierres</small></button>
   <button type="button" data-mobile-tab="catalog"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.5 13h-13L4 7Z"/><path d="M8 7a4 4 0 0 1 8 0M9 11v.01M15 11v.01"/></svg></span><b>Catálogo</b><small>Productos, servicios y precios</small></button>
+  <button type="button" data-mobile-tab="expenses"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M8 17h3"/></svg></span><b>Gastos</b><small>Costos y egresos</small></button>
   <button type="button" data-mobile-tab="attribution"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 6.5v5M12 11.5 5 16.5M12 11.5l7 5"/></svg></span><b>Atribución</b><small>Origen y conversión</small></button>
  </div>
 </section>
@@ -722,6 +724,52 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
     <div class="field full"><div class="module-note">El archivo quedará asociado al movimiento de cobro y podrá abrirse desde su historial.</div></div>
    </div>
    <div class="modal-actions"><button type="button" class="btnx" data-payment-close>Cancelar</button><button type="submit" class="btnx primary">Guardar cobro</button></div>
+  </form>
+ </div>
+</div>
+
+<section class="view" id="view-expenses">
+ <div class="section-head" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+  <div><div class="module-kicker">NV-04 · CONTROL FINANCIERO</div><h2>Gastos y costos</h2><p class="module-note">Registra, clasifica y controla los egresos operacionales de tu negocio.</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btnx" id="expensesRefresh">Actualizar</button><button class="btnx primary" id="expenseNew">+ Registrar gasto</button></div>
+ </div>
+ <div class="attr-grid" id="expenseKpis"></div>
+ <section class="intel-panel" style="margin-top:12px">
+  <div class="toolbar" style="display:flex;gap:8px;flex-wrap:wrap">
+   <input id="expenseSearch" placeholder="Buscar concepto, proveedor o documento..." style="flex:1;min-width:180px">
+   <input id="expenseMonth" type="month" style="max-width:170px">
+   <select id="expenseCategory"><option value="">Todas las categorías</option><option>Administración</option><option>Marketing</option><option>Software y tecnología</option><option>Transporte</option><option>Servicios básicos</option><option>Personal</option><option>Arriendo</option><option>Impuestos</option><option>Compras e insumos</option><option>Otros</option></select>
+   <select id="expenseStatus"><option value="">Todos los estados</option><option value="Pagado">Pagado</option><option value="Pendiente">Pendiente</option><option value="Anulado">Anulado</option></select>
+  </div>
+  <div style="overflow:auto;margin-top:12px"><table class="intel-table"><thead><tr><th>Fecha</th><th>Concepto</th><th>Proveedor</th><th>Categoría</th><th>Estado</th><th>Monto</th><th>Acciones</th></tr></thead><tbody id="expenseRows"></tbody></table></div>
+  <div id="expenseCards" class="sales-cards-mobile"></div>
+ </section>
+ <section class="intel-panel" style="margin-top:12px"><h3>Distribución por categoría</h3><div id="expenseCategoryBreakdown" class="rank-list"></div></section>
+</section>
+
+<div class="modal" id="expenseModal">
+ <div class="back" data-expense-close></div>
+ <div class="panel sale-modal">
+  <button class="close" data-expense-close>×</button>
+  <div class="module-kicker">NV-04 · CONTROL FINANCIERO</div>
+  <h2 id="expenseModalTitle">Registrar gasto</h2>
+  <form id="expenseForm">
+   <input type="hidden" name="id">
+   <div class="grid">
+    <div class="field"><label>FECHA DEL GASTO</label><input name="expense_date" type="date" required></div>
+    <div class="field"><label>FECHA DE VENCIMIENTO</label><input name="due_date" type="date"></div>
+    <div class="field"><label>CONCEPTO / DESCRIPCIÓN</label><input name="description" maxlength="180" required placeholder="Ej. Suscripción mensual"></div>
+    <div class="field"><label>CATEGORÍA</label><select name="category" required><option>Administración</option><option>Marketing</option><option>Software y tecnología</option><option>Transporte</option><option>Servicios básicos</option><option>Personal</option><option>Arriendo</option><option>Impuestos</option><option>Compras e insumos</option><option>Otros</option></select></div>
+    <div class="field"><label>TIPO DE GASTO</label><select name="expense_type"><option>Fijo</option><option>Variable</option><option>Operacional</option><option>Administrativo</option></select></div>
+    <div class="field"><label>PROVEEDOR</label><input name="vendor_name" maxlength="160" placeholder="Nombre del proveedor"></div>
+    <div class="field"><label>MONTO (CLP)</label><input name="amount" type="number" min="1" step="1" required></div>
+    <div class="field"><label>ESTADO</label><select name="status"><option>Pagado</option><option>Pendiente</option><option>Anulado</option></select></div>
+    <div class="field"><label>MEDIO DE PAGO</label><select name="payment_method"><option>Efectivo</option><option>Transferencia</option><option>Débito</option><option>Crédito</option><option>Otro</option></select></div>
+    <div class="field"><label>DOCUMENTO</label><select name="document_type"><option value="">Sin documento</option><option>Boleta</option><option>Factura</option><option>Recibo</option><option>Otro</option></select></div>
+    <div class="field"><label>N° DOCUMENTO / REFERENCIA</label><input name="document_number" maxlength="120"></div>
+    <div class="field full"><label>OBSERVACIONES</label><textarea name="notes" rows="3" maxlength="1200" placeholder="Detalles adicionales del gasto..."></textarea></div>
+   </div>
+   <div class="modal-actions"><button type="button" class="btnx" data-expense-close>Cancelar</button><button type="submit" class="btnx primary">Guardar gasto</button></div>
   </form>
  </div>
 </div>
@@ -1280,12 +1328,46 @@ function quoteMessage(q){return `Hola ${q.customer_name}, te enviamos la cotizac
 function printQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;const w=window.open('','_blank');if(!w){alert('El navegador bloqueó la ventana de impresión.');return}w.document.write(`<html><head><title>${esc(q.quote_number)}</title><style>body{font-family:Arial,sans-serif;padding:40px;color:#111}h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin-top:25px}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}tfoot td{font-weight:bold}.total{font-size:24px;text-align:right;margin-top:20px}
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;if(q.status==='Aceptada'){alert('Esta cotización ya está aceptada.');return}const saved=await CRMStore.updateQuote?.(q.id,{status:'Aceptada'});if(!saved){alert('No fue posible actualizar la cotización.');return}if(q.lead_id){const l=leads.find(x=>String(x.id)===String(q.lead_id));if(l){const patch={state:'Ganado',value:q.total,next_action:'Activar postventa',next_date:null};if(CRMStore.authenticated){const updated=await CRMStore.updateLead?.(l.id,patch);if(!updated){alert('La cotización quedó aceptada, pero no se pudo actualizar el lead asociado. Revisa permisos o conexión y vuelve a sincronizar el lead.');}}else{Object.assign(l,patch);saveLocal()}}}closeQuoteDetail();await renderQuotes();await load()}
+let expenseRowsCache=[],expenseEditingId=null;
+const expenseMoney=x=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(Number(x||0));
+const expenseDate=x=>x?new Date(`${String(x).slice(0,10)}T12:00:00`).toLocaleDateString('es-CL',{day:'2-digit',month:'short',year:'numeric'}):'—';
+async function renderExpenses(){
+ expenseRowsCache=await CRMStore.listExpenses?.()||[];
+ const month=$('#expenseMonth')?.value||new Date().toISOString().slice(0,7);
+ const category=$('#expenseCategory')?.value||'',status=$('#expenseStatus')?.value||'',q=($('#expenseSearch')?.value||'').toLowerCase().trim();
+ const monthRows=expenseRowsCache.filter(x=>String(x.expense_date||'').slice(0,7)===month&&x.status!=='Anulado');
+ const rows=expenseRowsCache.filter(x=>(!month||String(x.expense_date||'').startsWith(month))&&(!category||x.category===category)&&(!status||x.status===status)&&(!q||[x.description,x.vendor_name,x.document_number,x.category].join(' ').toLowerCase().includes(q)));
+ const total=monthRows.reduce((n,x)=>n+Number(x.amount||0),0),paid=monthRows.filter(x=>x.status==='Pagado').reduce((n,x)=>n+Number(x.amount||0),0),pending=monthRows.filter(x=>x.status==='Pendiente').reduce((n,x)=>n+Number(x.amount||0),0);
+ $('#expenseKpis').innerHTML=[[expenseMoney(total),'GASTOS DEL MES'],[expenseMoney(paid),'PAGADOS'],[expenseMoney(pending),'PENDIENTES'],[monthRows.length,'MOVIMIENTOS']].map(x=>`<div class="quote-kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ $('#expenseRows').innerHTML=rows.map(x=>`<tr><td>${expenseDate(x.expense_date)}</td><td><b>${esc(x.description)}</b><br><small>${esc(x.expense_type||'')}</small></td><td>${esc(x.vendor_name||'—')}</td><td>${esc(x.category)}</td><td>${esc(x.status)}</td><td><b>${expenseMoney(x.amount)}</b></td><td><button class="btnx" data-expense-edit="${esc(x.id)}">Editar</button><button class="btnx" data-expense-delete="${esc(x.id)}">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="7">No hay gastos para estos filtros.</td></tr>';
+ $('#expenseCards').innerHTML=rows.map(x=>`<article class="sales-card"><div class="sales-card-top"><div><span class="sales-card-label">Fecha</span><div class="sales-card-value">${expenseDate(x.expense_date)}</div></div><b>${expenseMoney(x.amount)}</b></div><div class="sales-card-customer">${esc(x.description)}</div><div class="sales-card-business">${esc(x.vendor_name||'Sin proveedor')} · ${esc(x.category)} · ${esc(x.status)}</div><div class="quote-card-actions"><button class="btnx" data-expense-edit="${esc(x.id)}">Editar</button><button class="btnx" data-expense-delete="${esc(x.id)}">Eliminar</button></div></article>`).join('')||'<div class="module-note">No hay gastos para estos filtros.</div>';
+ const cats={};monthRows.forEach(x=>cats[x.category]=(cats[x.category]||0)+Number(x.amount||0));
+ $('#expenseCategoryBreakdown').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="rank-row"><b>${esc(k)}</b><span>${expenseMoney(v)}</span></div>`).join('')||'<div class="module-note">Sin gastos registrados en este período.</div>';
+ document.querySelectorAll('[data-expense-edit]').forEach(b=>b.onclick=()=>openExpenseModal(b.dataset.expenseEdit));
+ document.querySelectorAll('[data-expense-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Eliminar este gasto?'))return;const ok=await CRMStore.deleteExpense?.(b.dataset.expenseDelete);if(!ok){alert('No fue posible eliminar el gasto.');return}await renderExpenses()});
+}
+function openExpenseModal(id=''){
+ expenseEditingId=id||null;const f=$('#expenseForm');f.reset();
+ $('#expenseModalTitle').textContent=id?'Editar gasto':'Registrar gasto';
+ if(id){const x=expenseRowsCache.find(r=>String(r.id)===String(id));if(!x)return;for(const k of ['expense_date','due_date','description','category','expense_type','vendor_name','amount','status','payment_method','document_type','document_number','notes'])if(f.elements[k])f.elements[k].value=x[k]??''}
+ else{f.elements.expense_date.value=new Date().toISOString().slice(0,10);f.elements.status.value='Pagado';f.elements.amount.value=''}
+ $('#expenseModal').classList.add('open');
+}
+function closeExpenseModal(){$('#expenseModal')?.classList.remove('open')}
+async function saveExpense(e){
+ e.preventDefault();const f=e.currentTarget.elements,amount=Number(f.amount.value||0);
+ if(!f.description.value.trim()||!Number.isFinite(amount)||amount<=0){alert('Ingresa concepto y monto válido mayor que cero.');return}
+ const p={expense_date:f.expense_date.value,due_date:f.due_date.value||null,description:f.description.value.trim(),category:f.category.value,expense_type:f.expense_type.value,vendor_name:f.vendor_name.value.trim()||null,amount,status:f.status.value,payment_method:f.payment_method.value,document_type:f.document_type.value||null,document_number:f.document_number.value.trim()||null,notes:f.notes.value.trim()||null};
+ const saved=expenseEditingId?await CRMStore.updateExpense?.(expenseEditingId,p):await CRMStore.saveExpense?.(p);
+ if(!saved){alert('No fue posible guardar el gasto. Verifica que hayas ejecutado la migración NV-04 en Supabase.');return}
+ closeExpenseModal();await renderExpenses();
+}
 async function activateTab(tab){
   const desktopBtn=$$('[data-tab]').find(x=>x.dataset.tab===tab);
   $$('[data-tab]').forEach(x=>x.classList.toggle('active',x===desktopBtn));
   $$('[data-mobile-tab]').forEach(x=>x.classList.toggle('active',x.dataset.mobileTab===tab));
   $$('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+tab));
-  const labelMap={executive:'CENTRO EJECUTIVO',commercial:'COMERCIAL',intelligence:'INTELIGENCIA',social:'REDES & CANALES',contacts:'CONTACTOS',calendar:'CALENDARIO',reports:'REPORTES',activities:'ACTIVIDADES',quotes:'COTIZACIONES',sales:'VENTAS',attribution:'ATRIBUCIÓN',catalog:'CATÁLOGO'};
+  const labelMap={executive:'CENTRO EJECUTIVO',commercial:'COMERCIAL',intelligence:'INTELIGENCIA',social:'REDES & CANALES',contacts:'CONTACTOS',calendar:'CALENDARIO',reports:'REPORTES',activities:'ACTIVIDADES',quotes:'COTIZACIONES',sales:'VENTAS',attribution:'ATRIBUCIÓN',catalog:'CATÁLOGO',expenses:'GASTOS'};
   const sheet=$('#crmMobileSheet'),backdrop=$('#crmMobileSheetBackdrop'),more=$('#crmMobileMore');
   if(sheet&&!sheet.hidden){sheet.hidden=true;backdrop.hidden=true;more?.setAttribute('aria-expanded','false')}
   if(tab==='executive')await renderExecutive();
@@ -1298,6 +1380,7 @@ async function activateTab(tab){
   if(tab==='quotes')await renderQuotes();
   if(tab==='catalog')await renderCatalog();
   if(tab==='sales'){salesRowsCache=await listSales();renderSales();}
+  if(tab==='expenses')await renderExpenses();
   if(tab==='attribution')await renderAttribution();
 }
 $$('[data-tab]').forEach(btn=>btn.onclick=()=>activateTab(btn.dataset.tab));
@@ -1322,6 +1405,7 @@ if($('#quoteRefresh'))$('#quoteRefresh').onclick=renderQuotes;if($('#quoteSearch
 
 if($('#salesRefresh'))$('#salesRefresh').onclick=async()=>{salesRowsCache=await listSales();renderSales()};if($('#salesSearch'))$('#salesSearch').oninput=renderSales;if($('#salesStatus'))$('#salesStatus').onchange=renderSales;if($('#salesPayment'))$('#salesPayment').onchange=renderSales;if($('#saleNew'))$('#saleNew').onclick=()=>openSaleModal();if($('#saleForm'))$('#saleForm').onsubmit=saveSale;$$('[data-sale-close]').forEach(x=>x.onclick=closeSaleModal);$$('[data-sale-detail-close]').forEach(x=>x.onclick=closeSaleDetail);if($('#saleRegisterPayment'))$('#saleRegisterPayment').onclick=registerSalePayment;if($('#saleEditRegisterPayment'))$('#saleEditRegisterPayment').onclick=()=>{salePaymentReturnToEdit=true;registerSalePayment()};if($('#salePaymentForm'))$('#salePaymentForm').onsubmit=saveSalePayment;document.addEventListener('click',e=>{const b=e.target.closest('[data-open-payment-receipt]');if(b)openSalePaymentReceipt(b.dataset.openPaymentReceipt)});$$('[data-payment-close]').forEach(x=>x.onclick=closeSalePaymentModal);if($('#saleMarkDelivered'))$('#saleMarkDelivered').onclick=markSaleDelivered;if($('#saleMarkPaid'))$('#saleMarkPaid').onclick=markSalePaid;
 
+if($('#expenseNew'))$('#expenseNew').onclick=()=>openExpenseModal();if($('#expenseForm'))$('#expenseForm').onsubmit=saveExpense;$$('[data-expense-close]').forEach(x=>x.onclick=closeExpenseModal);if($('#expensesRefresh'))$('#expensesRefresh').onclick=renderExpenses;if($('#expenseSearch'))$('#expenseSearch').oninput=renderExpenses;if($('#expenseMonth'))$('#expenseMonth').onchange=renderExpenses;if($('#expenseCategory'))$('#expenseCategory').onchange=renderExpenses;if($('#expenseStatus'))$('#expenseStatus').onchange=renderExpenses;
 if($('#socialRefresh')) $('#socialRefresh').onclick=renderSocial;
 if($('#socialPostsSync')) $('#socialPostsSync').onclick=async()=>{const b=$('#socialPostsSync');const s=$('#socialSyncStatus');b.disabled=true;b.textContent='Sincronizando Redes…';s.textContent='Sincronizando métricas + publicaciones…';try{const results=await Promise.all([CRMStore.syncMeta(),CRMStore.syncSocialPosts()]);const metrics=results[0]||{};const posts=results[1]||{};await renderSocial();const metricsOk=!!metrics.ok;const postsOk=!!posts.ok;const fb=posts.facebook??posts.data?.facebook??0;const ig=posts.instagram??posts.data?.instagram??0;const total=posts.total??posts.data?.total??0;const lines=[metricsOk?'Métricas Meta: OK':`Métricas Meta: ERROR — ${metrics.error||'sin detalle'}`,postsOk?`Publicaciones: OK · FB ${fb} · IG ${ig}`:`Publicaciones: ERROR — ${posts.error||'sin detalle'}`];if(metricsOk&&postsOk){s.textContent=`Redes sincronizadas · FB ${fb} · IG ${ig} · ${total} publicaciones`;alert(`Sincronización integral completada.\n\n${lines.join('\n')}\nTotal publicaciones: ${total}`)}else if(metricsOk||postsOk){s.textContent='Sincronización parcial';alert(`Sincronización parcial.\n\n${lines.join('\n')}`)}else{s.textContent='Error de sincronización';alert(`No fue posible completar la sincronización.\n\n${lines.join('\n')}`)}}catch(e){s.textContent='Error de sincronización';alert(e?.message||'Error inesperado durante la sincronización.')}finally{b.disabled=false;b.textContent='Sincronizar Redes'}};
 if($('#socialSync')) $('#socialSync').onclick=async()=>{const b=$('#socialSync');const s=$('#socialSyncStatus');b.disabled=true;b.textContent='Sincronizando…';s.textContent='Consultando métricas reales…';try{const r=await CRMStore.syncMeta();await renderSocial();const fb=r?.facebook||{};const ig=r?.instagram||{};const fbd=fb?.diagnostic||{};const igd=ig?.diagnostic||{};const fbLine=fb?.ok?`Facebook: ${fb.followers ?? '—'} seguidores · ${fbd.status||'SIN DIAGNÓSTICO'}`:`Facebook: ERROR · ${fb?.error||'sin detalle'}`;const igLine=ig?.ok?`Instagram: ${ig.followers ?? '—'} seguidores · ${igd.status||'SIN DIAGNÓSTICO'}`:`Instagram: ERROR · ${ig?.error||'sin detalle'}`;const fbFields=(fbd.fields_received||[]).join(', ')||'ninguno';const igFields=(igd.fields_received||[]).join(', ')||'ninguno';if(r?.ok){s.textContent='Métricas Meta actualizadas';alert(`Diagnóstico de métricas Meta\n\n${fbLine}\nCampos recibidos: ${fbFields}\n\n${igLine}\nCampos recibidos: ${igFields}`)}else{s.textContent=r?.partial?'Sincronización parcial':'Error de sincronización';alert(`Diagnóstico de métricas Meta\n\n${fbLine}\nCampos recibidos: ${fbFields}\n\n${igLine}\nCampos recibidos: ${igFields}`)}}catch(e){s.textContent='Error de sincronización';alert(e?.message||'Error inesperado durante la sincronización.')}finally{b.disabled=false;b.textContent='Sincronizar Meta'}};
