@@ -1118,7 +1118,7 @@ async function updateCurrentSale(patch){
  if(!saved){alert('No fue posible actualizar la venta.');return}
  salesRowsCache=await listSales();renderSales();openSaleDetail(s.id);
 }
-function registerSalePayment(){
+async function registerSalePayment(){
  const s=salesRowsCache.find(x=>String(x.id)===String(saleDetailId));if(!s)return;
  const form=$('#salePaymentForm');if(!form)return;
  form.reset();form.elements.amount.max=String(saleBalance(s));
