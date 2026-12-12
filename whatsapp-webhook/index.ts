@@ -210,10 +210,13 @@ Deno.serve(async (req) => {
 
     if (url.searchParams.get("check") === "health") {
       return json({
-        ok: !!supabase && !!VERIFY_TOKEN && !!APP_SECRET,
+        // La firma es opcional para mantener compatibilidad con la integración
+        // histórica. Se recomienda configurar META_APP_SECRET para exigir HMAC.
+        ok: !!supabase && !!VERIFY_TOKEN,
         service: "whatsapp-webhook",
         verify_configured: !!VERIFY_TOKEN,
         signature_configured: !!APP_SECRET,
+        signature_mode: APP_SECRET ? "required" : "disabled_compatibility",
         waba_configured: !!WABA_ID,
         phone_number_id_configured: !!PHONE_NUMBER_ID,
         supabase_configured: !!supabase,
@@ -259,30 +262,32 @@ Deno.serve(async (req) => {
     }, 503);
   }
 
-  if (!APP_SECRET) {
-    console.error("[whatsapp-webhook] META_APP_SECRET no configurado; POST rechazado.");
-    return json({
-      ok: false,
-      error: "META_APP_SECRET no está configurado; se rechazan webhooks sin verificación de firma.",
-    }, 503);
-  }
-
   const raw = await req.text();
 
-  if (!(await verifySignature(req, raw))) {
-    console.error("[whatsapp-webhook] Firma Meta inválida. Revisar META_APP_SECRET de esta aplicación.", {
+  // Compatibilidad: esta integración funcionaba históricamente sin META_APP_SECRET.
+  // Si el secreto está configurado, la firma HMAC es obligatoria. Si no está
+  // configurado, se procesa el webhook y se deja una advertencia explícita.
+  if (APP_SECRET) {
+    if (!(await verifySignature(req, raw))) {
+      console.error("[whatsapp-webhook] Firma Meta inválida. Revisar META_APP_SECRET de esta aplicación.", {
+        signature_header_present: !!req.headers.get("x-hub-signature-256"),
+        body_length: raw.length,
+      });
+      return json({
+        ok: false,
+        error: "Invalid webhook signature. Comprueba META_APP_SECRET.",
+      }, 403);
+    }
+
+    console.info("[whatsapp-webhook] Firma Meta validada", {
+      body_length: raw.length,
+    });
+  } else {
+    console.warn("[whatsapp-webhook] META_APP_SECRET no configurado: se acepta el POST en modo de compatibilidad sin validación HMAC.", {
       signature_header_present: !!req.headers.get("x-hub-signature-256"),
       body_length: raw.length,
     });
-    return json({
-      ok: false,
-      error: "Invalid webhook signature. Comprueba META_APP_SECRET.",
-    }, 403);
   }
-
-  console.info("[whatsapp-webhook] Firma Meta validada", {
-    body_length: raw.length,
-  });
 
   let eventId: string | null = null;
 
