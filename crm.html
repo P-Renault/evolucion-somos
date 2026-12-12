@@ -716,6 +716,10 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
     <div class="field"><label>REFERENCIA / N° OPERACIÓN</label><input name="reference" maxlength="120" placeholder="Ej. transferencia 123456"></div>
     <div class="field"><label>N° COMPROBANTE</label><input name="receipt_number" maxlength="120" placeholder="Folio o identificador del comprobante"></div>
     <div class="field full"><label>OBSERVACIONES</label><textarea name="notes" rows="2" maxlength="1000" placeholder="Observaciones del cobro..."></textarea></div>
+    <div class="field full"><label>COMPROBANTE ADJUNTO (PDF, JPG O PNG · MÁX. 10 MB)</label><input name="receipt_file" type="file" accept="application/pdf,image/jpeg,image/png"></div>
+    <div class="field full"><div class="module-note">El archivo quedará asociado al movimiento de cobro y podrá abrirse desde su historial.</div></div>
+    <div class="field full"><label>COMPROBANTE ADJUNTO (PDF, JPG O PNG · MÁX. 10 MB)</label><input name="receipt_file" type="file" accept="application/pdf,image/jpeg,image/png"></div>
+    <div class="field full"><div class="module-note">El archivo quedará asociado al movimiento de cobro y podrá abrirse desde su historial.</div></div>
    </div>
    <div class="modal-actions"><button type="button" class="btnx" data-payment-close>Cancelar</button><button type="submit" class="btnx primary">Guardar cobro</button></div>
   </form>
@@ -1083,6 +1087,7 @@ async function renderSaleEditPaymentTraceability(s){
   <b>${saleMoney(p.amount)} · ${esc(p.payment_method||'—')}</b>
   <div class="module-note">Referencia: ${esc(p.reference||'—')} · Comprobante: ${esc(p.receipt_number||'—')}</div>
   ${p.notes?`<div class="module-note">${esc(p.notes)}</div>`:''}
+  ${p.receipt_path?`<button type="button" class="btnx" data-open-payment-receipt="${esc(p.id)}">Ver / descargar comprobante</button>`:''}
  </div>`).join('');
 }
 async function openSaleModal(id=''){
@@ -1178,15 +1183,29 @@ async function saveSalePayment(e){
   notes:f.notes.value.trim()||null
  });
  if(!result){alert('No se pudo registrar el cobro. Verifica que hayas ejecutado la migración NV-03.1 en Supabase.');return}
+ const file=f.receipt_file?.files?.[0];
+ if(file){
+  const paymentId=result.id||result.payment_id||result.data?.id||result.data?.payment_id;
+  if(!paymentId){alert('El cobro quedó registrado, pero el servidor no devolvió el ID del movimiento; no se pudo asociar el archivo.');}
+  else{
+   try{await CRMStore.uploadSalePaymentReceipt(file,s.id,paymentId)}
+   catch(err){alert(`El cobro quedó registrado, pero no se pudo adjuntar el comprobante: ${err?.message||'error de almacenamiento'}`)}
+  }
+ }
  closeSalePaymentModal();salesRowsCache=await listSales();renderSales();
  if(salePaymentReturnToEdit){salePaymentReturnToEdit=false;await openSaleModal(s.id)}
  else await openSaleDetail(s.id);
+}
+async function openSalePaymentReceipt(paymentId){
+ const url=await CRMStore.getSalePaymentReceiptUrl?.(paymentId);
+ if(!url){alert('No fue posible abrir el comprobante. Comprueba la migración y los permisos de Storage.');return}
+ window.open(url,'_blank','noopener');
 }
 async function renderSalePaymentHistory(saleId){
  const host=$('#salePaymentHistory');if(!host)return;
  const rows=await CRMStore.listSalePayments?.(saleId)||[];
  if(!rows.length){host.innerHTML='<div class="module-note">No hay movimientos de cobro detallados registrados. Los importes históricos de la venta se conservan.</div>';return}
- host.innerHTML=rows.map(p=>`<div class="sale-detail-card" style="margin-bottom:8px"><span>${saleDate(p.payment_date)} · ${esc((p.payment_date||'').slice(11,16)||'')}</span><b>${saleMoney(p.amount)} · ${esc(p.payment_method||'—')}</b><div class="module-note">Referencia: ${esc(p.reference||'—')} · Comprobante: ${esc(p.receipt_number||'—')}</div>${p.notes?`<div class="module-note">${esc(p.notes)}</div>`:''}</div>`).join('');
+ host.innerHTML=rows.map(p=>`<div class="sale-detail-card" style="margin-bottom:8px"><span>${saleDate(p.payment_date)} · ${esc((p.payment_date||'').slice(11,16)||'')}</span><b>${saleMoney(p.amount)} · ${esc(p.payment_method||'—')}</b><div class="module-note">Referencia: ${esc(p.reference||'—')} · Comprobante: ${esc(p.receipt_number||'—')}</div>${p.notes?`<div class="module-note">${esc(p.notes)}</div>`:''}${p.receipt_path?`<button type="button" class="btnx" data-open-payment-receipt="${esc(p.id)}">Ver / descargar comprobante</button>`:''}</div>`).join('');
 }
 async function markSaleDelivered(){await updateCurrentSale({status:'Entregada'})}
 async function markSalePaid(){const s=salesRowsCache.find(x=>String(x.id)===String(saleDetailId));if(!s)return;await updateCurrentSale({status:'Pagada',paid_amount:Number(s.total||0),payment_status:'Pagada'})}
@@ -1301,7 +1320,7 @@ if($('#activitySearch')) $('#activitySearch').oninput=renderActivities;
 if($('#catalogNew'))$('#catalogNew').onclick=()=>openCatalogModal();if($('#catalogRefresh'))$('#catalogRefresh').onclick=renderCatalog;if($('#catalogSearch'))$('#catalogSearch').oninput=renderCatalog;if($('#catalogType'))$('#catalogType').onchange=renderCatalog;if($('#catalogState'))$('#catalogState').onchange=renderCatalog;if($('#catalogCategory'))$('#catalogCategory').onchange=renderCatalog;if($('#catalogForm'))$('#catalogForm').onsubmit=saveCatalog;$$('[data-catalog-close]').forEach(x=>x.onclick=closeCatalogModal);if($('#quoteCatalogAdd'))$('#quoteCatalogAdd').onclick=addCatalogItemToQuote;
 if($('#quoteRefresh'))$('#quoteRefresh').onclick=renderQuotes;if($('#quoteSearch'))$('#quoteSearch').oninput=renderQuotes;if($('#quoteStatus'))$('#quoteStatus').onchange=renderQuotes;if($('#quoteNew'))$('#quoteNew').onclick=()=>openQuoteModal();if($('#quoteAddItem'))$('#quoteAddItem').onclick=()=>{quoteItems.push({name:'',qty:1,price:0,description:''});renderQuoteItems();renderQuoteSummary()};if($('#quoteForm'))$('#quoteForm').onsubmit=saveQuote;$$('[data-quote-close]').forEach(x=>x.onclick=closeQuoteModal);$$('[data-quote-detail-close]').forEach(x=>x.onclick=closeQuoteDetail);if($('#quotePrint'))$('#quotePrint').onclick=printQuote;if($('#quoteWhatsApp'))$('#quoteWhatsApp').onclick=()=>{const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(q&&q.customer_phone)window.open(`https://wa.me/${String(q.customer_phone).replace(/\D/g,'')}?text=${encodeURIComponent(quoteMessage(q))}`,'_blank');else alert('La cotización no tiene teléfono/WhatsApp.');};if($('#quoteEmail'))$('#quoteEmail').onclick=()=>{const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(q&&q.customer_email)window.location.href=`mailto:${q.customer_email}?subject=${encodeURIComponent('Cotización '+q.quote_number+' · Somos Software')}&body=${encodeURIComponent(quoteMessage(q))}`;else alert('La cotización no tiene correo.');};if($('#quoteAccept'))$('#quoteAccept').onclick=acceptQuote;if($('#quoteConvertSale'))$('#quoteConvertSale').onclick=()=>convertQuoteToSale(quoteDetailId);
 
-if($('#salesRefresh'))$('#salesRefresh').onclick=async()=>{salesRowsCache=await listSales();renderSales()};if($('#salesSearch'))$('#salesSearch').oninput=renderSales;if($('#salesStatus'))$('#salesStatus').onchange=renderSales;if($('#salesPayment'))$('#salesPayment').onchange=renderSales;if($('#saleNew'))$('#saleNew').onclick=()=>openSaleModal();if($('#saleForm'))$('#saleForm').onsubmit=saveSale;$$('[data-sale-close]').forEach(x=>x.onclick=closeSaleModal);$$('[data-sale-detail-close]').forEach(x=>x.onclick=closeSaleDetail);if($('#saleRegisterPayment'))$('#saleRegisterPayment').onclick=registerSalePayment;if($('#saleEditRegisterPayment'))$('#saleEditRegisterPayment').onclick=()=>{salePaymentReturnToEdit=true;registerSalePayment()};if($('#salePaymentForm'))$('#salePaymentForm').onsubmit=saveSalePayment;$$('[data-payment-close]').forEach(x=>x.onclick=closeSalePaymentModal);if($('#saleMarkDelivered'))$('#saleMarkDelivered').onclick=markSaleDelivered;if($('#saleMarkPaid'))$('#saleMarkPaid').onclick=markSalePaid;
+if($('#salesRefresh'))$('#salesRefresh').onclick=async()=>{salesRowsCache=await listSales();renderSales()};if($('#salesSearch'))$('#salesSearch').oninput=renderSales;if($('#salesStatus'))$('#salesStatus').onchange=renderSales;if($('#salesPayment'))$('#salesPayment').onchange=renderSales;if($('#saleNew'))$('#saleNew').onclick=()=>openSaleModal();if($('#saleForm'))$('#saleForm').onsubmit=saveSale;$$('[data-sale-close]').forEach(x=>x.onclick=closeSaleModal);$$('[data-sale-detail-close]').forEach(x=>x.onclick=closeSaleDetail);if($('#saleRegisterPayment'))$('#saleRegisterPayment').onclick=registerSalePayment;if($('#saleEditRegisterPayment'))$('#saleEditRegisterPayment').onclick=()=>{salePaymentReturnToEdit=true;registerSalePayment()};if($('#salePaymentForm'))$('#salePaymentForm').onsubmit=saveSalePayment;document.addEventListener('click',e=>{const b=e.target.closest('[data-open-payment-receipt]');if(b)openSalePaymentReceipt(b.dataset.openPaymentReceipt)});$$('[data-payment-close]').forEach(x=>x.onclick=closeSalePaymentModal);if($('#saleMarkDelivered'))$('#saleMarkDelivered').onclick=markSaleDelivered;if($('#saleMarkPaid'))$('#saleMarkPaid').onclick=markSalePaid;
 
 if($('#socialRefresh')) $('#socialRefresh').onclick=renderSocial;
 if($('#socialPostsSync')) $('#socialPostsSync').onclick=async()=>{const b=$('#socialPostsSync');const s=$('#socialSyncStatus');b.disabled=true;b.textContent='Sincronizando Redes…';s.textContent='Sincronizando métricas + publicaciones…';try{const results=await Promise.all([CRMStore.syncMeta(),CRMStore.syncSocialPosts()]);const metrics=results[0]||{};const posts=results[1]||{};await renderSocial();const metricsOk=!!metrics.ok;const postsOk=!!posts.ok;const fb=posts.facebook??posts.data?.facebook??0;const ig=posts.instagram??posts.data?.instagram??0;const total=posts.total??posts.data?.total??0;const lines=[metricsOk?'Métricas Meta: OK':`Métricas Meta: ERROR — ${metrics.error||'sin detalle'}`,postsOk?`Publicaciones: OK · FB ${fb} · IG ${ig}`:`Publicaciones: ERROR — ${posts.error||'sin detalle'}`];if(metricsOk&&postsOk){s.textContent=`Redes sincronizadas · FB ${fb} · IG ${ig} · ${total} publicaciones`;alert(`Sincronización integral completada.\n\n${lines.join('\n')}\nTotal publicaciones: ${total}`)}else if(metricsOk||postsOk){s.textContent='Sincronización parcial';alert(`Sincronización parcial.\n\n${lines.join('\n')}`)}else{s.textContent='Error de sincronización';alert(`No fue posible completar la sincronización.\n\n${lines.join('\n')}`)}}catch(e){s.textContent='Error de sincronización';alert(e?.message||'Error inesperado durante la sincronización.')}finally{b.disabled=false;b.textContent='Sincronizar Redes'}};

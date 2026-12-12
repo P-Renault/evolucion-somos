@@ -174,6 +174,25 @@ export const CRMStore={
   const{data,error}=await sb.rpc('crm_register_sale_payment',{p_sale_id:saleId,p_amount:payment.amount,p_payment_method:payment.payment_method,p_payment_date:payment.payment_date,p_reference:payment.reference,p_receipt_number:payment.receipt_number,p_notes:payment.notes});
   if(error){console.warn('crm_register_sale_payment:',error);return null}return data;
  },
+ async uploadSalePaymentReceipt(file,saleId,paymentId){
+  if(!sb||!authUser||!file||!saleId||!paymentId)return null;
+  const allowed=['application/pdf','image/jpeg','image/png'];
+  if(!allowed.includes(file.type)||file.size>10*1024*1024)throw new Error('Formato no permitido o archivo superior a 10 MB.');
+  const ext=file.type==='application/pdf'?'pdf':file.type==='image/png'?'png':'jpg';
+  const path=`${authUser.id}/${saleId}/${paymentId}-${Date.now()}.${ext}`;
+  const{error:uploadError}=await sb.storage.from('crm-payment-receipts').upload(path,file,{upsert:false,contentType:file.type});
+  if(uploadError)throw uploadError;
+  const{error:updateError}=await sb.from('crm_sale_payments').update({receipt_path:path}).eq('id',paymentId);
+  if(updateError){console.warn('No se pudo asociar el comprobante:',updateError);throw updateError;}
+  return path;
+ },
+ async getSalePaymentReceiptUrl(paymentId){
+  if(!sb||!authUser||!paymentId)return null;
+  const{data:row,error:rowError}=await sb.from('crm_sale_payments').select('receipt_path').eq('id',paymentId).single();
+  if(rowError||!row?.receipt_path)return null;
+  const{data,error}=await sb.storage.from('crm-payment-receipts').createSignedUrl(row.receipt_path,300);
+  if(error){console.warn('Comprobante:',error);return null;}return data?.signedUrl||null;
+ },
  async subscribeRealtime(callback){
   if(!sb||!authUser||typeof callback!=='function')return null;
   const channel=sb.channel('somos-crm-b108')
