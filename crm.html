@@ -249,6 +249,47 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 .sales-card-actions .btnx{font-size:12px;padding:10px 14px;border-radius:12px}
 @media(max-width:700px){.quote-desktop-wrap,.sales-desktop-wrap{display:none!important}.quote-cards-mobile,.sales-cards-mobile{display:block!important}.quote-card-grid,.sales-card-grid{margin-top:16px}.quote-card .tag,.sales-card .tag{display:inline-flex}}
 @media(min-width:701px){.quote-desktop-wrap,.sales-desktop-wrap{display:block}.quote-cards-mobile,.sales-cards-mobile{display:none!important}}
+
+/* NV-04 · Ajustes responsive de gastos */
+#view-expenses{min-width:0;max-width:100%;}
+#view-expenses .intel-panel{min-width:0;}
+#view-expenses .toolbar{align-items:stretch;}
+#view-expenses .toolbar input,#view-expenses .toolbar select{box-sizing:border-box;min-width:0;max-width:100%;}
+#view-expenses .expenses-table{min-width:780px;}
+.expenses-cards-mobile{display:none;}
+.expense-card{background:#081722;border:1px solid #263846;border-radius:18px;padding:15px;margin:11px 0;color:#e8f1f8;box-shadow:0 8px 22px rgba(0,0,0,.12);min-width:0;}
+.expense-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+.expense-card-label{display:block;color:#8495a5;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin-bottom:5px;}
+.expense-card-head strong{font-size:13px;font-weight:650;}
+.expense-card-amount{font-size:20px;color:#bdeefa;white-space:nowrap;}
+.expense-card h3{font-size:17px;line-height:1.3;margin:15px 0 9px;overflow-wrap:anywhere;}
+.expense-card-meta{display:flex;flex-wrap:wrap;gap:6px 10px;color:#9aabba;font-size:11px;line-height:1.5;}
+.expense-status{color:#a8e6d0;font-weight:750;}
+.expense-card-type{display:inline-flex;margin-top:9px;padding:4px 8px;border-radius:99px;background:#102a37;color:#9bc9d7;font-size:10px;}
+.expense-card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+.expense-card-actions .btnx{font-size:12px;padding:10px 14px;border-radius:12px;}
+.expense-card-actions .btnx.danger{border-color:#54303a;color:#ffc1c8;}
+#expenseCategoryBreakdown{display:grid;gap:8px;}
+.expense-category-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 13px;border:1px solid var(--crm-line);border-radius:12px;background:#091520;min-width:0;}
+.expense-category-row b{font-size:12px;line-height:1.4;overflow-wrap:anywhere;}
+.expense-category-row strong{font-size:13px;color:#bdeefa;white-space:nowrap;flex-shrink:0;}
+@media(max-width:700px){
+ #view-expenses .section-head{align-items:stretch!important;}
+ #view-expenses .section-head>div:last-child{display:grid!important;grid-template-columns:1fr 1.5fr;}
+ #view-expenses .section-head .btnx{justify-content:center;min-height:42px;}
+ #view-expenses .attr-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+ #view-expenses .quote-kpi{min-width:0;padding:12px;}
+ #view-expenses .quote-kpi b{font-size:clamp(16px,5vw,21px);overflow-wrap:anywhere;}
+ #view-expenses .toolbar{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;}
+ #view-expenses #expenseSearch{grid-column:1/-1;width:100%;}
+ #view-expenses #expenseMonth,#view-expenses #expenseCategory,#view-expenses #expenseStatus{width:100%;max-width:none!important;min-height:42px;}
+ #view-expenses .expenses-desktop-wrap{display:none!important;}
+ #view-expenses .expenses-cards-mobile{display:block!important;}
+ #view-expenses .intel-panel{padding:10px;}
+ #view-expenses .expense-category-row{padding:11px;}
+}
+@media(min-width:701px){#view-expenses .expenses-desktop-wrap{display:block;}#view-expenses .expenses-cards-mobile{display:none!important;}}
+
 </style>
 </head>
 <body>
@@ -741,8 +782,8 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
    <select id="expenseCategory"><option value="">Todas las categorías</option><option>Administración</option><option>Marketing</option><option>Software y tecnología</option><option>Transporte</option><option>Servicios básicos</option><option>Personal</option><option>Arriendo</option><option>Impuestos</option><option>Compras e insumos</option><option>Otros</option></select>
    <select id="expenseStatus"><option value="">Todos los estados</option><option value="Pagado">Pagado</option><option value="Pendiente">Pendiente</option><option value="Anulado">Anulado</option></select>
   </div>
-  <div style="overflow:auto;margin-top:12px"><table class="intel-table"><thead><tr><th>Fecha</th><th>Concepto</th><th>Proveedor</th><th>Categoría</th><th>Estado</th><th>Monto</th><th>Acciones</th></tr></thead><tbody id="expenseRows"></tbody></table></div>
-  <div id="expenseCards" class="sales-cards-mobile"></div>
+  <div class="expenses-desktop-wrap" style="overflow:auto;margin-top:12px"><table class="intel-table expenses-table"><thead><tr><th>Fecha</th><th>Concepto</th><th>Proveedor</th><th>Categoría</th><th>Estado</th><th>Monto</th><th>Acciones</th></tr></thead><tbody id="expenseRows"></tbody></table></div>
+  <div id="expenseCards" class="expenses-cards-mobile"></div>
  </section>
  <section class="intel-panel" style="margin-top:12px"><h3>Distribución por categoría</h3><div id="expenseCategoryBreakdown" class="rank-list"></div></section>
 </section>
@@ -1340,9 +1381,9 @@ async function renderExpenses(){
  const total=monthRows.reduce((n,x)=>n+Number(x.amount||0),0),paid=monthRows.filter(x=>x.status==='Pagado').reduce((n,x)=>n+Number(x.amount||0),0),pending=monthRows.filter(x=>x.status==='Pendiente').reduce((n,x)=>n+Number(x.amount||0),0);
  $('#expenseKpis').innerHTML=[[expenseMoney(total),'GASTOS DEL MES'],[expenseMoney(paid),'PAGADOS'],[expenseMoney(pending),'PENDIENTES'],[monthRows.length,'MOVIMIENTOS']].map(x=>`<div class="quote-kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
  $('#expenseRows').innerHTML=rows.map(x=>`<tr><td>${expenseDate(x.expense_date)}</td><td><b>${esc(x.description)}</b><br><small>${esc(x.expense_type||'')}</small></td><td>${esc(x.vendor_name||'—')}</td><td>${esc(x.category)}</td><td>${esc(x.status)}</td><td><b>${expenseMoney(x.amount)}</b></td><td><button class="btnx" data-expense-edit="${esc(x.id)}">Editar</button><button class="btnx" data-expense-delete="${esc(x.id)}">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="7">No hay gastos para estos filtros.</td></tr>';
- $('#expenseCards').innerHTML=rows.map(x=>`<article class="sales-card"><div class="sales-card-top"><div><span class="sales-card-label">Fecha</span><div class="sales-card-value">${expenseDate(x.expense_date)}</div></div><b>${expenseMoney(x.amount)}</b></div><div class="sales-card-customer">${esc(x.description)}</div><div class="sales-card-business">${esc(x.vendor_name||'Sin proveedor')} · ${esc(x.category)} · ${esc(x.status)}</div><div class="quote-card-actions"><button class="btnx" data-expense-edit="${esc(x.id)}">Editar</button><button class="btnx" data-expense-delete="${esc(x.id)}">Eliminar</button></div></article>`).join('')||'<div class="module-note">No hay gastos para estos filtros.</div>';
+ $('#expenseCards').innerHTML=rows.map(x=>`<article class="expense-card"><div class="expense-card-head"><div><span class="expense-card-label">Fecha del gasto</span><strong>${expenseDate(x.expense_date)}</strong></div><b class="expense-card-amount">${expenseMoney(x.amount)}</b></div><h3>${esc(x.description)}</h3><div class="expense-card-meta"><span>${esc(x.vendor_name||'Sin proveedor')}</span><span>${esc(x.category)}</span><span class="expense-status">${esc(x.status)}</span></div>${x.expense_type?`<div class="expense-card-type">${esc(x.expense_type)}</div>`:''}<div class="expense-card-actions"><button class="btnx" data-expense-edit="${esc(x.id)}">Editar</button><button class="btnx danger" data-expense-delete="${esc(x.id)}">Eliminar</button></div></article>`).join('')||'<div class="module-note">No hay gastos para estos filtros.</div>';
  const cats={};monthRows.forEach(x=>cats[x.category]=(cats[x.category]||0)+Number(x.amount||0));
- $('#expenseCategoryBreakdown').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="rank-row"><b>${esc(k)}</b><span>${expenseMoney(v)}</span></div>`).join('')||'<div class="module-note">Sin gastos registrados en este período.</div>';
+ $('#expenseCategoryBreakdown').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="expense-category-row"><b>${esc(k)}</b><strong>${expenseMoney(v)}</strong></div>`).join('')||'<div class="module-note">Sin gastos registrados en este período.</div>';
  document.querySelectorAll('[data-expense-edit]').forEach(b=>b.onclick=()=>openExpenseModal(b.dataset.expenseEdit));
  document.querySelectorAll('[data-expense-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('¿Eliminar este gasto?'))return;const ok=await CRMStore.deleteExpense?.(b.dataset.expenseDelete);if(!ok){alert('No fue posible eliminar el gasto.');return}await renderExpenses()});
 }
