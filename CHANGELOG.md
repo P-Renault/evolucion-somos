@@ -1,7 +1,6 @@
-# Changelog — NV-02 Mobile Catalog Fix
+# Cambios NV-02
 
-- Reemplazada la tabla rígida móvil por tarjetas responsivas con etiquetas de campo.
-- Limitada visualmente la descripción a tres líneas en móvil.
-- Corregidos anchos, espaciados y colores de los filtros para el tema oscuro.
-- Conservada la tabla de escritorio y la lógica existente de CRUD, filtros y actualización.
-- Sin cambios SQL, de WhatsApp ni de CRMStore.
+- Campo Descripción del catálogo ampliado de 1.000 a 10.000 caracteres.
+- Área de texto ampliada visualmente a 6 filas.
+- Se conserva la versión responsive del catálogo móvil.
+- Sin cambios en SQL, datos, cotizaciones ni WhatsApp.
