@@ -148,7 +148,7 @@ export const CRMStore={
     .on('postgres_changes',{event:'*',schema:'public',table:'social_metrics'},payload=>callback({table:'social_metrics',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'crm_quotes'},payload=>callback({table:'crm_quotes',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'crm_sales'},payload=>callback({table:'crm_sales',payload}))
-    .subscribe((status,error)=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('CRM Realtime:',status,error)});
+    .subscribe((status,error)=>{if(status==='SUBSCRIBED')console.info('CRM Realtime: suscrito a cambios, incluida whatsapp_messages');if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('CRM Realtime:',status,error)});
   return channel;
  },
  get authenticated(){return!!authUser},get requiresLogin(){return!!sb},mode:'local',get ready(){return authReady},onStateChange:null
