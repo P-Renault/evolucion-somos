@@ -1315,6 +1315,26 @@ function waRenderConversationList(){
   }
  };
 }
+// Respaldo global de apertura de chats: captura el toque antes de otros
+// manejadores y evita depender exclusivamente de list.onclick.
+if(!window.__waConversationOpenCapture){
+ window.__waConversationOpenCapture=true;
+ document.addEventListener('click',function(event){
+  const target=event.target instanceof Element?event.target:null;
+  if(!target)return;
+  const openButton=target.closest('[data-wa-open]');
+  const row=target.closest('.wa-chat-item[data-wa-row]');
+  const phone=openButton?.getAttribute('data-wa-open')||row?.getAttribute('data-wa-row');
+  if(!phone)return;
+  event.preventDefault();
+  event.stopPropagation();
+  waSelectConversation(phone).catch(error=>{
+   console.error('[WhatsApp] Error al abrir conversación:',error);
+   const box=document.querySelector('#waConversation');
+   if(box)box.innerHTML='<div class="wa-error">No fue posible abrir esta conversación. Revisa la consola y la conexión con Supabase.</div>';
+  });
+ },true);
+}
 async function waSelectConversation(phone){
  const to=waCleanPhone(phone);if(!to)return;
  waSelectedPhone=to;
