@@ -1,3 +1,4 @@
+
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const GRAPH_VERSION = Deno.env.get("META_GRAPH_VERSION") || "v26.0";
@@ -13,82 +14,195 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
+
 function json(data: unknown, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
 }
-function cleanPhone(value: unknown) { return String(value || "").replace(/[^0-9]/g, ""); }
+
+function cleanPhone(value: unknown) {
+  return String(value || "").replace(/[^0-9]/g, "");
+}
+
 async function graph(path: string, init: RequestInit = {}) {
   return fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${path}`, {
     ...init,
-    headers: { Authorization: `Bearer ${ACCESS_TOKEN}`, "Content-Type": "application/json", ...(init.headers || {}) },
+    headers: {
+      Authorization: `Bearer ${ACCESS_TOKEN}`,
+      "Content-Type": "application/json",
+      ...(init.headers || {}),
+    },
   });
 }
-async function persistOutbound(phone: string, message: string, wamid: string | null, meta: unknown) {
-  if (!SERVICE_ROLE_KEY) throw new Error("SUPABASE_SERVICE_ROLE_KEY no está configurada para persistir el mensaje.");
-  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: existingContact, error: lookupError } = await admin.from("contacts")
-    .select("id").eq("phone", phone).maybeSingle();
-  if (lookupError) throw new Error(`Meta aceptó el mensaje, pero falló la búsqueda del contacto: ${lookupError.message}`);
-  let contactId = existingContact?.id as string | undefined;
-  if (!contactId) {
-    const { data: inserted, error: insertError } = await admin.from("contacts")
-      .insert({ phone, name: phone, contact_type: "Prospecto", source: "WhatsApp" })
-      .select("id").single();
-    if (insertError || !inserted?.id) {
-      const { data: raced } = await admin.from("contacts").select("id").eq("phone", phone).maybeSingle();
-      if (!raced?.id) throw new Error(`Meta aceptó el mensaje, pero no se pudo asociar el contacto: ${insertError?.message || "sin contacto"}`);
-      contactId = raced.id;
-    } else contactId = inserted.id;
+
+async function persistOutbound(
+  phone: string,
+  message: string,
+  wamid: string | null,
+  meta: unknown,
+) {
+  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
+    throw new Error(
+      `CONFIG_SUPABASE_INCOMPLETA: SUPABASE_URL=${!!SUPABASE_URL}, SUPABASE_SERVICE_ROLE_KEY=${!!SERVICE_ROLE_KEY}`,
+    );
   }
 
-  const timestamp = new Date().toISOString();
-  const { data: conversationId, error: conversationError } = await admin.rpc("whatsapp_sync_conversation", {
-    p_contact_id: contactId,
-    p_phone_number: phone,
-    p_business_phone: null,
-    p_phone_number_id: PHONE_NUMBER_ID,
-    p_waba_id: WABA_ID,
-    p_message_timestamp: timestamp,
-    p_direction: "outbound",
+  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
   });
-  if (conversationError || !conversationId) throw new Error(`Meta aceptó el mensaje, pero no se pudo sincronizar la conversación: ${conversationError?.message || "sin ID"}`);
 
-  const { error: saveError } = await admin.from("whatsapp_messages").upsert({
-    phone_number: phone,
-    direction: "outbound",
-    message_type: "text",
-    body: message,
+  console.info("[WA_PERSIST] etapa=buscar_contacto", {
+    phone: phone,
     wamid,
-    status: "sent",
-    contact_name: null,
-    message_timestamp: timestamp,
-    conversation_id: conversationId,
-    phone_number_id: PHONE_NUMBER_ID,
-    waba_id: WABA_ID,
-    raw: meta,
-  }, { onConflict: "wamid" });
-  if (saveError) throw new Error(`Meta aceptó el mensaje, pero falló su persistencia local: ${saveError.message}`);
+  });
+
+  const { data: existingContact, error: lookupError } = await admin
+    .from("contacts")
+    .select("id")
+    .eq("phone", phone)
+    .maybeSingle();
+
+  if (lookupError) {
+    throw new Error(`Meta aceptó el mensaje, pero falló la búsqueda del contacto: ${lookupError.message}`);
+  }
+
+  let contactId = existingContact?.id as string | undefined;
+
+  if (!contactId) {
+    console.info("[WA_PERSIST] etapa=crear_contacto", { phone, wamid });
+
+    const { data: inserted, error: insertError } = await admin
+      .from("contacts")
+      .insert({
+        phone,
+        name: phone,
+        contact_type: "Prospecto",
+        source: "WhatsApp",
+      })
+      .select("id")
+      .single();
+
+    if (insertError || !inserted?.id) {
+      const { data: raced } = await admin
+        .from("contacts")
+        .select("id")
+        .eq("phone", phone)
+        .maybeSingle();
+
+      if (!raced?.id) {
+        throw new Error(`Meta aceptó el mensaje, pero no se pudo asociar el contacto: ${insertError?.message || "sin contacto"}`);
+      }
+
+      contactId = raced.id;
+    } else {
+      contactId = inserted.id;
+    }
+  }
+
+  console.info("[WA_PERSIST] etapa=sincronizar_conversacion", {
+    contactId,
+    phone,
+    phoneNumberId: PHONE_NUMBER_ID,
+    wabaId: WABA_ID,
+    wamid,
+  });
+
+  const timestamp = new Date().toISOString();
+
+  const { data: conversationId, error: conversationError } =
+    await admin.rpc("whatsapp_sync_conversation", {
+      p_contact_id: contactId,
+      p_phone_number: phone,
+      p_business_phone: null,
+      p_phone_number_id: PHONE_NUMBER_ID,
+      p_waba_id: WABA_ID,
+      p_message_timestamp: timestamp,
+      p_direction: "outbound",
+    });
+
+  if (conversationError || !conversationId) {
+    throw new Error(`Meta aceptó el mensaje, pero no se pudo sincronizar la conversación: ${conversationError?.message || "sin ID"}`);
+  }
+
+  console.info("[WA_PERSIST] etapa=guardar_mensaje", {
+    contactId,
+    conversationId,
+    phone,
+    wamid,
+  });
+
+  const { error: saveError } = await admin
+    .from("whatsapp_messages")
+    .upsert({
+      phone_number: phone,
+      direction: "outbound",
+      message_type: "text",
+      body: message,
+      wamid,
+      status: "sent",
+      contact_name: null,
+      message_timestamp: timestamp,
+      conversation_id: conversationId,
+      phone_number_id: PHONE_NUMBER_ID,
+      waba_id: WABA_ID,
+      raw: meta,
+    }, { onConflict: "wamid" });
+
+  if (saveError) {
+    throw new Error(`Meta aceptó el mensaje, pero falló su persistencia local: ${saveError.message}`);
+  }
 }
 
 async function diagnoseReception() {
-  const database: Record<string, { ok: boolean; error?: string; count?: number | null }> = {};
+  const database: Record<string, {
+    ok: boolean;
+    error?: string;
+    count?: number | null;
+  }> = {};
+
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
-    for (const table of ["contacts", "whatsapp_messages", "whatsapp_webhook_events"]) {
-      database[table] = { ok: false, error: "Falta SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY en los secretos de la función." };
+    for (const table of [
+      "contacts",
+      "whatsapp_messages",
+      "whatsapp_webhook_events",
+    ]) {
+      database[table] = {
+        ok: false,
+        error: "Falta SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY en los secretos de la función.",
+      };
     }
   } else {
-    const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-    for (const table of ["contacts", "whatsapp_messages", "whatsapp_webhook_events"]) {
-      const { count, error } = await admin.from(table).select("*", { count: "exact", head: true });
-      database[table] = error ? { ok: false, error: error.message } : { ok: true, count: count ?? 0 };
+    const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    for (const table of [
+      "contacts",
+      "whatsapp_messages",
+      "whatsapp_webhook_events",
+    ]) {
+      const { count, error } = await admin
+        .from(table)
+        .select("*", { count: "exact", head: true });
+
+      database[table] = error
+        ? { ok: false, error: error.message }
+        : { ok: true, count: count ?? 0 };
     }
   }
 
   const databaseOk = Object.values(database).every((item) => item.ok);
+
   if (!ACCESS_TOKEN || !WABA_ID) {
     return {
-      ok: false, subscribed: false, database,
-      meta_error: { message: "Faltan WHATSAPP_ACCESS_TOKEN o WHATSAPP_BUSINESS_ACCOUNT_ID en los secretos de whatsapp-api." },
+      ok: false,
+      subscribed: false,
+      database,
+      meta_error: {
+        message: "Faltan WHATSAPP_ACCESS_TOKEN o WHATSAPP_BUSINESS_ACCOUNT_ID en los secretos de whatsapp-api.",
+      },
       meta_status: null,
     };
   }
@@ -96,101 +210,332 @@ async function diagnoseReception() {
   try {
     const response = await graph(`${WABA_ID}/subscribed_apps`);
     const meta = await response.json().catch(() => ({}));
+
     if (!response.ok) {
-      return { ok: false, subscribed: false, database, meta_error: meta?.error || { message: "Meta rechazó la consulta de suscripción." }, meta_status: response.status, diagnostic: meta?.error || null };
+      return {
+        ok: false,
+        subscribed: false,
+        database,
+        meta_error: meta?.error || {
+          message: "Meta rechazó la consulta de suscripción.",
+        },
+        meta_status: response.status,
+        diagnostic: meta?.error || null,
+      };
     }
+
     const apps = Array.isArray(meta?.data) ? meta.data : [];
     const subscribed = apps.length > 0;
+
     return {
-      ok: databaseOk && subscribed, subscribed, database, apps,
+      ok: databaseOk && subscribed,
+      subscribed,
+      database,
+      apps,
       reception_note: "La suscripción WABA y las tablas están comprobadas. La entrega real se confirma al recibir un mensaje de prueba en whatsapp-webhook.",
     };
   } catch (error) {
-    return { ok: false, subscribed: false, database, meta_error: { message: error instanceof Error ? error.message : String(error) }, meta_status: null };
+    return {
+      ok: false,
+      subscribed: false,
+      database,
+      meta_error: {
+        message: error instanceof Error ? error.message : String(error),
+      },
+      meta_status: null,
+    };
   }
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
   if (req.method === "GET") {
     const url = new URL(req.url);
+
     if (url.searchParams.get("check") === "meta") {
-      if (!ACCESS_TOKEN || !WABA_ID) return json({ ok: false, code: "WHATSAPP_CONFIG_MISSING" }, 503);
-      const response = await graph(`${WABA_ID}?fields=id,name,phone_numbers{id,display_phone_number,verified_name,quality_rating}`);
+      if (!ACCESS_TOKEN || !WABA_ID) {
+        return json({
+          ok: false,
+          code: "WHATSAPP_CONFIG_MISSING",
+        }, 503);
+      }
+
+      const response = await graph(
+        `${WABA_ID}?fields=id,name,phone_numbers{id,display_phone_number,verified_name,quality_rating}`,
+      );
+
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) return json({ ok: false, code: "META_ERROR", meta: body }, response.status);
-      return json({ ok: true, service: "whatsapp-api", meta: { connected: true, waba_id: body.id, name: body.name, phone_numbers: body.phone_numbers?.data || [] } });
+
+      if (!response.ok) {
+        return json({
+          ok: false,
+          code: "META_ERROR",
+          meta: body,
+        }, response.status);
+      }
+
+      return json({
+        ok: true,
+        service: "whatsapp-api",
+        meta: {
+          connected: true,
+          waba_id: body.id,
+          name: body.name,
+          phone_numbers: body.phone_numbers?.data || [],
+        },
+      });
     }
-    return json({ ok: true, service: "whatsapp-api", status: "ready" });
+
+    return json({
+      ok: true,
+      service: "whatsapp-api",
+      status: "ready",
+    });
   }
-  if (req.method !== "POST") return json({ ok: false, code: "METHOD_NOT_ALLOWED" }, 405);
+
+  if (req.method !== "POST") {
+    return json({
+      ok: false,
+      code: "METHOD_NOT_ALLOWED",
+    }, 405);
+  }
 
   try {
-    if (!SUPABASE_URL || !ANON_KEY) return json({ ok: false, code: "SUPABASE_CONFIG_MISSING" }, 503);
+    if (!SUPABASE_URL || !ANON_KEY) {
+      return json({
+        ok: false,
+        code: "SUPABASE_CONFIG_MISSING",
+      }, 503);
+    }
+
     const authClient = createClient(SUPABASE_URL, ANON_KEY, {
-      global: { headers: { Authorization: req.headers.get("Authorization") || "" } },
-      auth: { persistSession: false, autoRefreshToken: false },
+      global: {
+        headers: {
+          Authorization: req.headers.get("Authorization") || "",
+        },
+      },
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
     });
-    const { data: userData, error: userError } = await authClient.auth.getUser();
-    if (userError || !userData?.user) return json({ ok: false, code: "AUTH_REQUIRED" }, 401);
+
+    const { data: userData, error: userError } =
+      await authClient.auth.getUser();
+
+    if (userError || !userData?.user) {
+      return json({
+        ok: false,
+        code: "AUTH_REQUIRED",
+      }, 401);
+    }
+
     const body = await req.json().catch(() => ({}));
     const action = body?.action;
+
     if (action === "reception_diagnostic") {
-      // Devuelve un diagnóstico estructurado incluso si Meta o alguna tabla falla.
       return json(await diagnoseReception());
     }
-    if (!ACCESS_TOKEN || !WABA_ID || !PHONE_NUMBER_ID) return json({ ok: false, code: "WHATSAPP_CONFIG_MISSING", error: "Configura WHATSAPP_ACCESS_TOKEN, WHATSAPP_BUSINESS_ACCOUNT_ID y WHATSAPP_PHONE_NUMBER_ID." }, 503);
+
+    if (!ACCESS_TOKEN || !WABA_ID || !PHONE_NUMBER_ID) {
+      return json({
+        ok: false,
+        code: "WHATSAPP_CONFIG_MISSING",
+        error: "Configura WHATSAPP_ACCESS_TOKEN, WHATSAPP_BUSINESS_ACCOUNT_ID y WHATSAPP_PHONE_NUMBER_ID.",
+      }, 503);
+    }
 
     if (action === "check_meta") {
-      const response = await graph(`${PHONE_NUMBER_ID}?fields=id,display_phone_number,verified_name,quality_rating`);
+      const response = await graph(
+        `${PHONE_NUMBER_ID}?fields=id,display_phone_number,verified_name,quality_rating`,
+      );
+
       const meta = await response.json().catch(() => ({}));
-      if (!response.ok) return json({ ok: false, code: "META_ERROR", error: meta?.error?.message || "Meta error", meta }, response.status);
+
+      if (!response.ok) {
+        return json({
+          ok: false,
+          code: "META_ERROR",
+          error: meta?.error?.message || "Meta error",
+          meta,
+        }, response.status);
+      }
+
       return json({ ok: true, meta });
     }
+
     if (action === "check_subscription") {
       const response = await graph(`${WABA_ID}/subscribed_apps`);
       const meta = await response.json().catch(() => ({}));
-      if (!response.ok) return json({ ok: false, code: "META_SUBSCRIPTION_ERROR", error: meta?.error?.message || "No fue posible consultar la suscripción del WABA.", meta }, response.status);
+
+      if (!response.ok) {
+        return json({
+          ok: false,
+          code: "META_SUBSCRIPTION_ERROR",
+          error: meta?.error?.message || "No fue posible consultar la suscripción del WABA.",
+          meta,
+        }, response.status);
+      }
+
       const apps = Array.isArray(meta?.data) ? meta.data : [];
-      return json({ ok: true, subscribed: apps.length > 0, apps });
+
+      return json({
+        ok: true,
+        subscribed: apps.length > 0,
+        apps,
+      });
     }
+
     if (action === "subscribe_waba") {
-      const response = await graph(`${WABA_ID}/subscribed_apps`, { method: "POST", body: JSON.stringify({}) });
+      const response = await graph(
+        `${WABA_ID}/subscribed_apps`,
+        {
+          method: "POST",
+          body: JSON.stringify({}),
+        },
+      );
+
       const meta = await response.json().catch(() => ({}));
-      if (!response.ok) return json({ ok: false, code: "META_SUBSCRIBE_ERROR", error: meta?.error?.message || "Meta rechazó la suscripción del WABA.", meta }, response.status);
-      return json({ ok: true, subscribed: true, meta });
+
+      if (!response.ok) {
+        return json({
+          ok: false,
+          code: "META_SUBSCRIBE_ERROR",
+          error: meta?.error?.message || "Meta rechazó la suscripción del WABA.",
+          meta,
+        }, response.status);
+      }
+
+      return json({
+        ok: true,
+        subscribed: true,
+        meta,
+      });
     }
+
     if (action === "send_text") {
       const to = cleanPhone(body?.to);
       const message = String(body?.message || "").trim();
-      if (!/^\d{8,15}$/.test(to)) return json({ ok: false, code: "INVALID_PHONE", error: "Número inválido. Usa formato internacional sin + ni espacios." }, 400);
-      if (!message || message.length > 4096) return json({ ok: false, code: "INVALID_MESSAGE", error: "El mensaje debe tener entre 1 y 4096 caracteres." }, 400);
 
-      const response = await graph(`${PHONE_NUMBER_ID}/messages`, {
-        method: "POST",
-        body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { preview_url: false, body: message } }),
-      });
+      if (!/^\d{8,15}$/.test(to)) {
+        return json({
+          ok: false,
+          code: "INVALID_PHONE",
+          error: "Número inválido. Usa formato internacional sin + ni espacios.",
+        }, 400);
+      }
+
+      if (!message || message.length > 4096) {
+        return json({
+          ok: false,
+          code: "INVALID_MESSAGE",
+          error: "El mensaje debe tener entre 1 y 4096 caracteres.",
+        }, 400);
+      }
+
+      const response = await graph(
+        `${PHONE_NUMBER_ID}/messages`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            messaging_product: "whatsapp",
+            to,
+            type: "text",
+            text: {
+              preview_url: false,
+              body: message,
+            },
+          }),
+        },
+      );
+
       const meta = await response.json().catch(() => ({}));
-      if (!response.ok) return json({ ok: false, code: "META_SEND_ERROR", error: meta?.error?.message || "Meta rechazó el mensaje.", meta }, response.status);
+
+      if (!response.ok) {
+        return json({
+          ok: false,
+          code: "META_SEND_ERROR",
+          error: meta?.error?.message || "Meta rechazó el mensaje.",
+          meta,
+        }, response.status);
+      }
 
       const wamid = meta?.messages?.[0]?.id || null;
+
       try {
         await persistOutbound(to, message, wamid, meta);
-        return json({ ok: true, accepted_by_meta: true, persisted: true, to, wamid, meta });
+
+        return json({
+          ok: true,
+          accepted_by_meta: true,
+          persisted: true,
+          to,
+          wamid,
+          meta,
+        });
       } catch (persistError) {
-        // No declarar el envío como fallido: Meta ya confirmó su aceptación.
+        const persistenceMessage = persistError instanceof Error
+          ? persistError.message
+          : String(persistError);
+        const persistenceStack = persistError instanceof Error
+          ? persistError.stack
+          : undefined;
+
+        // Diagnóstico explícito: Supabase Edge Function Logs > whatsapp-api.
+        // No registrar tokens, claves, contenido del mensaje ni datos sensibles.
+        console.error("[WHATSAPP_PERSISTENCE_ERROR]", JSON.stringify({
+          code: "MESSAGE_PERSISTENCE_FAILED",
+          message: persistenceMessage,
+          stack: persistenceStack,
+          to,
+          wamid,
+          phone_number_id: PHONE_NUMBER_ID || null,
+          waba_id: WABA_ID || null,
+          timestamp: new Date().toISOString(),
+          meta_accepted: true,
+        }));
+
         return json({
           ok: true,
           accepted_by_meta: true,
           persisted: false,
           code: "MESSAGE_PERSISTENCE_FAILED",
-          warning: persistError instanceof Error ? persistError.message : String(persistError),
-          to, wamid, meta,
+          warning: persistenceMessage,
+          diagnostic: {
+            stage: persistenceMessage.startsWith("CONFIG_SUPABASE_INCOMPLETA")
+              ? "configuration"
+              : persistenceMessage.includes("buscar")
+                ? "contact_lookup"
+                : persistenceMessage.includes("contacto")
+                  ? "contact_insert"
+                  : persistenceMessage.includes("conversación")
+                    ? "conversation_sync"
+                    : persistenceMessage.includes("persistencia local")
+                      ? "message_upsert"
+                      : "unknown",
+            wamid,
+            timestamp: new Date().toISOString(),
+          },
+          to,
+          wamid,
+          meta,
         }, 202);
       }
     }
-    return json({ ok: false, code: "UNKNOWN_ACTION", error: "Acción no soportada." }, 400);
+
+    return json({
+      ok: false,
+      code: "UNKNOWN_ACTION",
+      error: "Acción no soportada.",
+    }, 400);
   } catch (error) {
-    return json({ ok: false, code: "INTERNAL_ERROR", error: error instanceof Error ? error.message : String(error) }, 500);
+    return json({
+      ok: false,
+      code: "INTERNAL_ERROR",
+      error: error instanceof Error ? error.message : String(error),
+    }, 500);
   }
 });
