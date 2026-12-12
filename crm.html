@@ -1205,11 +1205,9 @@ async function waSaveConversationState(phone,patch){
 }
 function waUnreadCount(group){
  const state=waConversationState[group.phone];
- // Si nunca se ha abierto la conversación, todos sus mensajes entrantes
- // son pendientes de lectura. No convertir last_read_at NULL en cero.
- if(!state?.last_read_at)return group.messages.filter(m=>m.direction==='inbound'&&m.is_deleted!==true).length;
+ if(!state?.last_read_at)return group.messages.filter(m=>m.direction==='inbound').length;
  const readAt=new Date(state.last_read_at).getTime();
- return group.messages.filter(m=>m.direction==='inbound'&&m.is_deleted!==true&&new Date(m.message_timestamp||0).getTime()>readAt).length;
+ return group.messages.filter(m=>m.direction==='inbound'&&new Date(m.message_timestamp||0).getTime()>readAt).length;
 }
 async function waLoadConversationList(){
  const list=$('#waChatList');if(!list)return;
@@ -1367,8 +1365,7 @@ async function waLoadConversation(phoneOverride){
    const result=await client.from('whatsapp_messages')
     .select('*')
     .eq('phone_number',to)
-    // is_deleted puede ser NULL en registros históricos y entrantes.
-    // Filtrar por false excluía esos mensajes; se filtra visualmente abajo.
+    .or('is_deleted.eq.false,is_deleted.is.null')
     .order('message_timestamp',{ascending:true})
     .range(offset,offset+999);
    if(result.error)throw result.error;
@@ -1379,7 +1376,7 @@ async function waLoadConversation(phoneOverride){
   const otherMessages=(waAllMessages||[]).filter(m=>waCleanPhone(m.phone_number)!==to);
   waAllMessages=[...otherMessages,...freshRows];
   let rows=freshRows;
-  rows=rows.filter(m=>m.is_deleted!==true).slice().sort((a,b)=>new Date(a.message_timestamp||0)-new Date(b.message_timestamp||0));
+  rows=rows.slice().sort((a,b)=>new Date(a.message_timestamp||0)-new Date(b.message_timestamp||0));
   const g=waConversationCache.find(x=>x.phone===to);
   const contact=rows.find(x=>x.contact_name)?.contact_name||g?.name||'Contacto WhatsApp';
   if($('#waContactLabel'))$('#waContactLabel').textContent=contact;
@@ -1416,7 +1413,7 @@ document.querySelectorAll('[data-wa-filter]').forEach(b=>b.addEventListener('cli
 if($('#waSendText'))$('#waSendText').onclick=waSendMessage;
 let waRefreshRunning=false;
 WA_PANEL.timer=setInterval(async()=>{
- if(waRefreshRunning||document.visibilityState!=='visible'||!$('#waChatList'))return;
+ if(waRefreshRunning||document.visibilityState!=='visible'||!$('#view-social')?.classList.contains('active'))return;
  waRefreshRunning=true;
  try{
   await waLoadConversationList();

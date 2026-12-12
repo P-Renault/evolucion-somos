@@ -141,10 +141,8 @@ export const CRMStore={
   const channel=sb.channel('somos-crm-b108')
     .on('postgres_changes',{event:'*',schema:'public',table:'leads'},payload=>callback({table:'leads',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'contacts'},payload=>callback({table:'contacts',payload}))
-    // Realtime WhatsApp: sin esta suscripción los mensajes nuevos no disparan
-    // actualización inmediata de la bandeja ni del chat seleccionado.
-    .on('postgres_changes',{event:'*',schema:'public',table:'whatsapp_messages'},payload=>callback({table:'whatsapp_messages',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'contact_activities'},payload=>callback({table:'contact_activities',payload}))
+    .on('postgres_changes',{event:'*',schema:'public',table:'whatsapp_messages'},payload=>callback({table:'whatsapp_messages',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'social_publication_calendar'},payload=>callback({table:'social_publication_calendar',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'social_posts'},payload=>callback({table:'social_posts',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'social_metrics'},payload=>callback({table:'social_metrics',payload}))
