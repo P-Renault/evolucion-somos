@@ -1,14 +1,13 @@
-NUVORA CRM · NV-03 · TARJETAS RESPONSIVE DE COTIZACIONES
+NUVORA CRM · NV-03 · Corrección tarjetas de cotizaciones
 
 Instalación:
-1. Reemplazar únicamente crm.html por el incluido en este ZIP.
-2. Publicar la actualización del frontend.
-3. No ejecutar SQL adicional: esta actualización es únicamente visual.
-4. No reemplazar crm-data.js ni modificar/desplegar WhatsApp.
+1. Reemplazar únicamente crm.html por el incluido en este paquete.
+2. Publicar la actualización y recargar la aplicación.
+3. No ejecutar SQL nuevamente.
 
-Cambios:
-- En móvil, las cotizaciones se muestran como tarjetas con la misma jerarquía visual del catálogo.
-- En escritorio se conserva la tabla existente.
-- Se mantienen los botones Ver, Editar y Eliminar (solo borradores).
-- Se muestran número, estado, cliente, fecha de emisión, vigencia, total e ítems.
-- No cambia el esquema ni la persistencia de datos.
+Corrección:
+- Los estilos de tarjetas se incorporan al <style> global de la página (no al documento de impresión).
+- En móvil se oculta la tabla y se muestran únicamente las tarjetas.
+- En escritorio se muestra la tabla y se ocultan las tarjetas.
+- Se conservan las funciones de ver, editar y eliminar borradores.
+- Se conserva el código NV-03 y el límite de descripción del catálogo.

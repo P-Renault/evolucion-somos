@@ -218,6 +218,23 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
  .catalog-table-wrap{overflow:visible}.catalog-table{min-width:0;width:100%;border-collapse:separate;border-spacing:0 10px}.catalog-table thead{display:none}.catalog-table tbody{display:grid;gap:10px}.catalog-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;padding:12px;border:1px solid #233647;border-radius:16px;background:#081521;box-shadow:0 5px 18px rgba(0,0,0,.12);min-width:0}.catalog-table tbody td{display:block;min-width:0;padding:7px 2px;border:0!important;color:#dbe6f1;font-size:12px;overflow-wrap:anywhere}.catalog-table tbody td::before{content:attr(data-label);display:block;margin-bottom:4px;color:#7f91a5;font-size:9px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}.catalog-table tbody td:nth-child(1){grid-column:1}.catalog-table tbody td:nth-child(2){grid-column:1/-1;grid-row:2}.catalog-table tbody td:nth-child(2)>b{font-size:15px;color:#f1f7ff}.catalog-description{font-size:11px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;max-width:none}.catalog-table tbody td:nth-child(8){grid-column:1/-1;border-top:1px solid #203244!important;margin-top:5px;padding-top:10px}.catalog-table tbody td:nth-child(8)::before{margin-bottom:7px}.catalog-table .quote-actions{display:flex;flex-wrap:wrap;gap:7px}.catalog-table .quote-actions .btnx{min-height:36px;padding:7px 11px;font-size:11px}.catalog-form-grid{grid-template-columns:1fr}.catalog-form-grid .full{grid-column:auto}
 }
 
+
+/* NV-03 · Tarjetas de cotizaciones móvil: estilos globales */
+.quote-cards-mobile{display:none}
+.quote-card{background:#081722;border:1px solid #263846;border-radius:20px;padding:16px;margin:12px 0;color:#e8f1f8;box-shadow:0 8px 22px rgba(0,0,0,.12)}
+.quote-card-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(90px,.8fr);gap:12px;align-items:start}
+.quote-card-label{display:block;color:#8495a5;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin-bottom:6px}
+.quote-card-value{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.quote-card-number{font-weight:800;color:#e8f6ff}
+.quote-card-customer{font-size:18px;font-weight:800;margin:14px 0 3px}
+.quote-card-business{font-size:12px;color:#8d9cab;overflow-wrap:anywhere}
+.quote-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;margin-top:16px}
+.quote-card-total{font-size:20px;font-weight:850;color:#bdeefa}
+.quote-card-divider{height:1px;background:#263846;margin:15px 0}
+.quote-card-actions{display:flex;gap:8px;flex-wrap:wrap}
+.quote-card-actions .btnx{font-size:12px;padding:10px 14px;border-radius:12px}
+@media(max-width:700px){.quote-desktop-wrap{display:none!important}.quote-cards-mobile{display:block!important}.quote-card-grid{margin-top:16px}.quote-card .tag{display:inline-flex}}
+@media(min-width:701px){.quote-desktop-wrap{display:block}.quote-cards-mobile{display:none!important}}
 </style>
 </head>
 <body>
@@ -1135,20 +1152,6 @@ function openQuoteDetail(id){const q=quoteRowsCache.find(x=>String(x.id)===Strin
 function closeQuoteDetail(){$('#quoteDetailModal')?.classList.remove('open')}
 function quoteMessage(q){return `Hola ${q.customer_name}, te enviamos la cotización ${q.quote_number} por ${quoteMoney(q.total)}. Vigencia: ${quoteDate(q.valid_until)}. Si tienes consultas, quedamos atentos. — Somos Software`}
 function printQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;const w=window.open('','_blank');if(!w){alert('El navegador bloqueó la ventana de impresión.');return}w.document.write(`<html><head><title>${esc(q.quote_number)}</title><style>body{font-family:Arial,sans-serif;padding:40px;color:#111}h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin-top:25px}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}tfoot td{font-weight:bold}.total{font-size:24px;text-align:right;margin-top:20px}
-/* NV-03 · Tarjetas de cotizaciones móvil, coherentes con catálogo */
-.quote-cards-mobile{display:none}
-.quote-card{background:#081722;border:1px solid #263846;border-radius:22px;padding:18px;margin:12px 0;color:#e8f1f8;box-shadow:0 8px 22px rgba(0,0,0,.12)}
-.quote-card-top,.quote-card-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.quote-card-label{display:block;color:#8495a5;font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin-bottom:7px}
-.quote-card-value{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
-.quote-card-number{font-weight:800;color:#e8f6ff}
-.quote-card-customer{font-size:19px;font-weight:800;margin:8px 0 4px}
-.quote-card-business{font-size:12px;color:#8d9cab;overflow-wrap:anywhere}
-.quote-card-total{font-size:21px;font-weight:850;color:#bdeefa}
-.quote-card-divider{height:1px;background:#263846;margin:15px 0}
-.quote-card-actions{display:flex;gap:8px;flex-wrap:wrap}
-.quote-card-actions .btnx{font-size:12px;padding:10px 14px;border-radius:13px}
-@media(max-width:700px){.quote-desktop-wrap{display:none!important}.quote-cards-mobile{display:block}.quote-card-grid{margin-top:16px}.quote-card .quote-status{display:inline-flex}}
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;if(q.status==='Aceptada'){alert('Esta cotización ya está aceptada.');return}const saved=await CRMStore.updateQuote?.(q.id,{status:'Aceptada'});if(!saved){alert('No fue posible actualizar la cotización.');return}if(q.lead_id){const l=leads.find(x=>String(x.id)===String(q.lead_id));if(l){const patch={state:'Ganado',value:q.total,next_action:'Activar postventa',next_date:null};if(CRMStore.authenticated){const updated=await CRMStore.updateLead?.(l.id,patch);if(!updated){alert('La cotización quedó aceptada, pero no se pudo actualizar el lead asociado. Revisa permisos o conexión y vuelve a sincronizar el lead.');}}else{Object.assign(l,patch);saveLocal()}}}closeQuoteDetail();await renderQuotes();await load()}
 async function activateTab(tab){
