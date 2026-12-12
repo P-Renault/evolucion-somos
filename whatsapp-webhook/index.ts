@@ -321,6 +321,17 @@ Deno.serve(async (req) => {
 
     eventId = eventInsert.data.id;
 
+    const incomingMessageCount = (payload.entry || []).reduce((total: number, entry: any) =>
+      total + (entry.changes || []).reduce((subtotal: number, change: any) =>
+        subtotal + (change?.value?.messages || []).length, 0), 0);
+    const incomingStatusCount = (payload.entry || []).reduce((total: number, entry: any) =>
+      total + (entry.changes || []).reduce((subtotal: number, change: any) =>
+        subtotal + (change?.value?.statuses || []).length, 0), 0);
+    console.info('[whatsapp-webhook] Payload de WhatsApp recibido', {
+      event_id: eventId, incoming_messages: incomingMessageCount, incoming_statuses: incomingStatusCount,
+      entries: (payload.entry || []).length,
+    });
+
     let processedMessages = 0;
     let processedStatuses = 0;
     let unmatchedStatuses = 0;
@@ -585,6 +596,8 @@ Deno.serve(async (req) => {
     console.info("[whatsapp-webhook] Evento procesado", {
       event_id: eventId,
       processed_messages: processedMessages,
+      received_messages: incomingMessageCount,
+      received_statuses: incomingStatusCount,
       processed_statuses: processedStatuses,
       unmatched_statuses: unmatchedStatuses,
       warnings: processingWarnings.length + statusWarnings.length,
@@ -594,6 +607,8 @@ Deno.serve(async (req) => {
       ok: true,
       event_id: eventId,
       processed_messages: processedMessages,
+      received_messages: incomingMessageCount,
+      received_statuses: incomingStatusCount,
       processed_statuses: processedStatuses,
       unmatched_statuses: unmatchedStatuses,
       ignored_statuses: ignoredStatuses,
