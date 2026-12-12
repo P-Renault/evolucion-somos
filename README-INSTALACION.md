@@ -1,13 +1,17 @@
-NUVORA CRM · NV-03 · Corrección tarjetas de cotizaciones
+NUVORA CRM · NV-03 · TARJETAS MÓVILES DE VENTAS
 
 Instalación:
-1. Reemplazar únicamente crm.html por el incluido en este paquete.
-2. Publicar la actualización y recargar la aplicación.
-3. No ejecutar SQL nuevamente.
+1. Respaldar el crm.html actualmente publicado.
+2. Reemplazar únicamente crm.html por el incluido en este paquete.
+3. Publicar el archivo y recargar el CRM en el móvil.
 
-Corrección:
-- Los estilos de tarjetas se incorporan al <style> global de la página (no al documento de impresión).
-- En móvil se oculta la tabla y se muestran únicamente las tarjetas.
-- En escritorio se muestra la tabla y se ocultan las tarjetas.
-- Se conservan las funciones de ver, editar y eliminar borradores.
-- Se conserva el código NV-03 y el límite de descripción del catálogo.
+Cambios:
+- En móvil, la tabla de ventas se oculta y se muestra una tarjeta por venta.
+- En escritorio se conserva la tabla.
+- La tarjeta sigue el mismo sistema visual de las tarjetas de cotizaciones.
+- Incluye número, estado comercial, cliente, fecha, estado de cobro, total, pagado/saldo, cantidad de ítems, vencimiento y acciones Ver/Editar.
+- Los botones conservan los manejadores existentes.
+
+No requiere SQL. No modifica crm-data.js, Supabase ni las funciones de WhatsApp.
+Validación técnica realizada: sintaxis del módulo JavaScript con Node.js.
+Pendiente: comprobación visual y funcional en el entorno publicado.

@@ -233,8 +233,22 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 .quote-card-divider{height:1px;background:#263846;margin:15px 0}
 .quote-card-actions{display:flex;gap:8px;flex-wrap:wrap}
 .quote-card-actions .btnx{font-size:12px;padding:10px 14px;border-radius:12px}
-@media(max-width:700px){.quote-desktop-wrap{display:none!important}.quote-cards-mobile{display:block!important}.quote-card-grid{margin-top:16px}.quote-card .tag{display:inline-flex}}
-@media(min-width:701px){.quote-desktop-wrap{display:block}.quote-cards-mobile{display:none!important}}
+/* NV-03 · Ventas: misma tarjeta móvil que cotizaciones */
+.sales-cards-mobile{display:none}
+.sales-card{background:#081722;border:1px solid #263846;border-radius:20px;padding:16px;margin:12px 0;color:#e8f1f8;box-shadow:0 8px 22px rgba(0,0,0,.12)}
+.sales-card-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(90px,.8fr);gap:12px;align-items:start}
+.sales-card-label{display:block;color:#8495a5;font-size:9px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;margin-bottom:6px}
+.sales-card-value{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.sales-card-number{font-weight:800;color:#e8f6ff}
+.sales-card-customer{font-size:18px;font-weight:800;margin:14px 0 3px}
+.sales-card-business{font-size:12px;color:#8d9cab;overflow-wrap:anywhere}
+.sales-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;margin-top:16px}
+.sales-card-total{font-size:20px;font-weight:850;color:#bdeefa}
+.sales-card-divider{height:1px;background:#263846;margin:15px 0}
+.sales-card-actions{display:flex;gap:8px;flex-wrap:wrap}
+.sales-card-actions .btnx{font-size:12px;padding:10px 14px;border-radius:12px}
+@media(max-width:700px){.quote-desktop-wrap,.sales-desktop-wrap{display:none!important}.quote-cards-mobile,.sales-cards-mobile{display:block!important}.quote-card-grid,.sales-card-grid{margin-top:16px}.quote-card .tag,.sales-card .tag{display:inline-flex}}
+@media(min-width:701px){.quote-desktop-wrap,.sales-desktop-wrap{display:block}.quote-cards-mobile,.sales-cards-mobile{display:none!important}}
 </style>
 </head>
 <body>
@@ -623,12 +637,13 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 
  <section class="intel-panel">
   <h3>Ventas registradas</h3>
-  <div class="sales-table-wrap">
+  <div class="sales-table-wrap sales-desktop-wrap">
    <table class="intel-table sales-table">
     <thead><tr><th>N°</th><th>Cliente</th><th>Fecha</th><th>Estado</th><th>Cobro</th><th>Total</th><th>Pagado</th><th>Saldo</th><th>Acciones</th></tr></thead>
     <tbody id="salesRows"></tbody>
    </table>
   </div>
+  <div id="salesCards" class="sales-cards-mobile"></div>
  </section>
 </section>
 
@@ -988,8 +1003,13 @@ function renderSales(){
     <td><div class="sales-actions"><button class="btnx" data-sview="${esc(x.id)}">Ver</button><button class="btnx" data-sedit="${esc(x.id)}">Editar</button></div></td>
    </tr>`
  }).join('')||'<tr><td colspan="9">No hay ventas con estos filtros.</td></tr>';
- $('#salesRows').querySelectorAll('[data-sview]').forEach(b=>b.onclick=()=>openSaleDetail(b.dataset.sview));
- $('#salesRows').querySelectorAll('[data-sedit]').forEach(b=>b.onclick=()=>openSaleModal(b.dataset.sedit));
+ const saleCardMarkup=rows.map(x=>{
+   const bal=saleBalance(x),pay=salePaymentStatus(x),items=Array.isArray(x.items)?x.items.length:0;
+   return `<article class="sales-card"><div class="sales-card-top"><div><span class="sales-card-label">N° de venta</span><div class="sales-card-value sales-card-number">${esc(x.sale_number||'—')}</div></div><div><span class="sales-card-label">Estado</span><div>${saleStatusClass(x.status)}</div></div></div><div class="sales-card-customer">${esc(x.customer_name||'Cliente sin nombre')}</div><div class="sales-card-business">${esc(x.customer_business||x.customer_email||'')}</div><div class="sales-card-grid"><div><span class="sales-card-label">Fecha de venta</span><div class="sales-card-value">${saleDate(x.sale_date)}</div></div><div><span class="sales-card-label">Estado de cobro</span><div>${saleStatusClass(pay)}</div></div><div><span class="sales-card-label">Total de venta</span><div class="sales-card-total">${saleMoney(x.total)}</div></div><div><span class="sales-card-label">Pagado / saldo</span><div class="sales-card-value">${saleMoney(x.paid_amount)} / ${saleMoney(bal)}</div></div><div><span class="sales-card-label">Ítems</span><div class="sales-card-value">${items} productos/servicios</div></div><div><span class="sales-card-label">Vencimiento</span><div class="sales-card-value">${saleDate(x.due_date)}</div></div></div><div class="sales-card-divider"></div><span class="sales-card-label">Acciones</span><div class="sales-card-actions"><button class="btnx" data-sview="${esc(x.id)}">Ver</button><button class="btnx" data-sedit="${esc(x.id)}">Editar</button></div></article>`
+ }).join('');
+ $('#salesCards').innerHTML=saleCardMarkup||'<div class="module-note">No hay ventas con estos filtros.</div>';
+ document.querySelectorAll('#salesRows [data-sview],#salesCards [data-sview]').forEach(b=>b.onclick=()=>openSaleDetail(b.dataset.sview));
+ document.querySelectorAll('#salesRows [data-sedit],#salesCards [data-sedit]').forEach(b=>b.onclick=()=>openSaleModal(b.dataset.sedit));
 }
 function salePayload(){
  const f=$('#saleForm');
