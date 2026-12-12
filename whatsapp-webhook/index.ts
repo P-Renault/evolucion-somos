@@ -179,7 +179,7 @@ async function syncConversation(args: {
   return data as string;
 }
 
-// Evita retrocesos de estado por notificaciones que llegan fuera de orden.
+// Evita retrocesos de estado por notificaciones fuera de orden.
 const statusRank: Record<string, number> = {
   sent: 1,
   delivered: 2,
@@ -243,6 +243,15 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: "Method not allowed" }, 405);
   }
 
+  // Registro mínimo de llegada: permite distinguir falta de entrega Meta
+  // de rechazo por secretos/firma, sin almacenar contenido sensible.
+  console.info("[whatsapp-webhook] POST recibido", {
+    at: new Date().toISOString(),
+    signature_header_present: !!req.headers.get("x-hub-signature-256"),
+    supabase_configured: !!supabase,
+    app_secret_configured: !!APP_SECRET,
+  });
+
   if (!supabase) {
     return json({
       ok: false,
@@ -251,6 +260,7 @@ Deno.serve(async (req) => {
   }
 
   if (!APP_SECRET) {
+    console.error("[whatsapp-webhook] META_APP_SECRET no configurado; POST rechazado.");
     return json({
       ok: false,
       error: "META_APP_SECRET no está configurado; se rechazan webhooks sin verificación de firma.",
@@ -260,11 +270,19 @@ Deno.serve(async (req) => {
   const raw = await req.text();
 
   if (!(await verifySignature(req, raw))) {
+    console.error("[whatsapp-webhook] Firma Meta inválida. Revisar META_APP_SECRET de esta aplicación.", {
+      signature_header_present: !!req.headers.get("x-hub-signature-256"),
+      body_length: raw.length,
+    });
     return json({
       ok: false,
-      error: "Invalid webhook signature.",
+      error: "Invalid webhook signature. Comprueba META_APP_SECRET.",
     }, 403);
   }
+
+  console.info("[whatsapp-webhook] Firma Meta validada", {
+    body_length: raw.length,
+  });
 
   let eventId: string | null = null;
 
@@ -349,8 +367,7 @@ Deno.serve(async (req) => {
             ? new Date(Number(message.timestamp) * 1000).toISOString()
             : new Date().toISOString();
 
-          // Persistir primero el mensaje. La asociación con contacts/RPC es
-          // secundaria y nunca debe impedir que el historial reciba el wamid.
+          // Guardar primero el mensaje: la asociación no bloquea la recepción.
           const { data: savedMessage, error: saveError } = await supabase
             .from("whatsapp_messages")
             .upsert({
@@ -384,8 +401,7 @@ Deno.serve(async (req) => {
 
           processedMessages++;
 
-          // Enriquecimiento no bloqueante: un fallo de contacto o del RPC
-          // queda registrado, pero el mensaje entrante permanece disponible.
+          // Asociación secundaria: un fallo no elimina el mensaje guardado.
           try {
             const contactId = await ensureContact(phone, contactName);
             const conversationId = await syncConversation({
@@ -404,13 +420,17 @@ Deno.serve(async (req) => {
               .eq("id", savedMessage.id);
 
             if (linkError) {
-              throw new Error(`No fue posible asociar el mensaje a la conversación: ${linkError.message}`);
+              throw new Error(`No fue posible asociar el mensaje: ${linkError.message}`);
             }
           } catch (associationError) {
             const detail = associationError instanceof Error
               ? associationError.message
               : String(associationError);
-            processingWarnings.push(`Mensaje ${message.id} guardado sin asociación: ${detail}`);
+
+            processingWarnings.push(
+              `Mensaje ${message.id} guardado sin asociación: ${detail}`,
+            );
+
             console.warn("[whatsapp-webhook] Mensaje guardado; asociación pendiente", {
               wamid: message.id,
               phone,
@@ -426,9 +446,9 @@ Deno.serve(async (req) => {
             continue;
           }
 
-          // Meta puede notificar el estado unos instantes antes de que la
-          // función de envío termine de persistir el mensaje. Reintentar brevemente.
+          // Reintentar brevemente por si el envío aún no terminó de persistirse.
           let existing: any = null;
+
           for (let attempt = 0; attempt < 4; attempt++) {
             const { data, error: readError } = await supabase
               .from("whatsapp_messages")
@@ -441,17 +461,17 @@ Deno.serve(async (req) => {
                 `whatsapp_messages status lookup: ${readError.message}`,
               );
             }
+
             if (data?.id) {
               existing = data;
               break;
             }
+
             if (attempt < 3) {
               await new Promise((resolve) => setTimeout(resolve, 300));
             }
           }
 
-          // Si sigue sin existir, el evento conserva el payload completo y
-          // la advertencia permite reconciliación posterior sin perder evidencia.
           if (!existing?.id) {
             unmatchedStatuses++;
             statusWarnings.push(`${status.id}:${status.status}`);
@@ -473,7 +493,7 @@ Deno.serve(async (req) => {
             ignoredStatuses++;
 
             console.warn(
-              "[whatsapp-webhook] Estado recibido para mensaje no saliente",
+              "[whatsapp-webhook] Estado para mensaje no saliente",
               {
                 wamid: status.id,
                 direction: existing.direction,
@@ -494,6 +514,7 @@ Deno.serve(async (req) => {
             String(item?.timestamp || "") === String(status.timestamp || "") &&
             String(item?.id || "") === String(status.id || "")
           );
+
           const mergedRaw = {
             ...(existing.raw || {}),
             latest_status: status,
@@ -532,15 +553,20 @@ Deno.serve(async (req) => {
     }
 
     const warningParts: string[] = [];
+
     if (statusWarnings.length) {
       warningParts.push(
         `Estados sin mensaje asociado (${unmatchedStatuses}): ${statusWarnings.join(", ")}`,
       );
     }
+
     if (processingWarnings.length) {
       warningParts.push(...processingWarnings);
     }
-    const warningText = warningParts.length ? warningParts.join(" | ").slice(0, 4000) : null;
+
+    const warningText = warningParts.length
+      ? warningParts.join(" | ").slice(0, 4000)
+      : null;
 
     const { error: eventUpdateError } = await supabase
       .from("whatsapp_webhook_events")
@@ -555,6 +581,14 @@ Deno.serve(async (req) => {
         `No fue posible cerrar el evento webhook: ${eventUpdateError.message}`,
       );
     }
+
+    console.info("[whatsapp-webhook] Evento procesado", {
+      event_id: eventId,
+      processed_messages: processedMessages,
+      processed_statuses: processedStatuses,
+      unmatched_statuses: unmatchedStatuses,
+      warnings: processingWarnings.length + statusWarnings.length,
+    });
 
     return json({
       ok: true,
