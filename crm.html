@@ -1358,19 +1358,24 @@ async function waLoadConversation(phoneOverride){
  waSelectedPhone=to;waSetStatus('Cargando…');
  try{
   const client=waClient();if(!client)throw new Error('Cliente Supabase no disponible.');
-  // B10.18: usa el historial ya sincronizado y compara teléfonos normalizados.
-  // Evita que +56 9..., 569... y 00569... queden como conversaciones distintas.
-  let rows=(waAllMessages||[]).filter(m=>waCleanPhone(m.phone_number)===to);
-  if(!rows.length){
-   let data=[],offset=0,page=[];
-   do{
-    const result=await client.from('whatsapp_messages').select('*').order('message_timestamp',{ascending:true}).range(offset,offset+999);
-    if(result.error)throw result.error;
-    page=result.data||[];data.push(...page);offset+=page.length;
-   }while(page.length===1000);
-   waAllMessages=data;
-   rows=data.filter(m=>waCleanPhone(m.phone_number)===to);
-  }
+  // Consultar siempre Supabase para evitar mostrar una copia antigua.
+  // La lista y el historial abierto se actualizan por separado.
+  let freshRows=[],offset=0,page=[];
+  do{
+   const result=await client.from('whatsapp_messages')
+    .select('*')
+    .eq('phone_number',to)
+    .eq('is_deleted',false)
+    .order('message_timestamp',{ascending:true})
+    .range(offset,offset+999);
+   if(result.error)throw result.error;
+   page=result.data||[];
+   freshRows.push(...page);
+   offset+=page.length;
+  }while(page.length===1000);
+  const otherMessages=(waAllMessages||[]).filter(m=>waCleanPhone(m.phone_number)!==to);
+  waAllMessages=[...otherMessages,...freshRows];
+  let rows=freshRows;
   rows=rows.slice().sort((a,b)=>new Date(a.message_timestamp||0)-new Date(b.message_timestamp||0));
   const g=waConversationCache.find(x=>x.phone===to);
   const contact=rows.find(x=>x.contact_name)?.contact_name||g?.name||'Contacto WhatsApp';
@@ -1406,7 +1411,16 @@ if($('#waRefreshList'))$('#waRefreshList').onclick=waLoadConversationList;
 if($('#waChatSearch'))$('#waChatSearch').addEventListener('input',waRenderConversationList);
 document.querySelectorAll('[data-wa-filter]').forEach(b=>b.addEventListener('click',()=>waSetConversationFilter(b.dataset.waFilter)));
 if($('#waSendText'))$('#waSendText').onclick=waSendMessage;
-WA_PANEL.timer=setInterval(()=>{if(document.visibilityState==='visible'&&$('#view-social')?.classList.contains('active')){waLoadConversationList();if(waSelectedPhone)waLoadConversation(waSelectedPhone)}},8000);
+let waRefreshRunning=false;
+WA_PANEL.timer=setInterval(async()=>{
+ if(waRefreshRunning||document.visibilityState!=='visible'||!$('#view-social')?.classList.contains('active'))return;
+ waRefreshRunning=true;
+ try{
+  await waLoadConversationList();
+  if(waSelectedPhone)await waLoadConversation(waSelectedPhone);
+ }catch(error){console.warn('[WhatsApp] Error de actualización automática:',error)}
+ finally{waRefreshRunning=false}
+},8000);
 // El diagnóstico se ejecuta después de CRMStore.init(), cuando el cliente Supabase ya existe.
 
 if($('#contactNew'))$('#contactNew').onclick=()=>openContactModal();
