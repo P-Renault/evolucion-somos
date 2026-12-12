@@ -296,41 +296,34 @@ Deno.serve(async (req) => {
     // Guardar el evento original antes de procesarlo.
     const firstChange = payload?.entry?.[0]?.changes?.[0];
 
-    const eventInsert = await supabase
-      .from("whatsapp_webhook_events")
-      .insert({
-        waba_id: payload?.entry?.[0]?.id || WABA_ID || null,
-        phone_number_id:
-          firstChange?.value?.metadata?.phone_number_id ||
-          PHONE_NUMBER_ID ||
-          null,
-        field: firstChange?.field || null,
-        received_at: new Date().toISOString(),
-        payload,
-        processing_status: "received",
-        error_message: null,
-      })
-      .select("id")
-      .single();
+    // El registro de diagnóstico es auxiliar: jamás debe bloquear el guardado
+    // de mensajes entrantes si la tabla o sus columnas tienen un problema.
+    try {
+      const eventInsert = await supabase
+        .from("whatsapp_webhook_events")
+        .insert({
+          waba_id: payload?.entry?.[0]?.id || WABA_ID || null,
+          phone_number_id:
+            firstChange?.value?.metadata?.phone_number_id ||
+            PHONE_NUMBER_ID ||
+            null,
+          field: firstChange?.field || null,
+          received_at: new Date().toISOString(),
+          payload,
+          processing_status: "received",
+          error_message: null,
+        })
+        .select("id")
+        .single();
 
-    if (eventInsert.error) {
-      throw new Error(
-        `No fue posible registrar el evento: ${eventInsert.error.message}`,
-      );
+      if (eventInsert.error) {
+        console.error("[whatsapp-webhook] No se pudo registrar diagnóstico; se continuará procesando:", eventInsert.error.message);
+      } else {
+        eventId = eventInsert.data?.id || null;
+      }
+    } catch (diagnosticError) {
+      console.error("[whatsapp-webhook] Falló registro diagnóstico; se continuará procesando:", diagnosticError);
     }
-
-    eventId = eventInsert.data.id;
-
-    const incomingMessageCount = (payload.entry || []).reduce((total: number, entry: any) =>
-      total + (entry.changes || []).reduce((subtotal: number, change: any) =>
-        subtotal + (change?.value?.messages || []).length, 0), 0);
-    const incomingStatusCount = (payload.entry || []).reduce((total: number, entry: any) =>
-      total + (entry.changes || []).reduce((subtotal: number, change: any) =>
-        subtotal + (change?.value?.statuses || []).length, 0), 0);
-    console.info('[whatsapp-webhook] Payload de WhatsApp recibido', {
-      event_id: eventId, incoming_messages: incomingMessageCount, incoming_statuses: incomingStatusCount,
-      entries: (payload.entry || []).length,
-    });
 
     let processedMessages = 0;
     let processedStatuses = 0;
@@ -579,25 +572,22 @@ Deno.serve(async (req) => {
       ? warningParts.join(" | ").slice(0, 4000)
       : null;
 
-    const { error: eventUpdateError } = await supabase
-      .from("whatsapp_webhook_events")
-      .update({
-        processing_status: "processed",
-        error_message: warningText,
-      })
-      .eq("id", eventId);
-
-    if (eventUpdateError) {
-      throw new Error(
-        `No fue posible cerrar el evento webhook: ${eventUpdateError.message}`,
-      );
+    if (eventId) {
+      const { error: eventUpdateError } = await supabase
+        .from("whatsapp_webhook_events")
+        .update({
+          processing_status: "processed",
+          error_message: warningText,
+        })
+        .eq("id", eventId);
+      if (eventUpdateError) {
+        console.warn("[whatsapp-webhook] Mensajes procesados, pero no se pudo actualizar diagnóstico:", eventUpdateError.message);
+      }
     }
 
     console.info("[whatsapp-webhook] Evento procesado", {
       event_id: eventId,
       processed_messages: processedMessages,
-      received_messages: incomingMessageCount,
-      received_statuses: incomingStatusCount,
       processed_statuses: processedStatuses,
       unmatched_statuses: unmatchedStatuses,
       warnings: processingWarnings.length + statusWarnings.length,
@@ -607,8 +597,6 @@ Deno.serve(async (req) => {
       ok: true,
       event_id: eventId,
       processed_messages: processedMessages,
-      received_messages: incomingMessageCount,
-      received_statuses: incomingStatusCount,
       processed_statuses: processedStatuses,
       unmatched_statuses: unmatchedStatuses,
       ignored_statuses: ignoredStatuses,
@@ -620,13 +608,17 @@ Deno.serve(async (req) => {
       : String(error);
 
     if (eventId && supabase) {
-      await supabase
-        .from("whatsapp_webhook_events")
-        .update({
-          processing_status: "error",
-          error_message: message,
-        })
-        .eq("id", eventId);
+      try {
+        await supabase
+          .from("whatsapp_webhook_events")
+          .update({
+            processing_status: "error",
+            error_message: message,
+          })
+          .eq("id", eventId);
+      } catch (diagnosticError) {
+        console.warn("[whatsapp-webhook] No se pudo actualizar diagnóstico del error:", diagnosticError);
+      }
     }
 
     console.error("[whatsapp-webhook] Error:", message);
