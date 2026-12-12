@@ -81,14 +81,14 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 .power-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:12px 0}.power-card{border:1px solid var(--crm-line);border-radius:15px;background:#07101a;padding:14px}.power-card span{font-size:7px;color:var(--crm-muted);font-weight:900;letter-spacing:.12em}.power-card b{display:block;font-size:22px;margin-top:7px}.module-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}.module-toolbar input,.module-toolbar select,.module-form input,.module-form select,.module-form textarea{border:1px solid var(--crm-line);border-radius:10px;background:#07111d;color:#dff9ff;padding:10px;font:inherit;font-size:9px;box-sizing:border-box}.module-toolbar input{flex:1;min-width:180px}.module-form{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.module-form .full{grid-column:1/-1}.contact-list{display:grid;gap:7px}.contact-row{display:grid;grid-template-columns:1.5fr 1fr 1fr auto;gap:8px;align-items:center;padding:10px;border:1px solid var(--crm-line);border-radius:11px;background:#07111b;font-size:8px}.contact-row small{display:block;color:#718095;margin-top:3px}.calendar-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--crm-line);border-radius:12px;overflow:hidden}.calendar-day{min-height:92px;border-right:1px solid var(--crm-line);border-bottom:1px solid var(--crm-line);padding:7px;background:#07101a}.calendar-day:nth-child(7n){border-right:0}.calendar-day.muted{opacity:.38}.calendar-day.today{box-shadow:inset 0 0 0 1px #18c8f4}.calendar-day-num{font-size:8px;font-weight:900;color:#9fb0c1}.calendar-event{display:block;margin-top:5px;padding:4px 5px;border-radius:6px;background:#0b3341;color:#dff9ff;font-size:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.report-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:12px 0}.report-card{border:1px solid var(--crm-line);border-radius:15px;background:#07101a;padding:14px}.report-card b{font-size:22px;display:block}.report-card small{color:#8190a4;font-size:8px}
 
 .wa-chat-item{padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:stretch}
-.wa-chat-main-button{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:9px;min-width:0;padding:9px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.wa-chat-main-button{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;gap:9px;min-width:0;padding:9px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;width:100%;min-height:64px;position:relative;z-index:2;touch-action:manipulation;pointer-events:auto}
 .wa-chat-main-button .wa-chat-main{min-width:0}
 .wa-chat-item.active .wa-chat-main-button{background:rgba(24,200,244,.06)}
 .wa-chat-item .wa-chat-side{padding:9px 7px 5px 0}
 .wa-chat-filters{display:flex;gap:6px;overflow:auto;padding:2px 0 8px;scrollbar-width:none}
 .wa-filter{border:1px solid var(--crm-line);background:transparent;color:#9aabba;border-radius:18px;padding:6px 11px;font-size:8px;font-weight:800;white-space:nowrap;cursor:pointer}
 .wa-filter.active{background:rgba(24,200,244,.13);border-color:rgba(24,200,244,.38);color:#a8efff}
-.wa-chat-item{position:relative;grid-template-columns:36px minmax(0,1fr) auto}
+.wa-chat-item{position:relative;grid-template-columns:minmax(0,1fr) auto}
 .wa-chat-name-line{display:flex;align-items:center;gap:6px;min-width:0}
 .wa-chat-name-line .wa-chat-name{flex:1}
 .wa-unread-dot{width:7px;height:7px;border-radius:50%;background:#18c8f4;flex:none}
@@ -1216,7 +1216,7 @@ async function waLoadConversationList(){
  try{
   let data=[],offset=0,page=[];
   do{
-   const result=await client.from('whatsapp_messages').select('*').eq('is_deleted',false).order('message_timestamp',{ascending:false}).range(offset,offset+999);
+   const result=await client.from('whatsapp_messages').select('*').order('message_timestamp',{ascending:false}).range(offset,offset+999);
    if(result.error)throw result.error;
    page=result.data||[];data.push(...page);offset+=page.length;
   }while(page.length===1000);
@@ -1238,15 +1238,7 @@ async function waLoadConversationList(){
    g.messages.sort((a,b)=>new Date(a.message_timestamp||0)-new Date(b.message_timestamp||0));
    return g;
   }).sort((a,b)=>new Date(b.latest.message_timestamp||0)-new Date(a.latest.message_timestamp||0));
-  // El estado auxiliar nunca debe bloquear el historial principal.
-  // Si la tabla no existe, falla RLS o expira la sesión, mostramos igualmente
-  // las conversaciones y usamos valores por defecto (no archivadas / sin lectura).
-  try{
-   await waLoadConversationState(client);
-  }catch(stateError){
-   console.warn('[WhatsApp] No se pudo cargar el estado auxiliar; se muestra el historial igualmente:',stateError?.message||stateError);
-   waConversationState={};
-  }
+  await waLoadConversationState(client);
   waRenderConversationList();
  }catch(e){
   list.innerHTML=`<div class="wa-error">No fue posible sincronizar el historial.<br><span>${waEsc(e?.message||String(e))}</span></div>`;
@@ -1292,13 +1284,36 @@ function waRenderConversationList(){
    </span>
   </div>`;
  }).join('');
- list.querySelectorAll('[data-wa-open]').forEach(btn=>btn.onclick=()=>waSelectConversation(btn.dataset.waOpen));
- list.querySelectorAll('[data-wa-archive]').forEach(btn=>btn.onclick=async()=>{
-  const phone=btn.dataset.waArchive;
-  const archived=!!waConversationState[phone]?.is_archived;
-  try{await waSaveConversationState(phone,{is_archived:!archived});waRenderConversationList();}
-  catch(e){alert('No fue posible actualizar el archivo de conversación: '+(e?.message||String(e)));}
- });
+ // Delegación de eventos: mantiene funcional la selección aunque el listado
+ // se vuelva a renderizar y mejora la detección del toque en navegadores móviles.
+ list.onclick=async(event)=>{
+  const target=event.target instanceof Element ? event.target : null;
+  if(!target)return;
+  const archiveButton=target.closest('[data-wa-archive]');
+  if(archiveButton){
+   event.preventDefault();
+   event.stopPropagation();
+   const phone=archiveButton.getAttribute('data-wa-archive');
+   const archived=!!waConversationState[phone]?.is_archived;
+   try{
+    await waSaveConversationState(phone,{is_archived:!archived});
+    waRenderConversationList();
+   }catch(e){
+    alert('No fue posible actualizar el archivo de conversación: '+(e?.message||String(e)));
+   }
+   return;
+  }
+  const openButton=target.closest('[data-wa-open]');
+  const row=target.closest('.wa-chat-item[data-wa-row]');
+  const phone=openButton?.getAttribute('data-wa-open')||row?.getAttribute('data-wa-row');
+  if(phone){
+   event.preventDefault();
+   waSelectConversation(phone).catch(e=>{
+    console.error('[WhatsApp] No fue posible abrir la conversación:',e);
+    waSetStatus('Error al abrir conversación');
+   });
+  }
+ };
 }
 async function waSelectConversation(phone){
  const to=waCleanPhone(phone);if(!to)return;
@@ -1329,7 +1344,7 @@ async function waLoadConversation(phoneOverride){
   if(!rows.length){
    let data=[],offset=0,page=[];
    do{
-    const result=await client.from('whatsapp_messages').select('*').eq('is_deleted',false).order('message_timestamp',{ascending:true}).range(offset,offset+999);
+    const result=await client.from('whatsapp_messages').select('*').order('message_timestamp',{ascending:true}).range(offset,offset+999);
     if(result.error)throw result.error;
     page=result.data||[];data.push(...page);offset+=page.length;
    }while(page.length===1000);
