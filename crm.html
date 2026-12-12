@@ -591,10 +591,10 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
  </div>
 </div>
 
-<script src="supabase-config.js?v=B10.9"></script>
+<script src="supabase-config.js?v=B10.11.3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-import { CRMStore } from './crm-data.js?v=B10.9';
+import { CRMStore } from './crm-data.js?v=B10.11.3';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const states=['Nuevo','Contactado','Calificado','Diagnóstico','Agenda','Cotización enviada','Negociación','Ganado','Perdido','Postventa'];
 const cols=states.slice(0,9); let leads=[]; let editing=null; let socialMetrics=[]; let socialAccounts=[]; let commercialEvents=[]; let syncLogs=[]; let socialPosts=[];
@@ -1124,8 +1124,7 @@ if($('#waTo')){let t;$('#waTo').addEventListener('input',()=>{clearTimeout(t);t=
 if($('#waRefreshMessages'))$('#waRefreshMessages').onclick=waLoadConversation;
 if($('#waSendText'))$('#waSendText').onclick=waSendMessage;
 if($('#waTo'))WA_PANEL.timer=setInterval(()=>{if(document.visibilityState==='visible'&&$('#view-social')?.classList.contains('active'))waLoadConversation()},3000);
-waCheckReception(false);
-
+// El diagnóstico se ejecuta después de CRMStore.init(), cuando el cliente Supabase ya existe.
 
 if($('#contactNew'))$('#contactNew').onclick=()=>openContactModal();
 if($('#contactRefresh'))$('#contactRefresh').onclick=renderContacts;
@@ -1142,7 +1141,7 @@ if($('#calCancel'))$('#calCancel').onclick=cancelPublicationEdit;
 if($('#calFilterPlatform'))$('#calFilterPlatform').onchange=renderCalendar;if($('#calFilterStatus'))$('#calFilterStatus').onchange=renderCalendar;
 renderWaContacts();
 
-CRMStore.onStateChange=({authenticated,email,mode})=>{$('#logout').style.display=authenticated?'inline-block':'none';$('#session').innerHTML=authenticated?`<span>Sesión:</span> <b>${esc(email||'usuario')}</b>`:`<span>Modo:</span> <b>${mode==='supabase'?'Supabase':'local'}</b>`;if(authenticated){$('#loginError').classList.remove('show');$('#modeNote').textContent='Sesión activa. CRM + inteligencia comercial disponibles.';startRealtime().catch(console.warn)}else if(mode==='supabase')$('#modeNote').textContent='Supabase conectado. Inicia sesión o crea una cuenta.';else $('#modeNote').textContent='No se pudo conectar con Supabase.'};
+CRMStore.onStateChange=({authenticated,email,mode})=>{$('#logout').style.display=authenticated?'inline-block':'none';$('#session').innerHTML=authenticated?`<span>Sesión:</span> <b>${esc(email||'usuario')}</b>`:`<span>Modo:</span> <b>${mode==='supabase'?'Supabase':'local'}</b>`;if(authenticated){$('#loginError').classList.remove('show');$('#modeNote').textContent='Sesión activa. CRM + inteligencia comercial disponibles.';startRealtime().catch(console.warn);waCheckReception(false).catch(console.warn)}else if(mode==='supabase')$('#modeNote').textContent='Supabase conectado. Inicia sesión o crea una cuenta.';else $('#modeNote').textContent='No se pudo conectar con Supabase.'};
 function showAuthError(message){const el=$('#loginError');el.textContent=message;el.classList.add('show')}function clearAuthError(){const el=$('#loginError');el.textContent='';el.classList.remove('show')}
 $('#loginForm').onsubmit=async e=>{e.preventDefault();clearAuthError();const d=Object.fromEntries(new FormData(e.currentTarget).entries());const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Validando…';try{const r=await CRMStore.login(d.email.trim(),d.password);if(!r.ok){let msg=r.error||'No fue posible iniciar sesión.';if(/email not confirmed|email_not_confirmed/i.test(msg))msg='El correo todavía no está confirmado. Revisa tu correo y confirma la cuenta antes de iniciar sesión.';if(/invalid login credentials/i.test(msg))msg='Correo o contraseña incorrectos. Si acabas de crear la cuenta, confirma primero el correo.';showAuthError(msg)}else{$('#login').classList.remove('open');await load()}}catch(err){showAuthError(err?.message||'Error inesperado al iniciar sesión.')}finally{btn.disabled=false;btn.textContent='Iniciar sesión'}};
 document.getElementById('createAccount').addEventListener('click',ev=>{ev.preventDefault();const email=$('#loginForm input[name=email]').value.trim();const password=$('#loginForm input[name=password]').value;$('#signupEmail').value=email;$('#signupPassword').value=password;$('#signupPassword2').value='';$('#signupError').classList.remove('show');$('#signupError').textContent='';$('#signupNote').textContent='Supabase conectado. Completa los datos para crear tu cuenta.';const panel=$('#signup');panel.style.setProperty('display','grid','important');panel.classList.add('open')});
@@ -1152,6 +1151,6 @@ $('#resetPassword').onclick=async()=>{clearAuthError();const email=$('#loginForm
 async function load(){const remote=await CRMStore.list();leads=(remote?.length?remote:localLeads()).map(normalize);render();if(CRMStore.authenticated){await renderSocial();await renderExecutive();await renderAttribution();quoteRowsCache=await listQuotes();salesRowsCache=await listSales();if(document.getElementById('view-sales')?.classList.contains('active'))renderSales()}}
 let realtimeChannel=null;async function startRealtime(){if(!CRMStore.authenticated||realtimeChannel)return;realtimeChannel=await CRMStore.subscribeRealtime?.(async({table})=>{if(table==='contacts'||table==='contact_activities')await renderContacts();if(table==='social_publication_calendar')await renderCalendar();if(table==='social_posts'||table==='social_metrics')await renderSocial();if(table==='crm_quotes'&&document.getElementById('view-quotes')?.classList.contains('active'))await renderQuotes();if(table==='crm_sales'&&document.getElementById('view-sales')?.classList.contains('active')){salesRowsCache=await listSales();renderSales()}});}
 try{await CRMStore.init();if(CRMStore.authenticated){$('#login').classList.remove('open');$('#signup').style.display='none'}else{$('#login').classList.add('open');$('#signup').style.display='none'}if(!CRMStore.requiresLogin)showAuthError('No se pudo conectar con Supabase. Revisa la URL, la publishable key y la conexión a Internet.')}catch(initErr){console.error(initErr);$('#login').classList.add('open');showAuthError('No se pudo inicializar Supabase: '+(initErr?.message||'error desconocido'))}await load();
-if(CRMStore.authenticated)await startRealtime();
+if(CRMStore.authenticated){await startRealtime();await waCheckReception(false)}else{waSetReception('Inicia sesión para diagnosticar la recepción de WhatsApp')}
 </script>
 </body></html>
