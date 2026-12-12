@@ -101,9 +101,33 @@ export const CRMStore={
    return data||{ok:false,error:'La función Meta no devolvió datos.'};
   }catch(e){return{ok:false,error:e?.message||String(e)}}
  },
+ async resolveCommercialContact(customer){
+  if(!sb||!authUser||!customer?.customer_name)return null;
+  const phone=String(customer.customer_phone||'').replace(/\D/g,'');
+  const email=String(customer.customer_email||'').trim().toLowerCase();
+  let q=sb.from('contacts').select('*').limit(1000);
+  if(phone)q=q.not('phone','is',null);
+  else if(email)q=q.not('email','is',null);
+  else return null;
+  const{data,error}=await q;
+  if(error){console.warn('commercial contact lookup:',error);return null;}
+  const rows=data||[];
+  let match=phone?rows.find(x=>String(x.phone||'').replace(/\D/g,'')===phone):rows.find(x=>String(x.email||'').trim().toLowerCase()===email);
+  const patch={name:String(customer.customer_name).trim(),business:customer.customer_business||null,email:customer.customer_email||null,phone:customer.customer_phone||null,contact_type:'Cliente',lead_id:customer.lead_id||null,source:'CRM comercial'};
+  if(match){
+   const update={};
+   for(const k of ['name','business','email','phone','lead_id'])if((!match[k]||k==='lead_id')&&patch[k])update[k]=patch[k];
+   if(Object.keys(update).length){const{data:updated,error:updateError}=await sb.from('contacts').update(update).eq('id',match.id).select().single();if(updateError)console.warn('commercial contact update:',updateError);else match=updated||match;}
+   return match.id;
+  }
+  let result;
+  if(phone){const{data:created,error:createError}=await sb.from('contacts').upsert(patch,{onConflict:'phone'}).select().single();if(createError){console.warn('commercial contact create:',createError);return null;}result=created;}
+  else {const{data:created,error:createError}=await sb.from('contacts').insert(patch).select().single();if(createError){console.warn('commercial contact create:',createError);return null;}result=created;}
+  return result?.id||null;
+ },
  async listQuotes(){if(!sb||!authUser)return[];const{data,error}=await sb.from('crm_quotes').select('*').order('created_at',{ascending:false});if(error){console.warn('crm_quotes:',error);return[]};return data||[]},
  async getQuote(id){if(!sb||!authUser||!id)return null;const{data,error}=await sb.from('crm_quotes').select('*').eq('id',id).single();if(error){console.warn('crm_quote get:',error);return null};return data},
- async saveQuote(quote){if(!sb||!authUser)return null;const payload={...quote,created_by:authUser.id};delete payload.id;const{data,error}=await sb.from('crm_quotes').insert(payload).select().single();if(error){console.warn('crm_quote save:',error);return null};return data},
+ async saveQuote(quote){if(!sb||!authUser)return null;const contact_id=quote.contact_id||await this.resolveCommercialContact(quote);const payload={...quote,contact_id,created_by:authUser.id};delete payload.id;const{data,error}=await sb.from('crm_quotes').insert(payload).select().single();if(error){console.warn('crm_quote save:',error);return null};return data},
  async updateQuote(id,patch){if(!sb||!authUser||!id)return null;const payload={...patch,updated_at:new Date().toISOString()};delete payload.id;const{data,error}=await sb.from('crm_quotes').update(payload).eq('id',id).select().single();if(error){console.warn('crm_quote update:',error);return null};return data},
  async deleteQuote(id){if(!sb||!authUser||!id)return false;const{error}=await sb.from('crm_quotes').delete().eq('id',id).eq('created_by',authUser.id);if(error){console.warn('crm_quote delete:',error);return false}return true},
 
@@ -122,7 +146,8 @@ export const CRMStore={
  },
  async saveSale(sale){
   if(!sb||!authUser)return null;
-  const payload={...sale,created_by:authUser.id};
+  const contact_id=sale.contact_id||await this.resolveCommercialContact(sale);
+  const payload={...sale,contact_id,created_by:authUser.id};
   delete payload.id;
   const{data,error}=await sb.from('crm_sales').insert(payload).select().single();
   if(error){console.warn('crm_sale save:',error);return null}

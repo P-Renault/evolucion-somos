@@ -196,6 +196,18 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 }
 @keyframes crmSheetIn{from{transform:translateY(28px);opacity:.7}to{transform:translateY(0);opacity:1}}
 
+
+/* NV-01 + B10.20 · sistema de iconografía unificado */
+.navtabs .tabx{display:inline-flex;align-items:center;gap:7px}
+.crm-nav-svg{width:22px;height:22px;display:block;flex:0 0 auto;color:#168bd5;filter:drop-shadow(0 1px 2px rgba(24,154,235,.16))}
+.navtabs .tabx .crm-nav-svg{width:16px;height:16px;color:#65caff}
+.navtabs .tabx.active .crm-nav-svg{color:#35c9ff}
+.crm-mobile-nav-item .crm-nav-svg{width:25px;height:25px;color:#168bd5}
+.crm-mobile-nav-item.active .crm-nav-svg{color:#58c9ff}
+.crm-mobile-module-grid button>span{width:52px;height:52px;background:linear-gradient(145deg,#eef8ff,#dceeff);color:#087ec7;border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.crm-mobile-module-grid button .crm-module-svg{width:31px;height:31px;display:block;filter:drop-shadow(0 2px 2px rgba(0,100,190,.14))}
+.crm-mobile-module-grid button{grid-template-columns:52px minmax(0,1fr)}
+@media(max-width:700px){.crm-mobile-nav-item{gap:3px}.crm-mobile-nav-item .crm-nav-svg{width:27px;height:27px}.crm-mobile-module-grid button{min-height:88px}}
 </style>
 </head>
 <body>
@@ -246,42 +258,42 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 </header>
 
 <nav class="navtabs" aria-label="Módulos CRM">
- <button class="tabx" data-tab="executive">CENTRO EJECUTIVO</button>
- <button class="tabx active" data-tab="commercial">COMERCIAL</button>
- <button class="tabx" data-tab="intelligence">INTELIGENCIA</button>
- <button class="tabx" data-tab="social">REDES &amp; CANALES</button>
- <button class="tabx" data-tab="contacts">CONTACTOS</button>
- <button class="tabx" data-tab="calendar">CALENDARIO</button>
- <button class="tabx" data-tab="reports">REPORTES</button>
- <button class="tabx" data-tab="activities">ACTIVIDADES</button>
- <button class="tabx" data-tab="quotes">COTIZACIONES</button>
- <button class="tabx" data-tab="sales">VENTAS</button>
- <button class="tabx" data-tab="attribution">ATRIBUCIÓN</button>
+ <button class="tabx" data-tab="executive"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-6h6v6"/></svg><span>CENTRO EJECUTIVO</span></button>
+ <button class="tabx active" data-tab="commercial"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v7l-4 2v-9L3 4Z"/></svg><span>COMERCIAL</span></button>
+ <button class="tabx" data-tab="intelligence"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg><span>INTELIGENCIA</span></button>
+ <button class="tabx" data-tab="social"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-4a2 2 0 0 1 2-2h3l8-4v16l-8-4H6a2 2 0 0 1-2-2Z"/><path d="m8 16 2 5h4l-3-6"/><path d="M20 9a5 5 0 0 1 0 6"/></svg><span>REDES &amp; CANALES</span></button>
+ <button class="tabx" data-tab="contacts"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="18" cy="9" r="2.5"/><path d="M17 15a5 5 0 0 1 4.5 5"/></svg><span>CONTACTOS</span></button>
+ <button class="tabx" data-tab="calendar"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 14h3M14 14h3M7 17h3"/></svg><span>CALENDARIO</span></button>
+ <button class="tabx" data-tab="reports"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11h4v9M10 20V5h4v15M16 20V8h4v12"/><path d="M2 20h20"/></svg><span>REPORTES</span></button>
+ <button class="tabx" data-tab="activities"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10l1.5 1.5L12 9M8 16l1.5 1.5L12 15M14 11h2M14 17h2"/></svg><span>ACTIVIDADES</span></button>
+ <button class="tabx" data-tab="quotes"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M15 3v5h5M9 13h6M9 17h6"/></svg><span>COTIZACIONES</span></button>
+ <button class="tabx" data-tab="sales"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 11.5a2 2 0 0 0 2 1.5h8.6a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg><span>VENTAS</span></button>
+ <button class="tabx" data-tab="attribution"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 6.5v5M12 11.5 5 16.5M12 11.5l7 5"/></svg><span>ATRIBUCIÓN</span></button>
 </nav>
 
 <!-- Navegación móvil estilo app: barra inferior + panel de todos los módulos -->
 <div class="crm-mobile-bottom-nav" id="crmMobileBottomNav" aria-label="Navegación principal">
- <button type="button" data-mobile-tab="executive" class="crm-mobile-nav-item active"><span class="crm-mobile-icon">⌂</span><small>Inicio</small></button>
- <button type="button" data-mobile-tab="commercial" class="crm-mobile-nav-item"><span class="crm-mobile-icon">◈</span><small>Comercial</small></button>
- <button type="button" data-mobile-tab="contacts" class="crm-mobile-nav-item"><span class="crm-mobile-icon">♙</span><small>Contactos</small></button>
- <button type="button" data-mobile-tab="sales" class="crm-mobile-nav-item"><span class="crm-mobile-icon">▣</span><small>Ventas</small></button>
- <button type="button" id="crmMobileMore" class="crm-mobile-nav-item" aria-haspopup="dialog" aria-expanded="false"><span class="crm-mobile-icon">☰</span><small>Más</small></button>
+ <button type="button" data-mobile-tab="executive" class="crm-mobile-nav-item active"><span class="crm-mobile-icon"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-6h6v6"/></svg></span><small>Inicio</small></button>
+ <button type="button" data-mobile-tab="commercial" class="crm-mobile-nav-item"><span class="crm-mobile-icon"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v7l-4 2v-9L3 4Z"/></svg></span><small>Comercial</small></button>
+ <button type="button" data-mobile-tab="contacts" class="crm-mobile-nav-item"><span class="crm-mobile-icon"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="18" cy="9" r="2.5"/><path d="M17 15a5 5 0 0 1 4.5 5"/></svg></span><small>Contactos</small></button>
+ <button type="button" data-mobile-tab="sales" class="crm-mobile-nav-item"><span class="crm-mobile-icon"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 11.5a2 2 0 0 0 2 1.5h8.6a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg></span><small>Ventas</small></button>
+ <button type="button" id="crmMobileMore" class="crm-mobile-nav-item" aria-haspopup="dialog" aria-expanded="false"><span class="crm-mobile-icon"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><small>Más</small></button>
 </div>
 <div class="crm-mobile-sheet-backdrop" id="crmMobileSheetBackdrop" hidden></div>
 <section class="crm-mobile-sheet" id="crmMobileSheet" role="dialog" aria-modal="true" aria-labelledby="crmMobileSheetTitle" hidden>
  <div class="crm-mobile-sheet-head"><h2 id="crmMobileSheetTitle">Todos los módulos</h2><button type="button" id="crmMobileSheetClose" aria-label="Cerrar">×</button></div>
  <div class="crm-mobile-module-grid">
-  <button type="button" data-mobile-tab="executive"><span>⌂</span><b>Centro Ejecutivo</b><small>Panel de dirección</small></button>
-  <button type="button" data-mobile-tab="commercial"><span>◈</span><b>Comercial</b><small>Gestión de oportunidades</small></button>
-  <button type="button" data-mobile-tab="intelligence"><span>✧</span><b>Inteligencia</b><small>Análisis comercial</small></button>
-  <button type="button" data-mobile-tab="social"><span>☷</span><b>Redes &amp; Canales</b><small>Publicaciones y WhatsApp</small></button>
-  <button type="button" data-mobile-tab="contacts"><span>♙</span><b>Contactos</b><small>Base de clientes y prospectos</small></button>
-  <button type="button" data-mobile-tab="calendar"><span>▦</span><b>Calendario</b><small>Planificación</small></button>
-  <button type="button" data-mobile-tab="reports"><span>▤</span><b>Reportes</b><small>Resultados y métricas</small></button>
-  <button type="button" data-mobile-tab="activities"><span>◷</span><b>Actividades</b><small>Seguimiento comercial</small></button>
-  <button type="button" data-mobile-tab="quotes"><span>▧</span><b>Cotizaciones</b><small>Propuestas comerciales</small></button>
-  <button type="button" data-mobile-tab="sales"><span>▣</span><b>Ventas</b><small>Operaciones y cierres</small></button>
-  <button type="button" data-mobile-tab="attribution"><span>◇</span><b>Atribución</b><small>Origen y conversión</small></button>
+  <button type="button" data-mobile-tab="executive"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-6h6v6"/></svg></span><b>Centro Ejecutivo</b><small>Panel de dirección</small></button>
+  <button type="button" data-mobile-tab="commercial"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v7l-4 2v-9L3 4Z"/></svg></span><b>Comercial</b><small>Gestión de oportunidades</small></button>
+  <button type="button" data-mobile-tab="intelligence"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></span><b>Inteligencia</b><small>Análisis comercial</small></button>
+  <button type="button" data-mobile-tab="social"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-4a2 2 0 0 1 2-2h3l8-4v16l-8-4H6a2 2 0 0 1-2-2Z"/><path d="m8 16 2 5h4l-3-6"/><path d="M20 9a5 5 0 0 1 0 6"/></svg></span><b>Redes &amp; Canales</b><small>Publicaciones y WhatsApp</small></button>
+  <button type="button" data-mobile-tab="contacts"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="18" cy="9" r="2.5"/><path d="M17 15a5 5 0 0 1 4.5 5"/></svg></span><b>Contactos</b><small>Base de clientes y prospectos</small></button>
+  <button type="button" data-mobile-tab="calendar"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 14h3M14 14h3M7 17h3"/></svg></span><b>Calendario</b><small>Planificación</small></button>
+  <button type="button" data-mobile-tab="reports"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11h4v9M10 20V5h4v15M16 20V8h4v12"/><path d="M2 20h20"/></svg></span><b>Reportes</b><small>Resultados y métricas</small></button>
+  <button type="button" data-mobile-tab="activities"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M8 10l1.5 1.5L12 9M8 16l1.5 1.5L12 15M14 11h2M14 17h2"/></svg></span><b>Actividades</b><small>Seguimiento comercial</small></button>
+  <button type="button" data-mobile-tab="quotes"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M15 3v5h5M9 13h6M9 17h6"/></svg></span><b>Cotizaciones</b><small>Propuestas comerciales</small></button>
+  <button type="button" data-mobile-tab="sales"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.2 11.5a2 2 0 0 0 2 1.5h8.6a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg></span><b>Ventas</b><small>Operaciones y cierres</small></button>
+  <button type="button" data-mobile-tab="attribution"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 6.5v5M12 11.5 5 16.5M12 11.5l7 5"/></svg></span><b>Atribución</b><small>Origen y conversión</small></button>
  </div>
 </section>
 
@@ -1033,7 +1045,7 @@ async function convertQuoteToSale(id){
  const exists=salesRowsCache.find(x=>String(x.quote_id)===String(q.id));
  if(exists){openSaleDetail(exists.id);return}
  const payload={
-   sale_number:saleNumber(),quote_id:q.id,lead_id:q.lead_id||null,
+   sale_number:saleNumber(),quote_id:q.id,lead_id:q.lead_id||null,contact_id:q.contact_id||null,
    customer_name:q.customer_name,customer_business:q.customer_business||null,customer_email:q.customer_email||null,customer_phone:q.customer_phone||null,
    sale_date:new Date().toISOString().slice(0,10),due_date:new Date(Date.now()+15*86400000).toISOString().slice(0,10),payment_method:'Transferencia',
    paid_amount:0,subtotal:Number(q.subtotal||0),discount:Number(q.discount||0),tax:Number(q.tax||0),total:Number(q.total||0),
