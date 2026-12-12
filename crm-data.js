@@ -125,6 +125,9 @@ export const CRMStore={
   else {const{data:created,error:createError}=await sb.from('contacts').insert(patch).select().single();if(createError){console.warn('commercial contact create:',createError);return null;}result=created;}
   return result?.id||null;
  },
+ async listCatalog(){if(!sb||!authUser)return[];const{data,error}=await sb.from('crm_catalog').select('*').order('name',{ascending:true});if(error){console.warn('crm_catalog:',error);return[]}return data||[]},
+ async saveCatalog(item){if(!sb||!authUser)return null;const payload={...item,created_by:authUser.id};delete payload.id;const{data,error}=await sb.from('crm_catalog').insert(payload).select().single();if(error){console.warn('crm_catalog save:',error);return null}return data},
+ async updateCatalog(id,patch){if(!sb||!authUser||!id)return null;const payload={...patch,updated_at:new Date().toISOString()};delete payload.id;const{data,error}=await sb.from('crm_catalog').update(payload).eq('id',id).select().single();if(error){console.warn('crm_catalog update:',error);return null}return data},
  async listQuotes(){if(!sb||!authUser)return[];const{data,error}=await sb.from('crm_quotes').select('*').order('created_at',{ascending:false});if(error){console.warn('crm_quotes:',error);return[]};return data||[]},
  async getQuote(id){if(!sb||!authUser||!id)return null;const{data,error}=await sb.from('crm_quotes').select('*').eq('id',id).single();if(error){console.warn('crm_quote get:',error);return null};return data},
  async saveQuote(quote){if(!sb||!authUser)return null;const contact_id=quote.contact_id||await this.resolveCommercialContact(quote);const payload={...quote,contact_id,created_by:authUser.id};delete payload.id;const{data,error}=await sb.from('crm_quotes').insert(payload).select().single();if(error){console.warn('crm_quote save:',error);return null};return data},
@@ -172,6 +175,7 @@ export const CRMStore={
     .on('postgres_changes',{event:'*',schema:'public',table:'social_publication_calendar'},payload=>callback({table:'social_publication_calendar',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'social_posts'},payload=>callback({table:'social_posts',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'social_metrics'},payload=>callback({table:'social_metrics',payload}))
+    .on('postgres_changes',{event:'*',schema:'public',table:'crm_catalog'},payload=>callback({table:'crm_catalog',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'crm_quotes'},payload=>callback({table:'crm_quotes',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'crm_sales'},payload=>callback({table:'crm_sales',payload}))
     .subscribe((status,error)=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('CRM Realtime:',status,error)});
