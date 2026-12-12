@@ -331,7 +331,7 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
       <span class="tag">CLOUD API</span>
     </div>
     <div class="wa-conversation" id="waConversation">
-      <div class="wa-empty"><div class="wa-empty-icon">◌</div><strong>Sin mensajes todavía</strong><span>Ingresa un número para cargar la conversación.</span></div>
+      <div class="wa-empty"><div class="wa-empty-icon">◌</div><strong>Selecciona una conversación</strong><span>Los mensajes enviados y recibidos aparecerán en este panel.</span></div>
     </div>
     <div class="wa-composer">
       <textarea id="waMessage" rows="3" maxlength="4096" placeholder="Escribe un mensaje para tu cliente…"></textarea>
@@ -753,7 +753,7 @@ function closeContactModal(){$('#contactModal')?.classList.remove('open')}
 let contactDetailId=null;
 async function openContactDetail(c){if(!c)return;contactDetailId=c.id;const acts=await CRMStore.listContactActivities(c.id);$('#contactDetailTitle').textContent=c.name||'Contacto';$('#contactDetailBody').innerHTML=`<div class="contact-detail-grid"><div class="detail-card"><span>Teléfono</span><b>${esc(c.phone||'—')}</b></div><div class="detail-card"><span>Correo</span><b>${esc(c.email||'—')}</b></div><div class="detail-card"><span>Negocio</span><b>${esc(c.business||'—')}</b></div><div class="detail-card"><span>Tipo</span><b>${esc(c.contact_type||'Prospecto')}</b></div><div class="detail-card"><span>Dirección</span><b>${esc(c.address||'—')}</b></div><div class="detail-card"><span>Origen</span><b>${esc(c.source||'—')}</b></div></div><div class="module-note" style="margin-top:10px">${esc(c.notes||'Sin notas registradas.')}</div><h3 style="margin:14px 0 6px">Actividad</h3><div class="activity-list">${acts.map(a=>`<div class="activity-item"><b>${esc(a.activity_type)}${a.subject?' · '+esc(a.subject):''}</b><span>${new Date(a.activity_at).toLocaleString('es-CL')}</span>${a.body?`<div style="font-size:8px;margin-top:5px">${esc(a.body)}</div>`:''}</div>`).join('')||'<div class="module-note">Sin actividad registrada todavía.</div>'}</div><div class="module-toolbar"><select id="activityType"><option>Nota</option><option>Llamada</option><option>WhatsApp</option><option>Correo</option><option>Reunión</option><option>Seguimiento</option><option>Cotización</option><option>Otro</option></select><input id="activitySubject" placeholder="Asunto"><input id="activityBody" placeholder="Registrar actividad / nota"><button class="btnx primary" id="activitySave">Agregar actividad</button></div>`;$('#contactDetailModal').classList.add('open');$('#activitySave').onclick=async()=>{const body=$('#activityBody').value.trim();if(!body)return;const saved=await CRMStore.saveContactActivity({contact_id:c.id,activity_type:$('#activityType').value,subject:$('#activitySubject').value.trim()||null,body});if(!saved){alert('No fue posible guardar la actividad.');return}await openContactDetail(c)}}
 function closeContactDetail(){$('#contactDetailModal')?.classList.remove('open');contactDetailId=null}
-async function renderContacts(){crmContacts=await CRMStore.listContacts($('#contactSearch')?.value.trim()||'');const total=crmContacts.length,pros=crmContacts.filter(x=>x.contact_type==='Prospecto').length,cli=crmContacts.filter(x=>x.contact_type==='Cliente').length,withWa=crmContacts.filter(x=>contactPhone(x.phone)).length,withEmail=crmContacts.filter(x=>x.email).length;$('#contactKpis').innerHTML=[[total,'CONTACTOS','base central'],[pros,'PROSPECTOS','en desarrollo comercial'],[cli,'CLIENTES','relación activa'],[withWa,'CON WHATSAPP','listos para conversar'],[withEmail,'CON CORREO','ficha parcialmente completa']].map(x=>`<div class="power-card"><span>${x[1]}</span><b>${x[0]}</b><small>${x[2]}</small></div>`).join('');$('#contactList').innerHTML=crmContacts.map(c=>`<div class="contact-row"><div><b>${esc(c.name)}</b><small>${esc(c.business||'Sin negocio')} · ${esc(c.contact_type||'Prospecto')}</small></div><div>${esc(c.phone||'—')}<small>${esc(c.email||'')}</small></div><div>${esc(c.address||'Sin dirección')}</div><div><button class="btnx" data-view-contact="${esc(c.id)}">Ficha</button> <button class="btnx" data-edit-contact="${esc(c.id)}">Editar</button> ${c.phone?`<button class="btnx primary" data-wa-contact="${esc(c.id)}">WhatsApp</button>`:''}</div></div>`).join('')||'<div class="module-note">No hay contactos guardados todavía.</div>';$$('[data-edit-contact]').forEach(b=>b.onclick=()=>openContactModal(crmContacts.find(c=>c.id===b.dataset.editContact)));$$('[data-view-contact]').forEach(b=>b.onclick=()=>openContactDetail(crmContacts.find(c=>c.id===b.dataset.viewContact)));$$('[data-wa-contact]').forEach(b=>b.onclick=()=>{const c=crmContacts.find(x=>x.id===b.dataset.waContact);activateTab('social');setTimeout(()=>{if(c){$('#waTo').value=contactPhone(c.phone);$('#waContactLabel').textContent=c.name;waLoadConversation()}},150)})}
+async function renderContacts(){crmContacts=await CRMStore.listContacts($('#contactSearch')?.value.trim()||'');const total=crmContacts.length,pros=crmContacts.filter(x=>x.contact_type==='Prospecto').length,cli=crmContacts.filter(x=>x.contact_type==='Cliente').length,withWa=crmContacts.filter(x=>contactPhone(x.phone)).length,withEmail=crmContacts.filter(x=>x.email).length;$('#contactKpis').innerHTML=[[total,'CONTACTOS','base central'],[pros,'PROSPECTOS','en desarrollo comercial'],[cli,'CLIENTES','relación activa'],[withWa,'CON WHATSAPP','listos para conversar'],[withEmail,'CON CORREO','ficha parcialmente completa']].map(x=>`<div class="power-card"><span>${x[1]}</span><b>${x[0]}</b><small>${x[2]}</small></div>`).join('');$('#contactList').innerHTML=crmContacts.map(c=>`<div class="contact-row"><div><b>${esc(c.name)}</b><small>${esc(c.business||'Sin negocio')} · ${esc(c.contact_type||'Prospecto')}</small></div><div>${esc(c.phone||'—')}<small>${esc(c.email||'')}</small></div><div>${esc(c.address||'Sin dirección')}</div><div><button class="btnx" data-view-contact="${esc(c.id)}">Ficha</button> <button class="btnx" data-edit-contact="${esc(c.id)}">Editar</button> ${c.phone?`<button class="btnx primary" data-wa-contact="${esc(c.id)}">WhatsApp</button>`:''}</div></div>`).join('')||'<div class="module-note">No hay contactos guardados todavía.</div>';$$('[data-edit-contact]').forEach(b=>b.onclick=()=>openContactModal(crmContacts.find(c=>c.id===b.dataset.editContact)));$$('[data-view-contact]').forEach(b=>b.onclick=()=>openContactDetail(crmContacts.find(c=>c.id===b.dataset.viewContact)));$$('[data-wa-contact]').forEach(b=>b.onclick=()=>{const c=crmContacts.find(x=>x.id===b.dataset.waContact);activateTab('social');setTimeout(()=>{if(c)waSelectConversation(contactPhone(c.phone))},150)})}
 async function renderWaContacts(filter=''){const rows=await CRMStore.listContacts(filter);const s=$('#waContactSelect');if(!s)return;s.innerHTML='<option value="">Buscar contacto guardado…</option>'+rows.filter(c=>contactPhone(c.phone)).map(c=>`<option value="${esc(contactPhone(c.phone))}" data-name="${esc(c.name)}">${esc(c.name)} · +${esc(contactPhone(c.phone))}${c.business?' · '+esc(c.business):''}</option>`).join('')}
 function monthKey(){return `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth()+1).padStart(2,'0')}`}
 function editPublication(x){if(!x)return;calendarEditId=x.id;$('#calTitle').value=x.title||'';$('#calDate').value=x.scheduled_at?new Date(x.scheduled_at).toISOString().slice(0,16):'';$('#calPlatform').value=x.platform||'facebook+instagram';$('#calStatus').value=x.status||'Planificada';$('#calType').value=x.content_type||'Post';$('#calCaption').value=x.caption||'';$('#calMedia').value=x.media_url||'';$('#calCampaign').value=x.campaign||'';$('#calUtm').value=x.utm_campaign||'';$('#calNotes').value=x.notes||'';$('#calSave').textContent='Actualizar planificación';$('#calCancel').style.display='inline-block';$('#calStatusMsg').textContent='Editando planificación';window.scrollTo({top:document.querySelector('#view-calendar')?.offsetTop||0,behavior:'smooth'})}
@@ -1053,7 +1053,16 @@ async function saveQuote(e){e.preventDefault();const p=quotePayload();if(!p.cust
 function openQuoteDetail(id){const q=quoteRowsCache.find(x=>String(x.id)===String(id));if(!q)return;quoteDetailId=id;const items=Array.isArray(q.items)?q.items:[];$('#quoteDetailBody').innerHTML=`<div class="quote-detail-head"><div><div class="module-kicker">${esc(q.quote_number)}</div><h2 style="margin:4px 0">${esc(q.customer_name)}</h2><div class="module-note">${esc(q.customer_business||'')} ${q.customer_email?'· '+esc(q.customer_email):''}</div></div><div><div class="quote-detail-total">${quoteMoney(q.total)}</div><div style="text-align:right;margin-top:4px">${quoteStatusClass(q.status)}</div></div></div><div class="quote-detail-meta"><div><span>Emisión</span><b>${quoteDate(q.issue_date)}</b></div><div><span>Vigencia</span><b>${quoteDate(q.valid_until)}</b></div><div><span>IVA</span><b>${Number(q.tax_rate||19)}%</b></div></div><div class="quote-detail-items"><table><thead><tr><th>Producto / servicio</th><th>Cant.</th><th>Precio</th><th>Total</th></tr></thead><tbody>${items.map(i=>`<tr><td><b>${esc(i.name)}</b><br><span style="color:#718095">${esc(i.description||'')}</span></td><td>${Number(i.qty||0)}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty||0)*Number(i.price||0))}</td></tr>`).join('')}</tbody></table></div><div class="quote-summary" style="margin-top:12px"><div class="quote-summary-grid"><div><span>Subtotal</span><b>${quoteMoney(q.subtotal)}</b></div><div><span>Descuento</span><b>-${quoteMoney(q.discount)}</b></div><div><span>IVA</span><b>${quoteMoney(q.tax)}</b></div><div><span>Total</span><b>${quoteMoney(q.total)}</b></div></div></div><p class="module-note">${esc(q.notes||'')}</p><p class="module-note">${esc(q.terms||'')}</p>`;$('#quoteDetailModal').classList.add('open');$('#quoteAccept').style.display=q.status==='Aceptada'?'none':'inline-block';if($('#quoteConvertSale'))$('#quoteConvertSale').style.display=q.status==='Aceptada'?'inline-block':'none'}
 function closeQuoteDetail(){$('#quoteDetailModal')?.classList.remove('open')}
 function quoteMessage(q){return `Hola ${q.customer_name}, te enviamos la cotización ${q.quote_number} por ${quoteMoney(q.total)}. Vigencia: ${quoteDate(q.valid_until)}. Si tienes consultas, quedamos atentos. — Somos Software`}
-function printQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;const w=window.open('','_blank');if(!w){alert('El navegador bloqueó la ventana de impresión.');return}w.document.write(`<html><head><title>${esc(q.quote_number)}</title><style>body{font-family:Arial,sans-serif;padding:40px;color:#111}h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin-top:25px}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}tfoot td{font-weight:bold}.total{font-size:24px;text-align:right;margin-top:20px}</style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
+function printQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;const w=window.open('','_blank');if(!w){alert('El navegador bloqueó la ventana de impresión.');return}w.document.write(`<html><head><title>${esc(q.quote_number)}</title><style>body{font-family:Arial,sans-serif;padding:40px;color:#111}h1{margin:0 0 6px}table{width:100%;border-collapse:collapse;margin-top:25px}th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}tfoot td{font-weight:bold}.total{font-size:24px;text-align:right;margin-top:20px}
+/* B10.14: layout and message history continuity */
+.wa-chat-item{display:flex!important;align-items:stretch!important;justify-content:space-between!important;gap:6px!important;padding:0!important}
+.wa-chat-main-button{flex:1 1 auto!important;min-width:0!important;display:grid!important;grid-template-columns:36px minmax(0,1fr)!important;align-items:center!important}
+.wa-chat-side{flex:0 0 auto!important;display:flex!important;flex-direction:column!important;align-items:flex-end!important;justify-content:flex-start!important;gap:7px!important;min-width:42px!important}
+.wa-day-divider{display:flex;justify-content:center;margin:13px 0}.wa-day-divider span{background:rgba(24,200,244,.09);border:1px solid rgba(24,200,244,.12);border-radius:12px;padding:4px 9px;color:#8fa4b6;font-size:7px;text-transform:capitalize}
+.wa-message-status{margin-left:4px;color:#8295a8}.wa-message-status.delivered,.wa-message-status.read{color:#18c8f4}
+.wa-bubble-meta{display:flex;justify-content:flex-end;align-items:center;gap:3px}
+.wa-composer textarea:disabled{opacity:.55;cursor:not-allowed}
+</style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;if(q.status==='Aceptada'){alert('Esta cotización ya está aceptada.');return}const saved=await CRMStore.updateQuote?.(q.id,{status:'Aceptada'});if(!saved){alert('No fue posible actualizar la cotización.');return}if(q.lead_id){const l=leads.find(x=>String(x.id)===String(q.lead_id));if(l){const patch={state:'Ganado',value:q.total,next_action:'Activar postventa',next_date:null};if(CRMStore.authenticated){const updated=await CRMStore.updateLead?.(l.id,patch);if(!updated){alert('La cotización quedó aceptada, pero no se pudo actualizar el lead asociado. Revisa permisos o conexión y vuelve a sincronizar el lead.');}}else{Object.assign(l,patch);saveLocal()}}}closeQuoteDetail();await renderQuotes();await load()}
 async function activateTab(tab){
   const desktopBtn=$$('[data-tab]').find(x=>x.dataset.tab===tab);
@@ -1265,7 +1274,7 @@ async function waSelectConversation(phone){
  if(window.matchMedia('(max-width:700px)').matches)$('#waConversation')?.scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function waLoadConversation(phoneOverride){
- const to=waCleanPhone(phoneOverride||$('#waTo')?.value||waSelectedPhone);
+ const to=waCleanPhone(phoneOverride||waSelectedPhone||$('#waTo')?.value);
  const box=$('#waConversation');if(!box)return;
  if(!to){
   box.innerHTML='<div class="wa-empty"><div class="wa-empty-icon">◌</div><strong>Selecciona una conversación</strong><span>El historial se sincroniza automáticamente desde Supabase.</span></div>';
@@ -1273,44 +1282,81 @@ async function waLoadConversation(phoneOverride){
   if($('#waConversationMeta'))$('#waConversationMeta').textContent='Selecciona un chat';
   return;
  }
- waSelectedPhone=to;waSetStatus('Cargando…');
+ // Establecer la conversación seleccionada antes de consultar o renderizar.
+ waSelectedPhone=to;
+ if($('#waTo'))$('#waTo').value=to;
+ waSetStatus('Cargando historial…');
+ box.innerHTML='<div class="wa-empty"><div class="wa-empty-icon">◌</div><strong>Cargando conversación…</strong><span>Recuperando mensajes enviados y recibidos.</span></div>';
  try{
   const client=waClient();if(!client)throw new Error('Cliente Supabase no disponible.');
-  let data=[],offset=0,page=[];
-  do{
-   const result=await client.from('whatsapp_messages').select('*').eq('phone_number',to).order('message_timestamp',{ascending:true}).range(offset,offset+999);
-   if(result.error)throw result.error;
-   page=result.data||[];data.push(...page);offset+=page.length;
-  }while(page.length===1000);
-  const rows=data,g=waConversationCache.find(x=>x.phone===to);
-  const contact=rows.find(x=>x.contact_name)?.contact_name||g?.name||'Contacto WhatsApp';
+  // La RPC compara el teléfono normalizado para admitir números guardados con +, espacios o guiones.
+  const {data,error}=await client.rpc('whatsapp_get_conversation_messages',{p_phone_number:to});
+  if(error)throw new Error(`No se pudo recuperar el historial normalizado. Ejecuta la migración B10.14: ${error.message}`);
+  const rows=Array.isArray(data)?data:[];
+  rows.sort((a,b)=>new Date(a.message_timestamp||a.created_at||0)-new Date(b.message_timestamp||b.created_at||0));
+  const g=waConversationCache.find(x=>x.phone===to);
+  const contact=rows.find(x=>x.contact_name)?.contact_name||g?.name||to;
   if($('#waContactLabel'))$('#waContactLabel').textContent=contact;
-  if($('#waConversationMeta'))$('#waConversationMeta').textContent=`+${to} · ${rows.length} mensajes`;
-  box.innerHTML=rows.length?rows.map(m=>{
-   const outbound=m.direction==='outbound',deleted=m.is_deleted===true;
-   const statusLabel=outbound?` · ${m.status||'enviado'}`:'';
-   const content=deleted?'[Mensaje ocultado]':waEsc(m.body||'[Mensaje no textual]');
-   return `<div class="wa-bubble-row ${outbound?'outbound':'inbound'}"><div class="wa-bubble ${outbound?'outbound':'inbound'}"><div class="wa-bubble-author">${outbound?'TÚ':'CLIENTE'}</div><div class="wa-bubble-body">${content}</div><div class="wa-bubble-meta">${m.message_timestamp?new Date(m.message_timestamp).toLocaleString('es-CL'):''}${waEsc(statusLabel)}</div></div></div>`;
-  }).join(''):'<div class="wa-empty"><div class="wa-empty-icon">◌</div><strong>Sin mensajes registrados</strong><span>Cuando llegue o envíes un mensaje aparecerá aquí.</span></div>';
-  box.scrollTop=box.scrollHeight;waSetStatus(`Conversación · ${rows.length} mensajes`);waRenderConversationList();
+  if($('#waConversationMeta'))$('#waConversationMeta').textContent=`+${to} · ${rows.length} mensajes · historial completo`;
+  if(!rows.length){
+   box.innerHTML='<div class="wa-empty"><div class="wa-empty-icon">◌</div><strong>Conversación sin mensajes registrados</strong><span>El número está seleccionado. Los mensajes nuevos aparecerán aquí cuando se reciban o se envíen.</span></div>';
+  }else{
+   let lastDay='';
+   box.innerHTML=rows.map(m=>{
+    const outbound=m.direction==='outbound',deleted=m.is_deleted===true;
+    const stamp=m.message_timestamp||m.created_at;
+    const date=stamp?new Date(stamp):null;
+    const day=date&&!Number.isNaN(date.getTime())?date.toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'';
+    const time=date&&!Number.isNaN(date.getTime())?date.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}):'';
+    const status=String(m.status||'').toLowerCase();
+    const ticks=outbound?(status==='read'?'✓✓':status==='delivered'?'✓✓':status==='sent'?'✓':'') : '';
+    const statusClass=status==='read'?' read':status==='delivered'?' delivered':'';
+    const content=deleted?'[Mensaje ocultado]':waEsc(m.body||`[${m.message_type||'Mensaje'} sin texto]`);
+    const dayDivider=day&&day!==lastDay?`<div class="wa-day-divider"><span>${waEsc(day)}</span></div>`:'';
+    lastDay=day||lastDay;
+    return `${dayDivider}<div class="wa-bubble-row ${outbound?'outbound':'inbound'}"><div class="wa-bubble ${outbound?'outbound':'inbound'}"><div class="wa-bubble-author">${outbound?'TÚ':'CLIENTE'}</div><div class="wa-bubble-body">${content}</div><div class="wa-bubble-meta"><time>${waEsc(time)}</time>${outbound?`<span class="wa-message-status${statusClass}" title="${waEsc(status||'enviado')}">${ticks||'·'} ${waEsc(status||'enviado')}</span>`:''}</div></div></div>`;
+   }).join('');
+  }
+  box.scrollTop=box.scrollHeight;
+  waSetStatus(`Conversación activa · ${rows.length} mensajes`);
+  waRenderConversationList();
  }catch(e){
   box.innerHTML=`<div class="wa-error">No fue posible cargar la conversación.<br><span>${waEsc(e?.message||String(e))}</span></div>`;
-  waSetStatus('Error de conversación');
+  waSetStatus('Error al cargar conversación');
  }
 }
 async function waSendMessage(){
- const to=waCleanPhone($('#waTo')?.value);const message=String($('#waMessage')?.value||'').trim();const btn=$('#waSendText');
- if(!/^\d{8,15}$/.test(to)){alert('Ingresa un número en formato internacional. Ejemplo: 56912345678');return}
- if(!message){alert('Escribe un mensaje.');return}
- btn.disabled=true;btn.querySelector('span').textContent='Enviando…';waSetStatus('Enviando a Meta…');
- try{const r=await waInvoke('send_text',{to,message});if(!r?.ok){const metaErr=r?.meta?.error;const detail=metaErr?.message||r?.error||r?.message||'Meta rechazó el mensaje.';const code=metaErr?.code||r?.code||'SIN_CODIGO';throw new Error(`${detail} [${code}]`)}$('#waMessage').value='';waSetStatus(r.wamid?`Aceptado por Meta · ${r.wamid}`:'Mensaje aceptado por Meta');await waLoadConversation(to);await waLoadConversationList()}
- catch(e){waSetStatus('Error de envío');alert('WhatsApp no pudo enviar el mensaje.\n\n'+(e?.message||String(e))+'\n\nSi el destinatario no te escribió recientemente, Meta puede exigir una plantilla aprobada.')}
- finally{btn.disabled=false;btn.querySelector('span').textContent='Enviar mensaje'}
+ // La conversación abierta tiene prioridad; el campo de número se usa únicamente para iniciar un chat nuevo.
+ const to=waCleanPhone(waSelectedPhone||$('#waTo')?.value);
+ const message=String($('#waMessage')?.value||'').trim();
+ const btn=$('#waSendText');
+ if(!/^\d{8,15}$/.test(to)){alert('Selecciona una conversación o inicia una nueva con un número internacional.');return}
+ if(!message){alert('Escribe un mensaje.');$('#waMessage')?.focus();return}
+ if(!btn)return;
+ btn.disabled=true;
+ const label=btn.querySelector('span');if(label)label.textContent='Enviando…';
+ waSetStatus('Enviando mensaje…');
+ try{
+  const r=await waInvoke('send_text',{to,message});
+  if(!r?.ok){const metaErr=r?.meta?.error;const detail=metaErr?.message||r?.error||r?.message||'Meta rechazó el mensaje.';const code=metaErr?.code||r?.code||'SIN_CODIGO';throw new Error(`${detail} [${code}]`)}
+  $('#waMessage').value='';
+  waSetStatus(r.persisted===false?'Meta aceptó el mensaje; falta persistencia local.':'Mensaje enviado');
+  // Actualizar la conversación abierta y la bandeja, sin cambiar de contacto.
+  await waLoadConversation(to);
+  await waLoadConversationList();
+  if(r.persisted===false)alert('Meta aceptó el mensaje, pero no quedó guardado en Supabase. Revisa la respuesta de persistencia de whatsapp-api.');
+ }catch(e){
+  waSetStatus('Error de envío');
+  alert('WhatsApp no pudo completar el envío.\n\n'+(e?.message||String(e))+'\n\nFuera de la ventana de atención, Meta puede exigir una plantilla aprobada.');
+ }finally{
+  btn.disabled=false;
+  if(label)label.textContent='Enviar mensaje';
+ }
 }
 if($('#whatsappPanelOpen'))$('#whatsappPanelOpen').onclick=()=>{$('#whatsappMessagingPanel')?.scrollIntoView({behavior:'smooth',block:'start'});$('#waTo')?.focus();waCheckReception(false)};
 if($('#whatsappReceptionCheck'))$('#whatsappReceptionCheck').onclick=()=>waCheckReception(true);
 if($('#whatsappReceptionEnable'))$('#whatsappReceptionEnable').onclick=waEnableReception;
-if($('#waTo')){let t;$('#waTo').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>waLoadConversation($('#waTo').value),350)})}
+if($('#waTo')){let t;$('#waTo').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>{const typed=waCleanPhone($('#waTo').value);if(typed){waSelectedPhone=typed;waLoadConversation(typed)}},350)})}
 if($('#waRefreshMessages'))$('#waRefreshMessages').onclick=()=>waLoadConversation($('#waTo')?.value);
 if($('#waRefreshList'))$('#waRefreshList').onclick=waLoadConversationList;
 if($('#waChatSearch'))$('#waChatSearch').addEventListener('input',waRenderConversationList);
@@ -1321,13 +1367,13 @@ WA_PANEL.timer=setInterval(()=>{if(document.visibilityState==='visible'&&$('#vie
 
 if($('#contactNew'))$('#contactNew').onclick=()=>openContactModal();
 if($('#contactRefresh'))$('#contactRefresh').onclick=renderContacts;
-if($('#contactDetailEdit'))$('#contactDetailEdit').onclick=()=>{const c=crmContacts.find(x=>x.id===contactDetailId);closeContactDetail();if(c)openContactModal(c)};if($('#contactDetailWhatsApp'))$('#contactDetailWhatsApp').onclick=()=>{const c=crmContacts.find(x=>x.id===contactDetailId);if(!c)return;closeContactDetail();activateTab('social');setTimeout(()=>{$('#waTo').value=contactPhone(c.phone);$('#waContactLabel').textContent=c.name;waLoadConversation()},150)};$$('[data-contact-detail-close]').forEach(x=>x.onclick=closeContactDetail);
+if($('#contactDetailEdit'))$('#contactDetailEdit').onclick=()=>{const c=crmContacts.find(x=>x.id===contactDetailId);closeContactDetail();if(c)openContactModal(c)};if($('#contactDetailWhatsApp'))$('#contactDetailWhatsApp').onclick=()=>{const c=crmContacts.find(x=>x.id===contactDetailId);if(!c)return;closeContactDetail();activateTab('social');setTimeout(()=>waSelectConversation(contactPhone(c.phone)),150)};$$('[data-contact-detail-close]').forEach(x=>x.onclick=closeContactDetail);
 
 if($('#contactSearch')){let ct;$('#contactSearch').addEventListener('input',()=>{clearTimeout(ct);ct=setTimeout(renderContacts,250)})}
 $$('[data-contact-close]').forEach(x=>x.onclick=closeContactModal);
 if($('#contactForm'))$('#contactForm').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,d=Object.fromEntries(new FormData(f).entries());d.phone=contactPhone(d.phone)||null;const id=d.id;delete d.id;let saved;if(id)saved=await CRMStore.updateContact?.(id,d);else saved=await CRMStore.saveContact(d);if(!saved){alert('No fue posible guardar el contacto. Revisa que hayas ejecutado contacts-social-calendar-schema.sql en Supabase.');return}closeContactModal();await renderContacts();await renderWaContacts($('#waContactSearch')?.value||'')};
 if($('#waContactSearch')){let wt;$('#waContactSearch').addEventListener('input',()=>{clearTimeout(wt);wt=setTimeout(()=>renderWaContacts($('#waContactSearch').value),250)})}
-if($('#waContactSelect'))$('#waContactSelect').onchange=()=>{const o=$('#waContactSelect').selectedOptions[0];if(!o?.value)return;$('#waTo').value=o.value;$('#waContactLabel').textContent=o.dataset.name||'Contacto WhatsApp';waLoadConversation()};
+if($('#waContactSelect'))$('#waContactSelect').onchange=()=>{const o=$('#waContactSelect').selectedOptions[0];if(!o?.value)return;waSelectConversation(o.value)};
 if($('#calPrev'))$('#calPrev').onclick=async()=>{calendarMonth.setMonth(calendarMonth.getMonth()-1);await renderCalendar()};if($('#calNext'))$('#calNext').onclick=async()=>{calendarMonth.setMonth(calendarMonth.getMonth()+1);await renderCalendar()};if($('#calToday'))$('#calToday').onclick=async()=>{calendarMonth=new Date();await renderCalendar()};
 if($('#calSave'))$('#calSave').onclick=async()=>{if(!$('#calDate').value){alert('Selecciona fecha y hora.');return}const d={title:$('#calTitle').value.trim()||null,scheduled_at:new Date($('#calDate').value).toISOString(),platform:$('#calPlatform').value,status:$('#calStatus').value,content_type:$('#calType').value,caption:$('#calCaption').value.trim()||null,media_url:$('#calMedia').value.trim()||null,campaign:$('#calCampaign').value.trim()||null,utm_campaign:$('#calUtm').value.trim()||null,notes:$('#calNotes').value.trim()||null};const wasEditing=!!calendarEditId;const saved=wasEditing?await CRMStore.updatePublication(calendarEditId,d):await CRMStore.savePublication(d);if(!saved){alert('No fue posible guardar la planificación. Ejecuta contacts-social-calendar-schema.sql en Supabase.');return}calendarMonth=new Date(d.scheduled_at);cancelPublicationEdit();$('#calStatusMsg').textContent=wasEditing?'Planificación actualizada':'Planificación guardada';await renderCalendar()};
 if($('#calCancel'))$('#calCancel').onclick=cancelPublicationEdit;
