@@ -1315,13 +1315,21 @@ async function waLoadConversation(phoneOverride){
  waSelectedPhone=to;waSetStatus('Cargando…');
  try{
   const client=waClient();if(!client)throw new Error('Cliente Supabase no disponible.');
-  let data=[],offset=0,page=[];
-  do{
-   const result=await client.from('whatsapp_messages').select('*').eq('phone_number',to).order('message_timestamp',{ascending:true}).range(offset,offset+999);
-   if(result.error)throw result.error;
-   page=result.data||[];data.push(...page);offset+=page.length;
-  }while(page.length===1000);
-  const rows=data,g=waConversationCache.find(x=>x.phone===to);
+  // B10.18: usa el historial ya sincronizado y compara teléfonos normalizados.
+  // Evita que +56 9..., 569... y 00569... queden como conversaciones distintas.
+  let rows=(waAllMessages||[]).filter(m=>waCleanPhone(m.phone_number)===to);
+  if(!rows.length){
+   let data=[],offset=0,page=[];
+   do{
+    const result=await client.from('whatsapp_messages').select('*').order('message_timestamp',{ascending:true}).range(offset,offset+999);
+    if(result.error)throw result.error;
+    page=result.data||[];data.push(...page);offset+=page.length;
+   }while(page.length===1000);
+   waAllMessages=data;
+   rows=data.filter(m=>waCleanPhone(m.phone_number)===to);
+  }
+  rows=rows.slice().sort((a,b)=>new Date(a.message_timestamp||0)-new Date(b.message_timestamp||0));
+  const g=waConversationCache.find(x=>x.phone===to);
   const contact=rows.find(x=>x.contact_name)?.contact_name||g?.name||'Contacto WhatsApp';
   if($('#waContactLabel'))$('#waContactLabel').textContent=contact;
   if($('#waConversationMeta'))$('#waConversationMeta').textContent=`+${to} · ${rows.length} mensajes`;
