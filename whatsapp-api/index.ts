@@ -70,57 +70,44 @@ async function persistOutbound(phone: string, message: string, wamid: string | n
   if (saveError) throw new Error(`Meta aceptó el mensaje, pero falló su persistencia local: ${saveError.message}`);
 }
 
-
 async function diagnoseReception() {
-  const database: Record<string, { ok: boolean; error?: string }> = {};
-  if (!SERVICE_ROLE_KEY || !SUPABASE_URL) {
-    for (const table of ["contacts", "whatsapp_messages", "whatsapp_webhook_events", "whatsapp_conversations"]) {
-      database[table] = { ok: false, error: "SUPABASE_SERVICE_ROLE_KEY o SUPABASE_URL no configurado." };
+  const database: Record<string, { ok: boolean; error?: string; count?: number | null }> = {};
+  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
+    for (const table of ["contacts", "whatsapp_messages", "whatsapp_webhook_events"]) {
+      database[table] = { ok: false, error: "Falta SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY en los secretos de la función." };
     }
   } else {
-    const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    for (const table of ["contacts", "whatsapp_messages", "whatsapp_webhook_events", "whatsapp_conversations"]) {
-      const { error } = await admin.from(table).select("*").limit(1);
-      database[table] = error
-        ? { ok: false, error: error.message }
-        : { ok: true };
+    const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+    for (const table of ["contacts", "whatsapp_messages", "whatsapp_webhook_events"]) {
+      const { count, error } = await admin.from(table).select("*", { count: "exact", head: true });
+      database[table] = error ? { ok: false, error: error.message } : { ok: true, count: count ?? 0 };
     }
   }
 
+  const databaseOk = Object.values(database).every((item) => item.ok);
   if (!ACCESS_TOKEN || !WABA_ID) {
     return {
-      ok: false,
-      subscribed: false,
-      database,
-      meta_error: { message: "Faltan WHATSAPP_ACCESS_TOKEN o WHATSAPP_BUSINESS_ACCOUNT_ID." },
+      ok: false, subscribed: false, database,
+      meta_error: { message: "Faltan WHATSAPP_ACCESS_TOKEN o WHATSAPP_BUSINESS_ACCOUNT_ID en los secretos de whatsapp-api." },
+      meta_status: null,
     };
   }
 
-  const response = await graph(`${WABA_ID}/subscribed_apps`);
-  const meta = await response.json().catch(() => ({}));
-  if (!response.ok) {
+  try {
+    const response = await graph(`${WABA_ID}/subscribed_apps`);
+    const meta = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return { ok: false, subscribed: false, database, meta_error: meta?.error || { message: "Meta rechazó la consulta de suscripción." }, meta_status: response.status, diagnostic: meta?.error || null };
+    }
+    const apps = Array.isArray(meta?.data) ? meta.data : [];
+    const subscribed = apps.length > 0;
     return {
-      ok: false,
-      subscribed: false,
-      database,
-      meta_status: response.status,
-      meta_error: meta?.error || { message: "Meta no permitió consultar las aplicaciones suscritas." },
-      diagnostic: meta?.error || null,
+      ok: databaseOk && subscribed, subscribed, database, apps,
+      reception_note: "La suscripción WABA y las tablas están comprobadas. La entrega real se confirma al recibir un mensaje de prueba en whatsapp-webhook.",
     };
+  } catch (error) {
+    return { ok: false, subscribed: false, database, meta_error: { message: error instanceof Error ? error.message : String(error) }, meta_status: null };
   }
-
-  const apps = Array.isArray(meta?.data) ? meta.data : [];
-  const dbOk = Object.values(database).every((item) => item.ok);
-  return {
-    ok: dbOk,
-    subscribed: apps.length > 0,
-    database,
-    apps,
-    meta: { waba_id: WABA_ID },
-    ...(dbOk ? {} : { error: "Una o más tablas requeridas no están disponibles." }),
-  };
 }
 
 Deno.serve(async (req) => {
@@ -149,18 +136,18 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const action = body?.action;
     if (action === "reception_diagnostic") {
-      const result = await diagnoseReception();
-      return json(result, result.ok ? 200 : 503);
+      // Devuelve un diagnóstico estructurado incluso si Meta o alguna tabla falla.
+      return json(await diagnoseReception());
     }
+    if (!ACCESS_TOKEN || !WABA_ID || !PHONE_NUMBER_ID) return json({ ok: false, code: "WHATSAPP_CONFIG_MISSING", error: "Configura WHATSAPP_ACCESS_TOKEN, WHATSAPP_BUSINESS_ACCOUNT_ID y WHATSAPP_PHONE_NUMBER_ID." }, 503);
+
     if (action === "check_meta") {
-      if (!ACCESS_TOKEN || !PHONE_NUMBER_ID) return json({ ok: false, code: "WHATSAPP_CONFIG_MISSING", error: "Faltan WHATSAPP_ACCESS_TOKEN o WHATSAPP_PHONE_NUMBER_ID." }, 503);
       const response = await graph(`${PHONE_NUMBER_ID}?fields=id,display_phone_number,verified_name,quality_rating`);
       const meta = await response.json().catch(() => ({}));
       if (!response.ok) return json({ ok: false, code: "META_ERROR", error: meta?.error?.message || "Meta error", meta }, response.status);
       return json({ ok: true, meta });
     }
     if (action === "check_subscription") {
-      if (!ACCESS_TOKEN || !WABA_ID) return json({ ok: false, code: "WHATSAPP_CONFIG_MISSING" }, 503);
       const response = await graph(`${WABA_ID}/subscribed_apps`);
       const meta = await response.json().catch(() => ({}));
       if (!response.ok) return json({ ok: false, code: "META_SUBSCRIPTION_ERROR", error: meta?.error?.message || "No fue posible consultar la suscripción del WABA.", meta }, response.status);
@@ -168,14 +155,12 @@ Deno.serve(async (req) => {
       return json({ ok: true, subscribed: apps.length > 0, apps });
     }
     if (action === "subscribe_waba") {
-      if (!ACCESS_TOKEN || !WABA_ID) return json({ ok: false, code: "WHATSAPP_CONFIG_MISSING" }, 503);
       const response = await graph(`${WABA_ID}/subscribed_apps`, { method: "POST", body: JSON.stringify({}) });
       const meta = await response.json().catch(() => ({}));
       if (!response.ok) return json({ ok: false, code: "META_SUBSCRIBE_ERROR", error: meta?.error?.message || "Meta rechazó la suscripción del WABA.", meta }, response.status);
       return json({ ok: true, subscribed: true, meta });
     }
     if (action === "send_text") {
-      if (!ACCESS_TOKEN || !PHONE_NUMBER_ID || !WABA_ID) return json({ ok: false, code: "WHATSAPP_CONFIG_MISSING" }, 503);
       const to = cleanPhone(body?.to);
       const message = String(body?.message || "").trim();
       if (!/^\d{8,15}$/.test(to)) return json({ ok: false, code: "INVALID_PHONE", error: "Número inválido. Usa formato internacional sin + ni espacios." }, 400);
