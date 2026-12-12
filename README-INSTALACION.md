@@ -1,12 +1,14 @@
-# NUVORA NV-02 — Descripción hasta 10.000 caracteres
+# NUVORA NV-02 — Restauración de tarjeta móvil
+
+## Archivo
+- `crm.html`
+
+## Cambios
+- Restaura la presentación de cada producto/servicio en tarjeta en pantallas de hasta 700 px, como la referencia visual número 3.
+- Conserva la tabla de escritorio.
+- Mantiene el límite de 2.000 caracteres en la descripción y seis filas en el textarea.
+- Mantiene filtros, datos, acciones y navegación existentes.
 
 ## Instalación
-1. Reemplaza únicamente el archivo `crm.html` por el incluido en este ZIP.
-2. Publica la actualización del CRM.
-3. Recarga la aplicación y abre Catálogo > Nuevo ítem o Editar.
-4. Comprueba que el campo Descripción admite hasta 10.000 caracteres.
-
-No ejecutes SQL: la columna `crm_catalog.description` es de tipo `text` y no requiere una migración para este cambio.
-No reemplaces `crm-data.js` ni modifiques las Edge Functions de WhatsApp.
-
-El parche parte de la versión móvil NV-02 e incluye la vista responsive ya entregada.
+Reemplazar únicamente `crm.html` por este archivo y publicar la actualización.
+No ejecutar SQL. No reemplazar `crm-data.js`. No desplegar el webhook.
