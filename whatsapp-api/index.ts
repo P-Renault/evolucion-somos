@@ -1,4 +1,3 @@
-
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const GRAPH_VERSION = Deno.env.get("META_GRAPH_VERSION") || "v26.0";
@@ -6,7 +5,8 @@ const ACCESS_TOKEN = Deno.env.get("WHATSAPP_ACCESS_TOKEN") || "";
 const WABA_ID = Deno.env.get("WHATSAPP_BUSINESS_ACCOUNT_ID") || "";
 const PHONE_NUMBER_ID = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID") || "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
-const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
+const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ||
+  Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 
 const corsHeaders = {
@@ -26,8 +26,18 @@ function cleanPhone(value: unknown) {
   return String(value || "").replace(/[^0-9]/g, "");
 }
 
+function adminClient() {
+  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
+    throw new Error("CONFIG_SUPABASE_INCOMPLETA: faltan SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY.");
+  }
+  return createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
 async function graph(path: string, init: RequestInit = {}) {
-  return fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${path}`, {
+  if (!ACCESS_TOKEN) throw new Error("Falta WHATSAPP_ACCESS_TOKEN en los secretos de whatsapp-api.");
+  return await fetch(`https://graph.facebook.com/${GRAPH_VERSION}/${path}`, {
     ...init,
     headers: {
       Authorization: `Bearer ${ACCESS_TOKEN}`,
@@ -37,29 +47,27 @@ async function graph(path: string, init: RequestInit = {}) {
   });
 }
 
+async function graphJson(path: string, init: RequestInit = {}) {
+  const response = await graph(path, init);
+  const data = await response.json().catch(() => ({}));
+  return { response, data };
+}
+
 async function persistOutbound(
   phone: string,
   message: string,
   wamid: string | null,
   meta: unknown,
 ) {
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
-    throw new Error(
-      `CONFIG_SUPABASE_INCOMPLETA: SUPABASE_URL=${!!SUPABASE_URL}, SUPABASE_SERVICE_ROLE_KEY=${!!SERVICE_ROLE_KEY}`,
-    );
-  }
   if (!wamid) {
     throw new Error("Meta no devolvió wamid; no se puede garantizar persistencia idempotente.");
   }
 
-  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  const admin = adminClient();
   const timestamp = new Date().toISOString();
 
-  // 1) Guardar primero el mensaje. Así un fallo posterior al sincronizar
-  // contacto/conversación no provoca que el mensaje aceptado por Meta se pierda.
-  console.info("[WA_PERSIST] etapa=guardar_mensaje", { phone, wamid });
+  // Persistir primero el mensaje aceptado por Meta. La sincronización posterior
+  // es secundaria y no debe provocar que se pierda el registro del envío.
   const { error: saveError } = await admin
     .from("whatsapp_messages")
     .upsert({
@@ -81,9 +89,7 @@ async function persistOutbound(
     throw new Error(`Meta aceptó el mensaje, pero falló whatsapp_messages.upsert: ${saveError.message}`);
   }
 
-  // 2) Sincronización secundaria. El mensaje ya está persistido aunque esto falle.
   try {
-    console.info("[WA_PERSIST] etapa=buscar_contacto", { phone, wamid });
     const { data: existingContact, error: lookupError } = await admin
       .from("contacts")
       .select("id")
@@ -94,7 +100,6 @@ async function persistOutbound(
 
     let contactId = existingContact?.id as string | undefined;
     if (!contactId) {
-      console.info("[WA_PERSIST] etapa=crear_contacto", { phone, wamid });
       const { data: inserted, error: insertError } = await admin
         .from("contacts")
         .insert({ phone, name: phone, contact_type: "Prospecto", source: "WhatsApp" })
@@ -116,7 +121,6 @@ async function persistOutbound(
       }
     }
 
-    console.info("[WA_PERSIST] etapa=sincronizar_conversacion", { contactId, phone, wamid });
     const { data: conversationId, error: conversationError } = await admin.rpc(
       "whatsapp_sync_conversation",
       {
@@ -138,9 +142,8 @@ async function persistOutbound(
       .from("whatsapp_messages")
       .update({ conversation_id: conversationId })
       .eq("wamid", wamid);
-    if (linkError) throw new Error(`Asociación de conversación: ${linkError.message}`);
 
-    console.info("[WA_PERSIST] etapa=completada", { phone, wamid, conversationId });
+    if (linkError) throw new Error(`Asociación de conversación: ${linkError.message}`);
   } catch (syncError) {
     console.error("[WHATSAPP_CONVERSATION_SYNC_WARNING]", JSON.stringify({
       phone,
@@ -151,37 +154,22 @@ async function persistOutbound(
 }
 
 async function diagnoseReception() {
-  const database: Record<string, {
-    ok: boolean;
-    error?: string;
-    count?: number | null;
-  }> = {};
+  const database: Record<string, { ok: boolean; error?: string; count?: number | null }> = {};
+  const tables = ["contacts", "whatsapp_messages", "whatsapp_webhook_events"];
 
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
-    for (const table of [
-      "contacts",
-      "whatsapp_messages",
-      "whatsapp_webhook_events",
-    ]) {
+    for (const table of tables) {
       database[table] = {
         ok: false,
         error: "Falta SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY en los secretos de la función.",
       };
     }
   } else {
-    const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-
-    for (const table of [
-      "contacts",
-      "whatsapp_messages",
-      "whatsapp_webhook_events",
-    ]) {
+    const admin = adminClient();
+    for (const table of tables) {
       const { count, error } = await admin
         .from(table)
         .select("*", { count: "exact", head: true });
-
       database[table] = error
         ? { ok: false, error: error.message }
         : { ok: true, count: count ?? 0 };
@@ -189,7 +177,6 @@ async function diagnoseReception() {
   }
 
   const databaseOk = Object.values(database).every((item) => item.ok);
-
   if (!ACCESS_TOKEN || !WABA_ID) {
     return {
       ok: false,
@@ -203,169 +190,141 @@ async function diagnoseReception() {
   }
 
   try {
-    const response = await graph(`${WABA_ID}/subscribed_apps`);
-    const meta = await response.json().catch(() => ({}));
-
+    const { response, data: meta } = await graphJson(`${WABA_ID}/subscribed_apps`);
     if (!response.ok) {
       return {
         ok: false,
         subscribed: false,
         database,
-        meta_error: meta?.error || {
-          message: "Meta rechazó la consulta de suscripción.",
-        },
+        meta_error: meta?.error || { message: "Meta rechazó la consulta de suscripción." },
         meta_status: response.status,
-        diagnostic: meta?.error || null,
       };
     }
 
     const apps = Array.isArray(meta?.data) ? meta.data : [];
     const subscribed = apps.length > 0;
-
     return {
       ok: databaseOk && subscribed,
       subscribed,
       database,
       apps,
-      reception_note: "La suscripción WABA y las tablas están comprobadas. La entrega real se confirma al recibir un mensaje de prueba en whatsapp-webhook.",
+      reception_note: "La consulta confirma la suscripción WABA y la disponibilidad de las tablas. La entrega real se confirma con eventos recibidos por whatsapp-webhook.",
     };
   } catch (error) {
     return {
       ok: false,
       subscribed: false,
       database,
-      meta_error: {
-        message: error instanceof Error ? error.message : String(error),
-      },
+      meta_error: { message: error instanceof Error ? error.message : String(error) },
       meta_status: null,
     };
   }
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+async function authenticateUser(req: Request) {
+  const authorization = req.headers.get("Authorization") || "";
+  if (!SUPABASE_URL || !ANON_KEY || !authorization.startsWith("Bearer ")) {
+    return { user: null, error: "No se recibió un token de sesión Bearer." };
   }
+
+  const authClient = createClient(SUPABASE_URL, ANON_KEY, {
+    global: { headers: { Authorization: authorization } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const { data, error } = await authClient.auth.getUser();
+  if (error || !data?.user) {
+    return { user: null, error: error?.message || "Sesión inválida o expirada." };
+  }
+  return { user: data.user, error: null };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   if (req.method === "GET") {
     const url = new URL(req.url);
 
     if (url.searchParams.get("check") === "meta") {
       if (!ACCESS_TOKEN || !WABA_ID) {
-        return json({
-          ok: false,
-          code: "WHATSAPP_CONFIG_MISSING",
-        }, 503);
+        return json({ ok: false, code: "WHATSAPP_CONFIG_MISSING" }, 503);
       }
-
-      const response = await graph(
+      const { response, data } = await graphJson(
         `${WABA_ID}?fields=id,name,phone_numbers{id,display_phone_number,verified_name,quality_rating}`,
       );
-
-      const body = await response.json().catch(() => ({}));
-
       if (!response.ok) {
-        return json({
-          ok: false,
-          code: "META_ERROR",
-          meta: body,
-        }, response.status);
+        return json({ ok: false, code: "META_ERROR", meta: data }, response.status);
       }
-
       return json({
         ok: true,
         service: "whatsapp-api",
         meta: {
           connected: true,
-          waba_id: body.id,
-          name: body.name,
-          phone_numbers: body.phone_numbers?.data || [],
+          waba_id: data.id,
+          name: data.name,
+          phone_numbers: data.phone_numbers?.data || [],
         },
       });
     }
 
-    return json({
-      ok: true,
-      service: "whatsapp-api",
-      status: "ready",
-    });
+    return json({ ok: true, service: "whatsapp-api", status: "ready" });
   }
 
   if (req.method !== "POST") {
-    return json({
-      ok: false,
-      code: "METHOD_NOT_ALLOWED",
-    }, 405);
+    return json({ ok: false, code: "METHOD_NOT_ALLOWED" }, 405);
   }
 
   try {
     if (!SUPABASE_URL || !ANON_KEY) {
-      return json({
-        ok: false,
-        code: "SUPABASE_CONFIG_MISSING",
-      }, 503);
-    }
-
-    const authClient = createClient(SUPABASE_URL, ANON_KEY, {
-      global: {
-        headers: {
-          Authorization: req.headers.get("Authorization") || "",
-        },
-      },
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
-
-    const { data: userData, error: userError } =
-      await authClient.auth.getUser();
-
-    if (userError || !userData?.user) {
-      return json({
-        ok: false,
-        code: "AUTH_REQUIRED",
-      }, 401);
+      return json({ ok: false, code: "SUPABASE_CONFIG_MISSING" }, 503);
     }
 
     const body = await req.json().catch(() => ({}));
-    const action = body?.action;
+    const action = String(body?.action || "");
+
+    // Solo estas acciones son de consulta: no envían mensajes ni modifican
+    // suscripciones. Se permite ejecutarlas con la clave pública del proyecto,
+    // para que el diagnóstico funcione incluso desde herramientas sin sesión.
+    // Las operaciones que modifican datos siguen exigiendo usuario autenticado.
+    const readOnlyActions = new Set([
+      "reception_diagnostic",
+      "check_subscription",
+      "check_meta",
+    ]);
+
+    if (readOnlyActions.has(action)) {
+      const suppliedApiKey = req.headers.get("apikey") || "";
+      if (!suppliedApiKey || suppliedApiKey !== ANON_KEY) {
+        return json({
+          ok: false,
+          code: "API_KEY_REQUIRED",
+          error: "La consulta requiere la clave pública apikey del proyecto Supabase.",
+        }, 401);
+      }
+    } else {
+      const auth = await authenticateUser(req);
+      if (!auth.user) {
+        return json({
+          ok: false,
+          code: "AUTH_REQUIRED",
+          error: "Inicia sesión en el CRM y vuelve a ejecutar la acción.",
+        }, 401);
+      }
+    }
 
     if (action === "reception_diagnostic") {
       return json(await diagnoseReception());
     }
 
-    if (!ACCESS_TOKEN || !WABA_ID || !PHONE_NUMBER_ID) {
-      return json({
-        ok: false,
-        code: "WHATSAPP_CONFIG_MISSING",
-        error: "Configura WHATSAPP_ACCESS_TOKEN, WHATSAPP_BUSINESS_ACCOUNT_ID y WHATSAPP_PHONE_NUMBER_ID.",
-      }, 503);
-    }
-
-    if (action === "check_meta") {
-      const response = await graph(
-        `${PHONE_NUMBER_ID}?fields=id,display_phone_number,verified_name,quality_rating`,
-      );
-
-      const meta = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
+    if (action === "check_subscription") {
+      if (!ACCESS_TOKEN || !WABA_ID) {
         return json({
           ok: false,
-          code: "META_ERROR",
-          error: meta?.error?.message || "Meta error",
-          meta,
-        }, response.status);
+          code: "WHATSAPP_CONFIG_MISSING",
+          error: "Faltan WHATSAPP_ACCESS_TOKEN o WHATSAPP_BUSINESS_ACCOUNT_ID.",
+        }, 503);
       }
-
-      return json({ ok: true, meta });
-    }
-
-    if (action === "check_subscription") {
-      const response = await graph(`${WABA_ID}/subscribed_apps`);
-      const meta = await response.json().catch(() => ({}));
-
+      const { response, data: meta } = await graphJson(`${WABA_ID}/subscribed_apps`);
       if (!response.ok) {
         return json({
           ok: false,
@@ -374,27 +333,36 @@ Deno.serve(async (req) => {
           meta,
         }, response.status);
       }
-
       const apps = Array.isArray(meta?.data) ? meta.data : [];
+      return json({ ok: true, subscribed: apps.length > 0, apps });
+    }
 
-      return json({
-        ok: true,
-        subscribed: apps.length > 0,
-        apps,
-      });
+    if (action === "check_meta") {
+      if (!ACCESS_TOKEN || !PHONE_NUMBER_ID) {
+        return json({ ok: false, code: "WHATSAPP_CONFIG_MISSING" }, 503);
+      }
+      const { response, data: meta } = await graphJson(
+        `${PHONE_NUMBER_ID}?fields=id,display_phone_number,verified_name,quality_rating`,
+      );
+      if (!response.ok) {
+        return json({
+          ok: false,
+          code: "META_ERROR",
+          error: meta?.error?.message || "Meta error",
+          meta,
+        }, response.status);
+      }
+      return json({ ok: true, meta });
     }
 
     if (action === "subscribe_waba") {
-      const response = await graph(
+      if (!ACCESS_TOKEN || !WABA_ID) {
+        return json({ ok: false, code: "WHATSAPP_CONFIG_MISSING" }, 503);
+      }
+      const { response, data: meta } = await graphJson(
         `${WABA_ID}/subscribed_apps`,
-        {
-          method: "POST",
-          body: JSON.stringify({}),
-        },
+        { method: "POST", body: JSON.stringify({}) },
       );
-
-      const meta = await response.json().catch(() => ({}));
-
       if (!response.ok) {
         return json({
           ok: false,
@@ -403,18 +371,20 @@ Deno.serve(async (req) => {
           meta,
         }, response.status);
       }
-
-      return json({
-        ok: true,
-        subscribed: true,
-        meta,
-      });
+      return json({ ok: true, subscribed: true, meta });
     }
 
     if (action === "send_text") {
+      if (!ACCESS_TOKEN || !WABA_ID || !PHONE_NUMBER_ID) {
+        return json({
+          ok: false,
+          code: "WHATSAPP_CONFIG_MISSING",
+          error: "Configura WHATSAPP_ACCESS_TOKEN, WHATSAPP_BUSINESS_ACCOUNT_ID y WHATSAPP_PHONE_NUMBER_ID.",
+        }, 503);
+      }
+
       const to = cleanPhone(body?.to);
       const message = String(body?.message || "").trim();
-
       if (!/^\d{8,15}$/.test(to)) {
         return json({
           ok: false,
@@ -422,7 +392,6 @@ Deno.serve(async (req) => {
           error: "Número inválido. Usa formato internacional sin + ni espacios.",
         }, 400);
       }
-
       if (!message || message.length > 4096) {
         return json({
           ok: false,
@@ -431,23 +400,15 @@ Deno.serve(async (req) => {
         }, 400);
       }
 
-      const response = await graph(
-        `${PHONE_NUMBER_ID}/messages`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            messaging_product: "whatsapp",
-            to,
-            type: "text",
-            text: {
-              preview_url: false,
-              body: message,
-            },
-          }),
-        },
-      );
-
-      const meta = await response.json().catch(() => ({}));
+      const { response, data: meta } = await graphJson(`${PHONE_NUMBER_ID}/messages`, {
+        method: "POST",
+        body: JSON.stringify({
+          messaging_product: "whatsapp",
+          to,
+          type: "text",
+          text: { preview_url: false, body: message },
+        }),
+      });
 
       if (!response.ok) {
         return json({
@@ -459,10 +420,8 @@ Deno.serve(async (req) => {
       }
 
       const wamid = meta?.messages?.[0]?.id || null;
-
       try {
         await persistOutbound(to, message, wamid, meta);
-
         return json({
           ok: true,
           accepted_by_meta: true,
@@ -475,16 +434,9 @@ Deno.serve(async (req) => {
         const persistenceMessage = persistError instanceof Error
           ? persistError.message
           : String(persistError);
-        const persistenceStack = persistError instanceof Error
-          ? persistError.stack
-          : undefined;
-
-        // Diagnóstico explícito: Supabase Edge Function Logs > whatsapp-api.
-        // No registrar tokens, claves, contenido del mensaje ni datos sensibles.
         console.error("[WHATSAPP_PERSISTENCE_ERROR]", JSON.stringify({
           code: "MESSAGE_PERSISTENCE_FAILED",
           message: persistenceMessage,
-          stack: persistenceStack,
           to,
           wamid,
           phone_number_id: PHONE_NUMBER_ID || null,
@@ -492,7 +444,6 @@ Deno.serve(async (req) => {
           timestamp: new Date().toISOString(),
           meta_accepted: true,
         }));
-
         return json({
           ok: true,
           accepted_by_meta: true,
@@ -500,17 +451,15 @@ Deno.serve(async (req) => {
           code: "MESSAGE_PERSISTENCE_FAILED",
           warning: persistenceMessage,
           diagnostic: {
-            stage: persistenceMessage.startsWith("CONFIG_SUPABASE_INCOMPLETA")
+            stage: persistenceMessage.includes("CONFIG_SUPABASE_INCOMPLETA")
               ? "configuration"
-              : persistenceMessage.includes("buscar")
-                ? "contact_lookup"
-                : persistenceMessage.includes("contacto")
-                  ? "contact_insert"
+              : persistenceMessage.includes("whatsapp_messages.upsert")
+                ? "message_upsert"
+                : persistenceMessage.includes("contact")
+                  ? "contact_sync"
                   : persistenceMessage.includes("conversación")
                     ? "conversation_sync"
-                    : persistenceMessage.includes("persistencia local")
-                      ? "message_upsert"
-                      : "unknown",
+                    : "unknown",
             wamid,
             timestamp: new Date().toISOString(),
           },
@@ -521,16 +470,10 @@ Deno.serve(async (req) => {
       }
     }
 
-    return json({
-      ok: false,
-      code: "UNKNOWN_ACTION",
-      error: "Acción no soportada.",
-    }, 400);
+    return json({ ok: false, code: "UNKNOWN_ACTION", error: "Acción no soportada." }, 400);
   } catch (error) {
-    return json({
-      ok: false,
-      code: "INTERNAL_ERROR",
-      error: error instanceof Error ? error.message : String(error),
-    }, 500);
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("[WHATSAPP_API_ERROR]", message);
+    return json({ ok: false, code: "INTERNAL_ERROR", error: message }, 500);
   }
 });
