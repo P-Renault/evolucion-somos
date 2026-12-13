@@ -91,6 +91,13 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 .calendar-publication-meta span{font-size:7px;color:#a9bdca;background:#0b1c29;border:1px solid var(--crm-line);border-radius:20px;padding:5px 8px}
 .calendar-publication-caption{font-size:9px;line-height:1.55;color:#c6d5df;white-space:pre-wrap;overflow-wrap:anywhere;max-height:190px;overflow:auto;margin:8px 0}
 .calendar-publication-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.sm-post-media-preview{display:grid;grid-template-columns:1fr;gap:7px;margin:12px 0;border-radius:12px;overflow:hidden;background:#050b12}
+.sm-post-media-preview.multiple{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sm-post-media-item{display:block;width:100%;max-height:420px;aspect-ratio:4/3;object-fit:cover;background:#050b12;border-radius:9px}
+.sm-post-media-preview.multiple .sm-post-media-item{aspect-ratio:1/1;max-height:260px}
+.sm-post-media-missing{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:110px;padding:12px;background:#0b1c29;border:1px dashed var(--crm-line);border-radius:9px;color:#9db2c2;text-align:center;font-size:10px}
+.sm-post-media-missing small{margin-top:5px;color:#70889b}
+
 @media(max-width:700px){.calendar-day{min-height:75px;padding:5px}.calendar-event{white-space:normal;line-height:1.2}.calendar-event b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.calendar-list-head{align-items:center}.calendar-publication-card{padding:11px}}.report-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:12px 0}.report-card{border:1px solid var(--crm-line);border-radius:15px;background:#07101a;padding:14px}.report-card b{font-size:22px;display:block}.report-card small{color:#8190a4;font-size:8px}
 
 .wa-chat-item{padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:stretch}
@@ -527,6 +534,16 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
   <div class="module-form">
    <input id="calTitle" placeholder="Título / concepto">
    <input id="calDate" type="datetime-local">
+   <label class="full" for="calTimezone">ZONA HORARIA</label>
+   <select id="calTimezone" class="full">
+    <option value="America/Santiago">Chile continental · America/Santiago</option>
+    <option value="America/Punta_Arenas">Chile austral · America/Punta_Arenas</option>
+    <option value="Pacific/Easter">Isla de Pascua · Pacific/Easter</option>
+    <option value="America/Argentina/Buenos_Aires">Argentina</option>
+    <option value="America/Lima">Perú</option><option value="America/Bogota">Colombia</option>
+    <option value="America/Mexico_City">México</option><option value="America/New_York">Estados Unidos Este</option>
+    <option value="Europe/Madrid">España</option><option value="UTC">UTC</option>
+   </select><div class="sm-help full">La hora se interpreta en la zona seleccionada y se almacena en UTC.</div>
    <select id="calPlatform"><option>facebook+instagram</option><option>facebook</option><option>instagram</option></select>
    <select id="calStatus"><option>Planificada</option><option>Borrador</option><option>Cancelada</option></select>
    <select id="calType"><option>Post</option><option>Reel</option><option>Story</option><option>Carrusel</option><option>Video</option></select>
@@ -1042,8 +1059,16 @@ function closeContactDetail(){$('#contactDetailModal')?.classList.remove('open')
 async function renderContacts(){crmContacts=await CRMStore.listContacts($('#contactSearch')?.value.trim()||'');const total=crmContacts.length,pros=crmContacts.filter(x=>x.contact_type==='Prospecto').length,cli=crmContacts.filter(x=>x.contact_type==='Cliente').length,withWa=crmContacts.filter(x=>contactPhone(x.phone)).length,withEmail=crmContacts.filter(x=>x.email).length;$('#contactKpis').innerHTML=[[total,'CONTACTOS','base central'],[pros,'PROSPECTOS','en desarrollo comercial'],[cli,'CLIENTES','relación activa'],[withWa,'CON WHATSAPP','listos para conversar'],[withEmail,'CON CORREO','ficha parcialmente completa']].map(x=>`<div class="power-card"><span>${x[1]}</span><b>${x[0]}</b><small>${x[2]}</small></div>`).join('');$('#contactList').innerHTML=crmContacts.map(c=>`<div class="contact-row"><div><b>${esc(c.name)}</b><small>${esc(c.business||'Sin negocio')} · ${esc(c.contact_type||'Prospecto')}</small></div><div>${esc(c.phone||'—')}<small>${esc(c.email||'')}</small></div><div>${esc(c.address||'Sin dirección')}</div><div><button class="btnx" data-view-contact="${esc(c.id)}">Ficha</button> <button class="btnx" data-edit-contact="${esc(c.id)}">Editar</button> ${c.phone?`<button class="btnx primary" data-wa-contact="${esc(c.id)}">WhatsApp</button>`:''}</div></div>`).join('')||'<div class="module-note">No hay contactos guardados todavía.</div>';$$('[data-edit-contact]').forEach(b=>b.onclick=()=>openContactModal(crmContacts.find(c=>c.id===b.dataset.editContact)));$$('[data-view-contact]').forEach(b=>b.onclick=()=>openContactDetail(crmContacts.find(c=>c.id===b.dataset.viewContact)));$$('[data-wa-contact]').forEach(b=>b.onclick=()=>{const c=crmContacts.find(x=>x.id===b.dataset.waContact);activateTab('social');setTimeout(()=>{if(c){$('#waTo').value=contactPhone(c.phone);$('#waContactLabel').textContent=c.name;waLoadConversation()}},150)})}
 async function renderWaContacts(filter=''){const rows=await CRMStore.listContacts(filter);const s=$('#waContactSelect');if(!s)return;s.innerHTML='<option value="">Buscar contacto guardado…</option>'+rows.filter(c=>contactPhone(c.phone)).map(c=>`<option value="${esc(contactPhone(c.phone))}" data-name="${esc(c.name)}">${esc(c.name)} · +${esc(contactPhone(c.phone))}${c.business?' · '+esc(c.business):''}</option>`).join('')}
 function monthKey(){return `${calendarMonth.getFullYear()}-${String(calendarMonth.getMonth()+1).padStart(2,'0')}`}
-function editPublication(x){if(!x)return;calendarEditId=x.id;$('#calTitle').value=x.title||'';$('#calDate').value=x.scheduled_at?new Date(x.scheduled_at).toISOString().slice(0,16):'';$('#calPlatform').value=x.platform||'facebook+instagram';$('#calStatus').value=x.status||'Planificada';$('#calType').value=x.content_type||'Post';$('#calCaption').value=x.caption||'';calSelectedFiles=[];calExistingMedia=Array.isArray(x.media_assets)?x.media_assets:(x.media_url?[{path:x.media_url,name:'Archivo existente'}]:[]);renderCalMediaPreview();$('#calCaptionCount').textContent=$('#calCaption').value.length;$('#calCampaign').value=x.campaign||'';$('#calUtm').value=x.utm_campaign||'';$('#calNotes').value=x.notes||'';$('#calSave').textContent='Actualizar planificación';$('#calCancel').style.display='inline-block';$('#calStatusMsg').textContent='Editando planificación';window.scrollTo({top:document.querySelector('#view-calendar')?.offsetTop||0,behavior:'smooth'})}
-function cancelPublicationEdit(){calendarEditId=null;$('#calTitle').value='';$('#calDate').value='';$('#calCaption').value='';calSelectedFiles=[];calExistingMedia=[];if($('#calMediaFiles'))$('#calMediaFiles').value='';renderCalMediaPreview();$('#calCaptionCount').textContent='0';$('#calCampaign').value='';$('#calUtm').value='';$('#calNotes').value='';$('#calSave').textContent='Guardar planificación';$('#calCancel').style.display='none';$('#calStatusMsg').textContent='Sin cambios'}
+function smZonedInputToUtc(value,timeZone){
+ if(!value)return null;const [dp,tp]=value.split('T');if(!dp||!tp)return null;
+ const [y,m,d]=dp.split('-').map(Number),[hh,mm]=tp.split(':').map(Number),target=Date.UTC(y,m-1,d,hh,mm);let guess=target;
+ for(let i=0;i<3;i++){const parts=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(guess));const v=Object.fromEntries(parts.map(p=>[p.type,p.value]));guess+=target-Date.UTC(+v.year,+v.month-1,+v.day,+v.hour,+v.minute)}
+ return new Date(guess).toISOString();
+}
+function smUtcToZonedInput(iso,timeZone){if(!iso)return '';const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(iso)).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`}
+function smTimezoneValid(tz){try{new Intl.DateTimeFormat('en',{timeZone:tz});return true}catch(e){return false}}
+function editPublication(x){if(!x)return;calendarEditId=x.id;$('#calTitle').value=x.title||'';$('#calTimezone').value=x.scheduled_timezone||'America/Santiago';$('#calDate').value=x.scheduled_at?smUtcToZonedInput(x.scheduled_at,$('#calTimezone').value):'';$('#calPlatform').value=x.platform||'facebook+instagram';$('#calStatus').value=x.status||'Planificada';$('#calType').value=x.content_type||'Post';$('#calCaption').value=x.caption||'';calSelectedFiles=[];calExistingMedia=Array.isArray(x.media_assets)?x.media_assets:(x.media_url?[{path:x.media_url,name:'Archivo existente'}]:[]);renderCalMediaPreview();$('#calCaptionCount').textContent=$('#calCaption').value.length;$('#calCampaign').value=x.campaign||'';$('#calUtm').value=x.utm_campaign||'';$('#calNotes').value=x.notes||'';$('#calSave').textContent='Actualizar planificación';$('#calCancel').style.display='inline-block';$('#calStatusMsg').textContent='Editando planificación';window.scrollTo({top:document.querySelector('#view-calendar')?.offsetTop||0,behavior:'smooth'})}
+function cancelPublicationEdit(){calendarEditId=null;$('#calTitle').value='';$('#calDate').value='';$('#calTimezone').value='America/Santiago';$('#calCaption').value='';calSelectedFiles=[];calExistingMedia=[];if($('#calMediaFiles'))$('#calMediaFiles').value='';renderCalMediaPreview();$('#calCaptionCount').textContent='0';$('#calCampaign').value='';$('#calUtm').value='';$('#calNotes').value='';$('#calSave').textContent='Guardar planificación';$('#calCancel').style.display='none';$('#calStatusMsg').textContent='Sin cambios'}
 async function renderCalendar(){
  const month=monthKey();
  const allRows=await CRMStore.listPublicationCalendar(month);
@@ -1061,7 +1086,7 @@ async function renderCalendar(){
   else if(d>days){day=d-days;muted=true;dt=new Date(y,m+1,day)}
   else dt=new Date(y,m,day);
   const key=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
-  const items=rows.filter(r=>String(r.scheduled_at||'').slice(0,10)===key);
+  const items=rows.filter(r=>r.scheduled_at&&new Intl.DateTimeFormat('en-CA',{timeZone:r.scheduled_timezone||'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.scheduled_at))===key);
   const today=new Date().toISOString().slice(0,10);
   cells.push(`<div class="calendar-day ${muted?'muted':''} ${key===today?'today':''}"><div class="calendar-day-num">${day}</div>${items.map(x=>`<span class="calendar-event" title="${esc(x.title||'Publicación')}"><b>${esc(x.title||x.content_type||'Publicación')}</b><small>Planificada</small></span>`).join('')}</div>`);
  }
@@ -1069,18 +1094,29 @@ async function renderCalendar(){
  const cards=$('#calendarPublicationCards');
  if(cards){
   $('#calendarListCount').textContent=`${rows.length} ${rows.length===1?'publicación':'publicaciones'}`;
-  cards.innerHTML=rows.length?rows.map(x=>{
+  cards.innerHTML=rows.length?(await Promise.all(rows.map(async x=>{
    const date=new Date(x.scheduled_at);
    const media=Array.isArray(x.media_assets)?x.media_assets:(x.media_url?[{path:x.media_url,name:'Recurso multimedia'}]:[]);
    const mediaLabel=media.length?`${media.length} archivo${media.length===1?'':'s'} adjunto${media.length===1?'':'s'}`:'Sin archivos multimedia';
+   const previews=await Promise.all(media.map(async m=>{
+    let url=m.url||m.public_url||m.signed_url||'';
+    if(!url&&m.path&&typeof sb!=='undefined'&&sb?.storage){
+     const {data,error}=await sb.storage.from('sm-media-assets').createSignedUrl(m.path,3600);
+     if(!error)url=data?.signedUrl||'';
+    }
+    if(!url)return `<div class="sm-post-media-missing">Vista previa no disponible<br><small>${esc(m.name||'Archivo adjunto')}</small></div>`;
+    const mime=String(m.mime_type||m.type||'').toLowerCase();
+    return mime.startsWith('video/')?`<video class="sm-post-media-item" src="${esc(url)}" controls playsinline preload="metadata"></video>`:`<img class="sm-post-media-item" src="${esc(url)}" alt="${esc(m.name||'Imagen de publicación')}" loading="lazy">`;
+   }));
    return `<article class="calendar-publication-card">
-    <div class="calendar-publication-top"><div><span class="calendar-publication-date">${esc(date.toLocaleString('es-CL',{weekday:'long',day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}))}</span><h4>${esc(x.title||x.content_type||'Publicación sin título')}</h4></div><span class="tag">${esc(x.status||'Planificada')}</span></div>
+    <div class="calendar-publication-top"><div><span class="calendar-publication-date">${esc(date.toLocaleString('es-CL',{timeZone:x.scheduled_timezone||'America/Santiago',weekday:'long',day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}))}</span><h4>${esc(x.title||x.content_type||'Publicación sin título')}</h4></div><span class="tag">${esc(x.status||'Planificada')}</span></div>
+    ${previews.length?`<div class="sm-post-media-preview ${previews.length>1?'multiple':''}">${previews.join('')}</div>`:''}
     <div class="calendar-publication-meta"><span>${esc(x.platform||'Canal no definido')}</span><span>${esc(x.content_type||'Post')}</span><span>${esc(x.campaign||'Sin campaña')}</span><span>${esc(mediaLabel)}</span></div>
     ${x.caption?`<p class="calendar-publication-caption">${esc(x.caption)}</p>`:'<p class="calendar-publication-caption muted-note">Sin texto o descripción agregado.</p>'}
     ${x.notes?`<div class="module-note">${esc(x.notes)}</div>`:''}
     <div class="calendar-publication-actions"><button class="btnx" data-edit-cal="${esc(x.id)}">Editar</button><button class="btnx" data-duplicate-cal="${esc(x.id)}">Duplicar</button>${x.status!=='Publicada'?`<button class="btnx primary" data-publish-cal="${esc(x.id)}">Marcar publicada</button>`:''}<button class="btnx" data-delete-cal="${esc(x.id)}">Eliminar</button></div>
    </article>`;
-  }).join(''):'<div class="module-note">No hay publicaciones para los filtros seleccionados.</div>';
+  }))).join(''):'<div class="module-note">No hay publicaciones para los filtros seleccionados.</div>';
  }
  $$('[data-edit-cal]').forEach(b=>b.onclick=()=>editPublication(rows.find(x=>x.id===b.dataset.editCal)));
  $$('[data-duplicate-cal]').forEach(b=>b.onclick=async()=>{
@@ -1954,7 +1990,7 @@ let calSelectedFiles=[];let calExistingMedia=[];
 function renderCalMediaPreview(){const box=$('#calMediaPreview');if(!box)return;box.innerHTML=calSelectedFiles.map((f,i)=>{const u=URL.createObjectURL(f);return `<div class="sm-media-thumb" title="${esc(f.name)}">${f.type.startsWith('video/')?`<video src="${u}" muted></video>`:`<img src="${u}" alt="${esc(f.name)}">`}<button type="button" data-remove-media="${i}" style="position:absolute;right:2px;top:2px">×</button></div>`}).join('')+calExistingMedia.map((m,i)=>`<div class="sm-media-thumb" title="${esc(m.name||'Archivo existente')}"><span style="font-size:8px;padding:5px">${esc(m.name||'Archivo')}</span><button type="button" data-remove-existing-media="${i}" style="position:absolute;right:2px;top:2px">×</button></div>`).join('');box.querySelectorAll('[data-remove-media]').forEach(b=>b.onclick=()=>{calSelectedFiles.splice(Number(b.dataset.removeMedia),1);renderCalMediaPreview()});box.querySelectorAll('[data-remove-existing-media]').forEach(b=>b.onclick=()=>{calExistingMedia.splice(Number(b.dataset.removeExistingMedia),1);renderCalMediaPreview()})}
 if($('#calMediaFiles'))$('#calMediaFiles').onchange=e=>{const incoming=[...e.target.files];const allowed=['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/quicktime'];for(const f of incoming){if(!allowed.includes(f.type)){alert('Formato no permitido: '+f.name);continue}if(f.size>100*1024*1024){alert('El archivo supera 100 MB: '+f.name);continue}if(calSelectedFiles.length+calExistingMedia.length>=10){alert('Máximo 10 archivos por publicación.');break}calSelectedFiles.push(f)}e.target.value='';renderCalMediaPreview()};
 if($('#calCaption'))$('#calCaption').addEventListener('input',()=>{$('#calCaptionCount').textContent=$('#calCaption').value.length});
-if($('#calSave'))$('#calSave').onclick=async()=>{if(!$('#calDate').value){alert('Selecciona fecha y hora.');return}if($('#calCaption').value.length>10000){alert('El texto supera los 10.000 caracteres.');return}$('#calSave').disabled=true;try{const uploaded=calSelectedFiles.length?await CRMStore.uploadPublicationMedia(calSelectedFiles):[];if(calSelectedFiles.length&&!uploaded){alert('No fue posible subir los archivos. Revisa el bucket privado sm-media-assets y sus políticas.');return}const media=[...calExistingMedia,...uploaded];const d={title:$('#calTitle').value.trim()||null,scheduled_at:new Date($('#calDate').value).toISOString(),platform:$('#calPlatform').value,status:$('#calStatus').value,content_type:$('#calType').value,caption:$('#calCaption').value.trim()||null,media_url:media[0]?.path||null,media_assets:media,campaign:$('#calCampaign').value.trim()||null,utm_campaign:$('#calUtm').value.trim()||null,notes:$('#calNotes').value.trim()||null};const wasEditing=!!calendarEditId;const saved=wasEditing?await CRMStore.updatePublication(calendarEditId,d):await CRMStore.savePublication(d);if(!saved){alert('No fue posible guardar la planificación. Revisa la estructura del calendario y los permisos.');return}calendarMonth=new Date(d.scheduled_at);cancelPublicationEdit();$('#calStatusMsg').textContent=wasEditing?'Planificación actualizada':'Planificación guardada';await renderCalendar()}finally{$('#calSave').disabled=false}};
+if($('#calSave'))$('#calSave').onclick=async()=>{if(!$('#calDate').value){alert('Selecciona fecha y hora.');return}if($('#calCaption').value.length>10000){alert('El texto supera los 10.000 caracteres.');return}$('#calSave').disabled=true;try{const uploaded=calSelectedFiles.length?await CRMStore.uploadPublicationMedia(calSelectedFiles):[];if(calSelectedFiles.length&&!uploaded){alert('No fue posible subir los archivos. Revisa el bucket privado sm-media-assets y sus políticas.');return}const media=[...calExistingMedia,...uploaded];const tz=$('#calTimezone').value||'America/Santiago';if(!smTimezoneValid(tz)){alert('Zona horaria no válida.');return}const scheduledUtc=smZonedInputToUtc($('#calDate').value,tz);if(!scheduledUtc){alert('Fecha u hora inválida.');return}const d={title:$('#calTitle').value.trim()||null,scheduled_at:scheduledUtc,scheduled_timezone:tz,platform:$('#calPlatform').value,status:$('#calStatus').value,content_type:$('#calType').value,caption:$('#calCaption').value.trim()||null,media_url:media[0]?.path||null,media_assets:media,campaign:$('#calCampaign').value.trim()||null,utm_campaign:$('#calUtm').value.trim()||null,notes:$('#calNotes').value.trim()||null};const wasEditing=!!calendarEditId;const saved=wasEditing?await CRMStore.updatePublication(calendarEditId,d):await CRMStore.savePublication(d);if(!saved){alert('No fue posible guardar la planificación. Revisa la estructura del calendario y los permisos.');return}calendarMonth=new Date(d.scheduled_at);cancelPublicationEdit();$('#calStatusMsg').textContent=wasEditing?'Planificación actualizada':'Planificación guardada';await renderCalendar()}finally{$('#calSave').disabled=false}};
 if($('#calCancel'))$('#calCancel').onclick=cancelPublicationEdit;
 if($('#calFilterPlatform'))$('#calFilterPlatform').onchange=renderCalendar;if($('#calFilterStatus'))$('#calFilterStatus').onchange=renderCalendar;
 renderWaContacts();
