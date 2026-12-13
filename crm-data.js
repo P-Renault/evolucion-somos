@@ -164,6 +164,47 @@ export const CRMStore={
   if(error){console.warn('crm_sale update:',error);return null}
   return data;
  },
+ async listDocuments(){
+  if(!sb||!authUser)return[];
+  const{data,error}=await sb.from('crm_documents').select('*').order('issue_date',{ascending:false});
+  if(error){console.warn('crm_documents list:',error);return[]}return data||[];
+ },
+ async saveDocument(document){
+  if(!sb||!authUser)return null;
+  const payload={...document,created_by:authUser.id};delete payload.id;
+  const{data,error}=await sb.from('crm_documents').insert(payload).select().single();
+  if(error){console.warn('crm_documents save:',error);return null}return data;
+ },
+ async updateDocument(id,patch){
+  if(!sb||!authUser||!id)return null;
+  const payload={...patch,updated_at:new Date().toISOString()};delete payload.id;
+  const{data,error}=await sb.from('crm_documents').update(payload).eq('id',id).select().single();
+  if(error){console.warn('crm_documents update:',error);return null}return data;
+ },
+ async deleteDocument(id){
+  if(!sb||!authUser||!id)return false;
+  const{error}=await sb.from('crm_documents').delete().eq('id',id);
+  if(error){console.warn('crm_documents delete:',error);return false}return true;
+ },
+ async uploadDocumentFile(file,documentId){
+  if(!sb||!authUser||!file||!documentId)throw new Error('Sesión o documento no disponible.');
+  const allowed=['application/pdf','application/xml','text/xml','image/jpeg','image/png'];
+  const isXml=file.name.toLowerCase().endsWith('.xml');
+  if((!allowed.includes(file.type)&&!isXml)||file.size>10*1024*1024)throw new Error('Formato no permitido o archivo superior a 10 MB.');
+  const ext=isXml?'xml':file.type==='application/pdf'?'pdf':file.type==='image/png'?'png':'jpg';
+  const path=`${authUser.id}/${documentId}/${Date.now()}.${ext}`;
+  const{error:upErr}=await sb.storage.from('crm-document-files').upload(path,file,{upsert:false,contentType:file.type||'application/xml'});
+  if(upErr)throw upErr;
+  const{error}=await sb.from('crm_documents').update({file_path:path}).eq('id',documentId);
+  if(error)throw error;return path;
+ },
+ async getDocumentFileUrl(documentId){
+  if(!sb||!authUser||!documentId)return null;
+  const{data:row,error:rowErr}=await sb.from('crm_documents').select('file_path').eq('id',documentId).single();
+  if(rowErr||!row?.file_path)return null;
+  const{data,error}=await sb.storage.from('crm-document-files').createSignedUrl(row.file_path,300);
+  if(error){console.warn('crm document file:',error);return null}return data?.signedUrl||null;
+ },
  async listExpenses(){
   if(!sb||!authUser)return[];
   const{data,error}=await sb.from('crm_expenses').select('*').order('expense_date',{ascending:false});
