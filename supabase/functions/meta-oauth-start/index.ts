@@ -20,32 +20,9 @@ Deno.serve(async (req) => {
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const appId = Deno.env.get("META_APP_ID");
   const redirectUri = Deno.env.get("META_OAUTH_REDIRECT_URI")?.trim().replace(/\/+$/, "");
-  const configId = Deno.env.get("META_LOGIN_CONFIG_ID")?.trim();
+  const configId = Deno.env.get("META_LOGIN_CONFIG_ID");
   if (!supabaseUrl || !anon || !service || !appId || !redirectUri || !configId) {
-    console.error("IG_OAUTH_CONFIG_MISSING", {
-      supabase_url: !!supabaseUrl, anon_key: !!anon, service_key: !!service,
-      app_id: !!appId, redirect_uri: !!redirectUri, config_id: !!configId,
-    });
     return json({ ok: false, code: "SERVER_CONFIG_MISSING" }, 500);
-  }
-  // Meta App ID y Unified Login Configuration ID son identificadores numéricos.
-  // Fallar aquí evita enviar a Meta una URL inválida que luego aparece como "URL blocked".
-  if (!/^\d+$/.test(appId.trim()) || !/^\d+$/.test(configId)) {
-    console.error("IG_OAUTH_CONFIG_INVALID", {
-      app_id_numeric: /^\d+$/.test(appId.trim()),
-      config_id_numeric: /^\d+$/.test(configId),
-    });
-    return json({ ok: false, code: "META_APP_OR_CONFIG_ID_INVALID" }, 500);
-  }
-  let parsedRedirect: URL;
-  try {
-    parsedRedirect = new URL(redirectUri);
-    if (parsedRedirect.protocol !== "https:" || parsedRedirect.username || parsedRedirect.password || parsedRedirect.search || parsedRedirect.hash) {
-      throw new Error("invalid redirect URI shape");
-    }
-  } catch {
-    console.error("IG_OAUTH_REDIRECT_URI_INVALID", { redirect_uri: redirectUri });
-    return json({ ok: false, code: "META_REDIRECT_URI_INVALID" }, 500);
   }
 
   const authHeader = req.headers.get("Authorization") || "";
@@ -67,13 +44,7 @@ Deno.serve(async (req) => {
   if (memberError || !member) return json({ ok: false, code: "WORKSPACE_FORBIDDEN" }, 403);
   if (!["owner", "admin"].includes(member.role)) return json({ ok: false, code: "ADMIN_ROLE_REQUIRED" }, 403);
 
-  console.info("IG_OAUTH_START", {
-    user_id: authData.user.id,
-    workspace_id: workspaceId,
-    app_id: appId.trim(),
-    config_id: configId,
-    redirect_uri: redirectUri,
-  });
+  console.info("IG_OAUTH_START", { user_id: authData.user.id, workspace_id: workspaceId, redirect_uri: redirectUri, config_id_present: !!configId });
 
   const state = randomHex(32);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(state));
@@ -94,24 +65,13 @@ Deno.serve(async (req) => {
   const authorize = new URL("https://www.facebook.com/dialog/oauth");
   authorize.searchParams.set("client_id", appId);
   authorize.searchParams.set("config_id", configId);
+  // Facebook Login for Business / Instagram Unified Login usa vista de página completa.
+  // Mantener este parámetro explícito evita depender del display predeterminado del navegador.
+  authorize.searchParams.set("display", "page");
   authorize.searchParams.set("redirect_uri", redirectUri);
   authorize.searchParams.set("state", state);
   authorize.searchParams.set("response_type", "code");
   authorize.searchParams.set("override_default_response_type", "true");
-  const diagnostics = {
-    authorization_endpoint: `${authorize.origin}${authorize.pathname}`,
-    app_id: appId.trim(),
-    config_id: configId,
-    redirect_uri: redirectUri,
-    response_type: authorize.searchParams.get("response_type"),
-    override_default_response_type: authorize.searchParams.get("override_default_response_type"),
-  };
-  console.info("IG_OAUTH_AUTHORIZATION_URL_CREATED", diagnostics);
-  return json({
-    ok: true,
-    authorization_url: authorize.toString(),
-    redirect_uri: authorize.searchParams.get("redirect_uri"),
-    authorization_diagnostics: diagnostics,
-    expires_in: 600,
-  });
+  console.info("IG_OAUTH_AUTHORIZATION_URL_CREATED", { host: authorize.host, path: authorize.pathname, display: authorize.searchParams.get("display"), app_id_suffix: appId.slice(-4), config_id_suffix: configId.slice(-4), redirect_uri: authorize.searchParams.get("redirect_uri") });
+  return json({ ok: true, authorization_url: authorize.toString(), redirect_uri: authorize.searchParams.get("redirect_uri"), display: "page", expires_in: 600 });
 });
