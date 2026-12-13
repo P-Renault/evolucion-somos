@@ -1469,7 +1469,20 @@ async function saveDocument(e){
  if(saleId){const sale=documentSaleRowsCache.find(x=>String(x.id)===String(saleId));if(!sale){alert('La venta seleccionada ya no está disponible. Actualiza el módulo.');return}if(documentRowsCache.some(x=>String(x.sale_id)===String(saleId)&&x.direction==='Emitido'&&['Boleta electrónica','Factura electrónica'].includes(x.document_type)&&x.status!=='Anulado'&&String(x.id)!==String(documentEditingId))){alert('Esta venta ya tiene un documento tributario principal asociado.');return}if(p.direction!=='Emitido'){alert('Un documento vinculado a una venta debe tener movimiento Emitido.');return}}
  if(p.direction==='Emitido'&&p.document_type==='Factura electrónica'){if(!confirm('La factura quedará registrada como antecedente documental; este módulo NO la emitirá ni enviará al SII. ¿Deseas continuar?'))return}
  const file=f.elements.document_file.files?.[0];if(file&&(file.size>10*1024*1024||!(/pdf|xml|jpeg|png/.test(file.type)||file.name.toLowerCase().endsWith('.xml')))){alert('Archivo no permitido o supera 10 MB.');return}
- try{let saved=documentEditingId?await CRMStore.updateDocument?.(documentEditingId,p):await CRMStore.saveDocument?.(p);if(!saved){alert('No fue posible guardar el documento. Revisa la migración NV-05.2 y permisos.');return}if(file)await CRMStore.uploadDocumentFile?.(file,saved.id);closeDocumentModal();await renderDocuments()}catch(err){console.warn('NV-05.2 document:',err);alert('El documento se guardó, pero el archivo no pudo adjuntarse: '+(err?.message||'error desconocido'));closeDocumentModal();await renderDocuments()}
+ let saved;
+ try{
+  saved=documentEditingId?await CRMStore.updateDocument?.(documentEditingId,p):await CRMStore.saveDocument?.(p);
+  if(!saved){alert('No se recibió confirmación de guardado. Verifica que tu sesión siga activa e inténtalo nuevamente.');return}
+ }catch(err){
+  console.error('NV-05.3 document save diagnostic:',err);
+  alert('SUPABASE NO PERMITIÓ GUARDAR EL DOCUMENTO\n\n'+(err?.message||'Error desconocido')+'\n\nNo se modificó la venta original. Comparte este mensaje para corregir la causa exacta.');
+  return;
+ }
+ if(file){
+  try{await CRMStore.uploadDocumentFile?.(file,saved.id)}
+  catch(err){console.error('NV-05.3 document attachment:',err);alert('El documento quedó guardado, pero el archivo no pudo adjuntarse: '+(err?.message||'error desconocido'));}
+ }
+ closeDocumentModal();await renderDocuments();
 }
 
 async function renderExpenses(){

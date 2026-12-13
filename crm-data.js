@@ -170,15 +170,19 @@ export const CRMStore={
   if(error){console.warn('crm_documents list:',error);return[]}return data||[];
  },
  async saveDocument(document){
-  if(!sb||!authUser)return null;
-  // Compatibilidad con el esquema documental previo de NUVORA:
-  // title y document_date ya existían antes de NV-05 y pueden ser NOT NULL.
+  if(!sb||!authUser)throw new Error('No hay una sesión autenticada de Supabase. Cierra sesión e ingresa nuevamente.');
+  // Compatibilidad con el esquema documental previo de NUVORA.
   const payload={...document,created_by:authUser.id};
   payload.title=String(document.title||`${document.document_type||'Documento'}${document.folio?` N° ${document.folio}`:''}`).slice(0,240);
   payload.document_date=document.issue_date||document.document_date||new Date().toISOString().slice(0,10);
   delete payload.id;
   const{data,error}=await sb.from('crm_documents').insert(payload).select().single();
-  if(error){console.warn('crm_documents save:',{code:error.code,message:error.message,details:error.details,hint:error.hint});return null}return data;
+  if(error){
+   console.error('NV-05.3 crm_documents INSERT failed',error);
+   const diagnostic=[error.code&&`Código: ${error.code}`,error.message&&`Mensaje: ${error.message}`,error.details&&`Detalle: ${error.details}`,error.hint&&`Sugerencia: ${error.hint}`].filter(Boolean).join('\n');
+   const ex=new Error(diagnostic||'Supabase rechazó el registro sin entregar detalles.');ex.code=error.code;ex.details=error.details;ex.hint=error.hint;throw ex;
+  }
+  return data;
  },
  async updateDocument(id,patch){
   if(!sb||!authUser||!id)return null;
@@ -187,7 +191,12 @@ export const CRMStore={
   if(patch.issue_date)payload.document_date=patch.issue_date;
   delete payload.id;
   const{data,error}=await sb.from('crm_documents').update(payload).eq('id',id).select().single();
-  if(error){console.warn('crm_documents update:',{code:error.code,message:error.message,details:error.details,hint:error.hint});return null}return data;
+  if(error){
+   console.error('NV-05.3 crm_documents UPDATE failed',error);
+   const diagnostic=[error.code&&`Código: ${error.code}`,error.message&&`Mensaje: ${error.message}`,error.details&&`Detalle: ${error.details}`,error.hint&&`Sugerencia: ${error.hint}`].filter(Boolean).join('\n');
+   const ex=new Error(diagnostic||'Supabase rechazó la actualización sin entregar detalles.');ex.code=error.code;ex.details=error.details;ex.hint=error.hint;throw ex;
+  }
+  return data;
  },
  async deleteDocument(id){
   if(!sb||!authUser||!id)return false;
