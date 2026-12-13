@@ -96,7 +96,49 @@ export const CRMStore={
  async saveContactActivity(activity){if(!sb||!authUser)return null;const payload={...activity};delete payload.id;const{data,error}=await sb.from('contact_activities').insert(payload).select().single();if(error){console.warn('contact_activities save:',error);return null}return data},
  async listPublicationCalendar(month){if(!sb||!authUser)return[];const org=await ensureSocialWorkspace();if(!org)return[];const start=`${month}-01`;const d=new Date(`${month}-01T00:00:00`);d.setMonth(d.getMonth()+1);const end=d.toISOString().slice(0,10);const{data,error}=await sb.from('social_publication_calendar').select('*').eq('organization_id',org).gte('scheduled_at',start).lt('scheduled_at',end).order('scheduled_at',{ascending:true});if(error){console.warn('social_publication_calendar:',error);return[]}return data||[]},
  async savePublication(item){if(!sb||!authUser)return null;const org=await ensureSocialWorkspace();if(!org)return null;const payload={...item,organization_id:org};delete payload.id;const{data,error}=await sb.from('social_publication_calendar').insert(payload).select().single();if(error){console.warn('publication calendar:',error);return null}return data},
- async uploadPublicationMedia(files){if(!sb||!authUser)return null;const org=await ensureSocialWorkspace();if(!org)return null;const out=[];for(const file of files||[]){const safeName=String(file.name||'archivo').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').slice(-90);const path=`${org}/${crypto.randomUUID()}-${safeName}`;const{error}=await sb.storage.from('sm-media-assets').upload(path,file,{contentType:file.type,upsert:false});if(error){console.warn('social media upload:',error);return null}out.push({path,name:file.name,mime_type:file.type,size_bytes:file.size})}return out},
+ async uploadPublicationMedia(files){
+  if(!sb||!authUser)return null;
+  const org=await ensureSocialWorkspace();if(!org)return null;
+  const selected=Array.from(files||[]);
+  if(!selected.length)return[];
+  if(selected.length>10)throw new Error('Máximo 10 archivos por publicación.');
+  const allowed=['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/quicktime'];
+  const uploaded=[];
+  try{
+   for(const file of selected){
+    if(!allowed.includes(String(file.type||'').toLowerCase()))throw new Error(`Formato no permitido: ${file.name||'archivo'}`);
+    if(!file.size||file.size>100*1024*1024)throw new Error(`Archivo vacío o superior a 100 MB: ${file.name||'archivo'}`);
+    const safeName=String(file.name||'archivo').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').slice(-90)||'archivo';
+    const path=`${org}/${crypto.randomUUID()}-${safeName}`;
+    const{error}=await sb.storage.from('sm-media-assets').upload(path,file,{contentType:file.type,upsert:false,cacheControl:'3600'});
+    if(error)throw error;
+    uploaded.push({path,name:file.name||safeName,mime_type:file.type,size_bytes:file.size});
+   }
+   return uploaded;
+  }catch(error){
+   if(uploaded.length){const{error:cleanupError}=await sb.storage.from('sm-media-assets').remove(uploaded.map(x=>x.path));if(cleanupError)console.warn('social media upload cleanup:',cleanupError);}
+   console.error('social media upload:',error);
+   throw new Error(error?.message||'No fue posible subir los archivos multimedia.');
+  }
+ },
+ async getPublicationMediaUrl(path,expiresIn=3600){
+  if(!sb||!authUser||!path)return null;
+  const org=await ensureSocialWorkspace();if(!org)return null;
+  const normalized=String(path).replace(/^\/+/, '');
+  if(!normalized.startsWith(`${org}/`)){console.warn('Social media path outside current workspace.');return null;}
+  const{data,error}=await sb.storage.from('sm-media-assets').createSignedUrl(normalized,expiresIn);
+  if(error){console.warn('social media signed URL:',error);return null;}
+  return data?.signedUrl||null;
+ },
+ async removePublicationMedia(paths){
+  if(!sb||!authUser||!Array.isArray(paths)||!paths.length)return false;
+  const org=await ensureSocialWorkspace();if(!org)return false;
+  const safePaths=paths.map(String).filter(path=>path.startsWith(`${org}/`));
+  if(!safePaths.length)return true;
+  const{error}=await sb.storage.from('sm-media-assets').remove(safePaths);
+  if(error){console.warn('social media cleanup:',error);return false;}
+  return true;
+ },
  async updatePublication(id,patch){if(!sb||!authUser||!id)return null;const org=await ensureSocialWorkspace();if(!org)return null;const safePatch={...patch};delete safePatch.organization_id;const{data,error}=await sb.from('social_publication_calendar').update(safePatch).eq('id',id).eq('organization_id',org).select().single();if(error){console.warn('publication calendar update:',error);return null}return data},
  async deletePublication(id){if(!sb||!authUser||!id)return false;const org=await ensureSocialWorkspace();if(!org)return false;const{error}=await sb.from('social_publication_calendar').delete().eq('id',id).eq('organization_id',org);if(error){console.warn('publication calendar delete:',error);return false}return true},
  async listContactsRange(days=3650){
