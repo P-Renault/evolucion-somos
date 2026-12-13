@@ -46,17 +46,18 @@ export const CRMStore={
    if(error)return{ok:false,error:error.message||'No fue posible iniciar la autorización de Instagram.'};
    const url=data?.authorization_url||data?.url;
    if(!data?.ok||!url)return{ok:false,error:data?.error||'La función no devolvió una URL de autorización válida.'};
-   if(data?.authorization_diagnostics)console.info('[NUVORA][Instagram OAuth] Diagnóstico seguro:',data.authorization_diagnostics);
-   return{ok:true,url,diagnostics:data?.authorization_diagnostics||null};
+   return{ok:true,url};
   }catch(e){return{ok:false,error:e?.message||String(e)}}
  },
  async listMetaConnections(){
   if(!sb||!authUser)return{ok:false,error:'Debes iniciar sesión en el CRM.',connections:[]};
   try{
-   const{data,error}=await sb.functions.invoke('meta-connections',{body:{}});
+   const workspaceId=await ensureSocialWorkspace();
+   if(!workspaceId)return{ok:false,error:'No fue posible obtener el workspace de Social Media.',connections:[]};
+   const{data,error}=await sb.functions.invoke('meta-connections',{body:{workspace_id:workspaceId}});
    if(error)return{ok:false,error:error.message||'No fue posible consultar las conexiones.',connections:[]};
    const connections=Array.isArray(data?.connections)?data.connections:(Array.isArray(data?.data?.connections)?data.data.connections:[]);
-   return{ok:data?.ok!==false,connections,error:data?.error||null};
+   return{ok:data?.ok!==false,connections,error:data?.error||data?.message||null};
   }catch(e){return{ok:false,error:e?.message||String(e),connections:[]}}
  },
  async login(email,password){if(!sb)return{ok:false,error:'Supabase no está disponible. Recarga la página e inténtalo nuevamente.'};const{data,error}=await sb.auth.signInWithPassword({email,password});if(error)return{ok:false,error:error.message,code:error.code||'',status:error.status||0};authUser=data?.user||null;notify();return{ok:true}},
