@@ -94,7 +94,37 @@ Deno.serve(async (req) => {
     .gt("expires_at", new Date().toISOString())
     .select("id,workspace_id,user_id,expires_at")
     .maybeSingle();
-  if (consumeError || !stateRow) return page("Autorización expirada", "La solicitud ya se utilizó o venció. Inicia la conexión nuevamente desde NUVORA.");
+if (consumeError) {
+  console.error("IG_OAUTH_STATE_CONSUME_DB_ERROR", {
+    code: consumeError.code,
+    message: consumeError.message,
+    details: consumeError.details,
+    hint: consumeError.hint
+  });
+
+  return page(
+    "Error de conexión",
+    "No fue posible validar la solicitud OAuth en la base de datos."
+  );
+}
+
+if (!stateRow) {
+  console.error("IG_OAUTH_STATE_NOT_FOUND", {
+    provider: "instagram_unified_login",
+    state_hash_length: stateHash.length,
+    state_hash_prefix: stateHash.slice(0, 8)
+  });
+
+  return page(
+    "Solicitud OAuth no válida",
+    "El estado no coincide, ya fue utilizado o expiró."
+  );
+}
+
+console.info("IG_OAUTH_STATE_CONSUMED", {
+  workspace_id: stateRow.workspace_id,
+  state_id: stateRow.id
+});
 
   try {
     // Unified Login devuelve un Business Integration System User access token.
