@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
   ].filter(([, value]) => !value).map(([name]) => name);
 
   if (missingSecrets.length) {
-    // Nunca registrar valores de secretos.
+    // Registrar solo nombres de variables ausentes; nunca imprimir sus valores.
     console.error("IG_OAUTH_CALLBACK_CONFIG_MISSING", { missing: missingSecrets });
     return page(
       "Configuración incompleta",
@@ -85,12 +85,6 @@ Deno.serve(async (req) => {
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const stateDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(state));
   const stateHash = hex(new Uint8Array(stateDigest));
-  console.info("IG_OAUTH_STATE_LOOKUP_STARTED", {
-    provider: "instagram_unified_login",
-    state_length: state.length,
-    state_hash_prefix: stateHash.slice(0, 10),
-  });
-
   // Consumo atómico: una sola petición puede reclamar un estado aún vigente.
   const { data: stateRow, error: consumeError } = await db.from("sm_oauth_states")
     .update({ used_at: new Date().toISOString() })
@@ -100,31 +94,7 @@ Deno.serve(async (req) => {
     .gt("expires_at", new Date().toISOString())
     .select("id,workspace_id,user_id,expires_at")
     .maybeSingle();
-
-  if (consumeError) {
-    console.error("IG_OAUTH_STATE_CONSUME_DB_ERROR", {
-      code: consumeError.code || null,
-      message: consumeError.message,
-      details: consumeError.details || null,
-      hint: consumeError.hint || null,
-    });
-    return page("Error al validar autorización", "Supabase no pudo validar el estado OAuth. Revisa los registros de meta-oauth-callback.");
-  }
-
-  if (!stateRow) {
-    console.error("IG_OAUTH_STATE_NOT_FOUND", {
-      provider: "instagram_unified_login",
-      state_hash_prefix: stateHash.slice(0, 10),
-      reason: "No se encontró un estado coincidente, vigente y sin usar.",
-    });
-    return page("Autorización no reconocida", "El estado OAuth no coincide con una solicitud vigente. Inicia la conexión nuevamente desde NUVORA.");
-  }
-
-  console.info("IG_OAUTH_STATE_CONSUMED", {
-    state_id: stateRow.id,
-    workspace_id: stateRow.workspace_id,
-    user_id: stateRow.user_id,
-  });
+  if (consumeError || !stateRow) return page("Autorización expirada", "La solicitud ya se utilizó o venció. Inicia la conexión nuevamente desde NUVORA.");
 
   try {
     // Unified Login devuelve un Business Integration System User access token.
