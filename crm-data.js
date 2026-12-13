@@ -37,6 +37,27 @@ async function initSupabase(){
 export const CRMStore={
  async init(){await initSupabase();if(sb&&authUser)await ensureSocialWorkspace();notify();return!!sb},
  async getSocialWorkspace(){return await ensureSocialWorkspace();},
+ async startInstagramOAuth(){
+  if(!sb||!authUser)return{ok:false,error:'Debes iniciar sesión en el CRM.'};
+  const workspaceId=await ensureSocialWorkspace();
+  if(!workspaceId)return{ok:false,error:'No fue posible obtener el workspace de Social Media.'};
+  try{
+   const{data,error}=await sb.functions.invoke('meta-oauth-start',{body:{workspace_id:workspaceId}});
+   if(error)return{ok:false,error:error.message||'No fue posible iniciar la autorización de Instagram.'};
+   const url=data?.authorization_url||data?.url;
+   if(!data?.ok||!url)return{ok:false,error:data?.error||'La función no devolvió una URL de autorización válida.'};
+   return{ok:true,url};
+  }catch(e){return{ok:false,error:e?.message||String(e)}}
+ },
+ async listMetaConnections(){
+  if(!sb||!authUser)return{ok:false,error:'Debes iniciar sesión en el CRM.',connections:[]};
+  try{
+   const{data,error}=await sb.functions.invoke('meta-connections',{body:{}});
+   if(error)return{ok:false,error:error.message||'No fue posible consultar las conexiones.',connections:[]};
+   const connections=Array.isArray(data?.connections)?data.connections:(Array.isArray(data?.data?.connections)?data.data.connections:[]);
+   return{ok:data?.ok!==false,connections,error:data?.error||null};
+  }catch(e){return{ok:false,error:e?.message||String(e),connections:[]}}
+ },
  async login(email,password){if(!sb)return{ok:false,error:'Supabase no está disponible. Recarga la página e inténtalo nuevamente.'};const{data,error}=await sb.auth.signInWithPassword({email,password});if(error)return{ok:false,error:error.message,code:error.code||'',status:error.status||0};authUser=data?.user||null;notify();return{ok:true}},
  async signUp(email,password){if(!sb)return{ok:false,error:'Supabase no está disponible. Recarga la página e inténtalo nuevamente.'};const redirectTo=window.location.href.split('#')[0];const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:redirectTo}});if(error)return{ok:false,error:error.message,code:error.code||'',status:error.status||0};authUser=data?.session?.user||null;notify();return{ok:true,confirmed:!!data?.session,user:data?.user||null,emailConfirmationRequired:!data?.session&&!!data?.user,confirmationSentAt:data?.user?.confirmation_sent_at||null}},
  async logout(){if(sb){const{error}=await sb.auth.signOut({scope:'local'});if(error)console.warn('Supabase signOut:',error)}authUser=null;notify()},
