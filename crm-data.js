@@ -6,6 +6,20 @@ const cfg = window.SOMOS_SUPABASE || {enabled:false};
 let sb = null;
 let authUser = null;
 let authReady = false;
+let socialWorkspaceId = null;
+let socialWorkspacePromise = null;
+async function ensureSocialWorkspace(){
+ if(!sb||!authUser)return null;
+ if(socialWorkspaceId)return socialWorkspaceId;
+ if(socialWorkspacePromise)return socialWorkspacePromise;
+ socialWorkspacePromise=(async()=>{
+  const {data,error}=await sb.rpc('sm_ensure_workspace');
+  if(error){console.error('Social workspace initialization:',error);return null;}
+  socialWorkspaceId=typeof data==='string'?data:(data?.workspace_id||data?.id||null);
+  return socialWorkspaceId;
+ })();
+ try{return await socialWorkspacePromise;}finally{socialWorkspacePromise=null;}
+}
 const listeners = new Set();
 function notify(){const state={authenticated:!!authUser,email:authUser?.email||'',mode:sb?'supabase':'local'};listeners.forEach(fn=>{try{fn(state)}catch(e){console.error('CRMStore listener:',e)}})}
 function makePersistentStorage(){return{getItem(k){try{return localStorage.getItem(k)}catch(e){return null}},setItem(k,v){try{localStorage.setItem(k,v)}catch(e){}},removeItem(k){try{localStorage.removeItem(k)}catch(e){}}}}
@@ -17,11 +31,12 @@ async function initSupabase(){
   sb=createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:makePersistentStorage()}});
   window.__SOMOS_SUPABASE_CLIENT__=sb;
   const {data,error}=await sb.auth.getSession();if(error)throw error;authUser=data?.session?.user||null;
-  sb.auth.onAuthStateChange((_event,session)=>{authUser=session?.user||null;notify()});authReady=true;notify();return true;
+  sb.auth.onAuthStateChange((_event,session)=>{authUser=session?.user||null;socialWorkspaceId=null;socialWorkspacePromise=null;notify()});authReady=true;notify();return true;
  }catch(e){console.error('Supabase init error:',e);sb=null;authReady=false;notify();return false}
 }
 export const CRMStore={
- async init(){await initSupabase();notify();return!!sb},
+ async init(){await initSupabase();if(sb&&authUser)await ensureSocialWorkspace();notify();return!!sb},
+ async getSocialWorkspace(){return await ensureSocialWorkspace();},
  async login(email,password){if(!sb)return{ok:false,error:'Supabase no está disponible. Recarga la página e inténtalo nuevamente.'};const{data,error}=await sb.auth.signInWithPassword({email,password});if(error)return{ok:false,error:error.message,code:error.code||'',status:error.status||0};authUser=data?.user||null;notify();return{ok:true}},
  async signUp(email,password){if(!sb)return{ok:false,error:'Supabase no está disponible. Recarga la página e inténtalo nuevamente.'};const redirectTo=window.location.href.split('#')[0];const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:redirectTo}});if(error)return{ok:false,error:error.message,code:error.code||'',status:error.status||0};authUser=data?.session?.user||null;notify();return{ok:true,confirmed:!!data?.session,user:data?.user||null,emailConfirmationRequired:!data?.session&&!!data?.user,confirmationSentAt:data?.user?.confirmation_sent_at||null}},
  async logout(){if(sb){const{error}=await sb.auth.signOut({scope:'local'});if(error)console.warn('Supabase signOut:',error)}authUser=null;notify()},
@@ -44,10 +59,10 @@ export const CRMStore={
  async deleteContact(id){if(!sb||!authUser||!id)return false;const{error}=await sb.from('contacts').delete().eq('id',id);if(error){console.warn('contacts delete:',error);return false}return true},
  async listContactActivities(contactId){if(!sb||!authUser||!contactId)return[];const{data,error}=await sb.from('contact_activities').select('*').eq('contact_id',contactId).order('activity_at',{ascending:false}).limit(100);if(error){console.warn('contact_activities:',error);return[]}return data||[]},
  async saveContactActivity(activity){if(!sb||!authUser)return null;const payload={...activity};delete payload.id;const{data,error}=await sb.from('contact_activities').insert(payload).select().single();if(error){console.warn('contact_activities save:',error);return null}return data},
- async listPublicationCalendar(month){if(!sb||!authUser)return[];const start=`${month}-01`;const d=new Date(`${month}-01T00:00:00`);d.setMonth(d.getMonth()+1);const end=d.toISOString().slice(0,10);const{data,error}=await sb.from('social_publication_calendar').select('*').gte('scheduled_at',start).lt('scheduled_at',end).order('scheduled_at',{ascending:true});if(error){console.warn('social_publication_calendar:',error);return[]}return data||[]},
- async savePublication(item){if(!sb||!authUser)return null;const payload={...item};delete payload.id;const{data,error}=await sb.from('social_publication_calendar').insert(payload).select().single();if(error){console.warn('publication calendar:',error);return null}return data},
- async updatePublication(id,patch){if(!sb||!authUser||!id)return null;const{data,error}=await sb.from('social_publication_calendar').update(patch).eq('id',id).select().single();if(error){console.warn('publication calendar update:',error);return null}return data},
- async deletePublication(id){if(!sb||!authUser||!id)return false;const{error}=await sb.from('social_publication_calendar').delete().eq('id',id);if(error){console.warn('publication calendar delete:',error);return false}return true},
+ async listPublicationCalendar(month){if(!sb||!authUser)return[];const org=await ensureSocialWorkspace();if(!org)return[];const start=`${month}-01`;const d=new Date(`${month}-01T00:00:00`);d.setMonth(d.getMonth()+1);const end=d.toISOString().slice(0,10);const{data,error}=await sb.from('social_publication_calendar').select('*').eq('organization_id',org).gte('scheduled_at',start).lt('scheduled_at',end).order('scheduled_at',{ascending:true});if(error){console.warn('social_publication_calendar:',error);return[]}return data||[]},
+ async savePublication(item){if(!sb||!authUser)return null;const org=await ensureSocialWorkspace();if(!org)return null;const payload={...item,organization_id:org};delete payload.id;const{data,error}=await sb.from('social_publication_calendar').insert(payload).select().single();if(error){console.warn('publication calendar:',error);return null}return data},
+ async updatePublication(id,patch){if(!sb||!authUser||!id)return null;const org=await ensureSocialWorkspace();if(!org)return null;const safePatch={...patch};delete safePatch.organization_id;const{data,error}=await sb.from('social_publication_calendar').update(safePatch).eq('id',id).eq('organization_id',org).select().single();if(error){console.warn('publication calendar update:',error);return null}return data},
+ async deletePublication(id){if(!sb||!authUser||!id)return false;const org=await ensureSocialWorkspace();if(!org)return false;const{error}=await sb.from('social_publication_calendar').delete().eq('id',id).eq('organization_id',org);if(error){console.warn('publication calendar delete:',error);return false}return true},
  async listContactsRange(days=3650){
   if(!sb||!authUser)return[];
   const from=new Date(Date.now()-days*86400000).toISOString();
@@ -74,9 +89,10 @@ export const CRMStore={
  },
  async listPublicationCalendarRange(days=365){
   if(!sb||!authUser)return[];
+  const org=await ensureSocialWorkspace();if(!org)return[];
   const from=new Date(Date.now()-days*86400000).toISOString();
   const to=new Date(Date.now()+86400000).toISOString();
-  const {data,error}=await sb.from('social_publication_calendar').select('*').gte('scheduled_at',from).lt('scheduled_at',to).order('scheduled_at',{ascending:true}).limit(2000);
+  const {data,error}=await sb.from('social_publication_calendar').select('*').eq('organization_id',org).gte('scheduled_at',from).lt('scheduled_at',to).order('scheduled_at',{ascending:true}).limit(2000);
   if(error){console.warn('social_publication_calendar range:',error);return[]} return data||[];
  },
  async listSocialPostsRange(days=365){
