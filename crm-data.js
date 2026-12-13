@@ -46,7 +46,8 @@ export const CRMStore={
    if(error)return{ok:false,error:error.message||'No fue posible iniciar la autorización de Instagram.'};
    const url=data?.authorization_url||data?.url;
    if(!data?.ok||!url)return{ok:false,error:data?.error||'La función no devolvió una URL de autorización válida.'};
-   return{ok:true,url};
+   if(data?.authorization_diagnostics)console.info('[NUVORA][Instagram OAuth] Diagnóstico seguro:',data.authorization_diagnostics);
+   return{ok:true,url,diagnostics:data?.authorization_diagnostics||null};
   }catch(e){return{ok:false,error:e?.message||String(e)}}
  },
  async listMetaConnections(){
