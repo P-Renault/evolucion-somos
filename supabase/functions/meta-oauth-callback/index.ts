@@ -64,8 +64,22 @@ Deno.serve(async (req) => {
   const redirectUri = Deno.env.get("META_OAUTH_REDIRECT_URI")?.trim().replace(/\/+$/, "");
   const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY");
   const version = Deno.env.get("META_GRAPH_VERSION") || "v27.0";
-  if (!supabaseUrl || !serviceKey || !appId || !appSecret || !redirectUri || !encryptionKey) {
-    return page("Configuración incompleta", "Faltan secretos requeridos en Supabase.");
+  const missingSecrets = [
+    ["SUPABASE_URL", supabaseUrl],
+    ["SUPABASE_SERVICE_ROLE_KEY", serviceKey],
+    ["META_APP_ID", appId],
+    ["META_APP_SECRET", appSecret],
+    ["META_OAUTH_REDIRECT_URI", redirectUri],
+    ["META_TOKEN_ENCRYPTION_KEY", encryptionKey],
+  ].filter(([, value]) => !value).map(([name]) => name);
+
+  if (missingSecrets.length) {
+    // Registrar solo nombres de variables ausentes; nunca imprimir sus valores.
+    console.error("IG_OAUTH_CALLBACK_CONFIG_MISSING", { missing: missingSecrets });
+    return page(
+      "Configuración incompleta",
+      `Faltan variables de entorno en Supabase: ${missingSecrets.join(", ")}.`
+    );
   }
 
   const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
