@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.meta-oauth-callback]
 verify_jwt = false
+\n[functions.meta-facebook-oauth-callback]\nverify_jwt = false\n
+[functions.meta-facebook-oauth-start]
+verify_jwt = true
