@@ -17,8 +17,9 @@ Deno.serve(async (req) => {
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const appId = Deno.env.get("META_APP_ID");
   const redirectUri = Deno.env.get("META_OAUTH_REDIRECT_URI");
+  const configId = Deno.env.get("META_LOGIN_CONFIG_ID");
   const version = Deno.env.get("META_GRAPH_VERSION") || "v27.0";
-  if (!url || !anon || !service || !appId || !redirectUri) return json({ ok: false, code: "SERVER_CONFIG_MISSING" }, 500);
+  if (!url || !anon || !service || !appId || !redirectUri || !configId) return json({ ok: false, code: "SERVER_CONFIG_MISSING", missing: [!url && "SUPABASE_URL", !anon && "SUPABASE_ANON_KEY", !service && "SUPABASE_SERVICE_ROLE_KEY", !appId && "META_APP_ID", !redirectUri && "META_OAUTH_REDIRECT_URI", !configId && "META_LOGIN_CONFIG_ID"].filter(Boolean) }, 500);
 
   const authHeader = req.headers.get("Authorization") || "";
   if (!authHeader.startsWith("Bearer ")) return json({ ok: false, code: "AUTH_REQUIRED" }, 401);
@@ -48,13 +49,14 @@ Deno.serve(async (req) => {
   });
   if (insertError) return json({ ok: false, code: "STATE_CREATE_FAILED", message: insertError.message }, 500);
 
-  const scopes = (Deno.env.get("META_OAUTH_SCOPES") || "pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish").split(",").map((s) => s.trim()).filter(Boolean);
+  // Meta Unified Login / Facebook Login for Business:
+  // use the saved configuration ID instead of requesting scopes directly.
   const authorize = new URL(`https://www.facebook.com/${version}/dialog/oauth`);
   authorize.searchParams.set("client_id", appId);
   authorize.searchParams.set("redirect_uri", redirectUri);
   authorize.searchParams.set("state", state);
   authorize.searchParams.set("response_type", "code");
-  authorize.searchParams.set("scope", scopes.join(","));
-  authorize.searchParams.set("auth_type", "rerequest");
+  authorize.searchParams.set("config_id", configId);
+  authorize.searchParams.set("override_default_response_type", "true");
   return json({ ok: true, authorization_url: authorize.toString(), expires_in: 600 });
 });
