@@ -455,6 +455,21 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
   <div id="instagramConnectionStatus" class="muted-note" role="status" aria-live="polite" style="margin-top:10px">Verificando conexión…</div>
   <div id="instagramConnectedAccounts" style="margin-top:8px"></div>
  </section>
+ <section class="intel-panel" id="facebookConnectPanel" style="margin-bottom:10px">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+   <div style="min-width:220px;flex:1">
+    <div class="wa-eyebrow">META · FACEBOOK LOGIN</div>
+    <h3 style="margin:4px 0 6px">Conecta tus páginas de Facebook</h3>
+    <p class="muted-note" style="margin:0">Autoriza las páginas que administras para habilitar su gestión y publicación desde NUVORA. Los tokens de página se guardan cifrados en Supabase.</p>
+   </div>
+   <div style="display:flex;gap:7px;flex-wrap:wrap">
+    <button class="btnx primary" id="connectFacebookBtn" type="button">Conectar Facebook</button>
+    <button class="btnx" id="refreshFacebookConnectionsBtn" type="button">Actualizar conexión</button>
+   </div>
+  </div>
+  <div id="facebookConnectionStatus" class="muted-note" role="status" aria-live="polite" style="margin-top:10px">Verificando conexión…</div>
+  <div id="facebookConnectedAccounts" style="margin-top:8px"></div>
+ </section>
  <div class="social-actions">
   <button class="btnx primary" id="socialSync">Sincronizar Meta</button>
   <button class="btnx" id="socialPostsSync">Sincronizar Redes</button>
@@ -1028,6 +1043,29 @@ async function connectInstagram(){
   window.location.assign(result.url);
  }catch(error){if(status)status.textContent='Error: '+(error?.message||String(error));alert('No fue posible iniciar la conexión de Instagram.\n\n'+(error?.message||String(error)));button.disabled=false;button.textContent='Conectar Instagram'}
 }
+async function refreshFacebookConnections(){
+ const status=$('#facebookConnectionStatus');const list=$('#facebookConnectedAccounts');
+ if(!status||!list)return;
+ status.textContent='Consultando conexiones seguras…';
+ const result=await CRMStore.listMetaConnections();
+ if(!result.ok){status.textContent='No fue posible consultar las conexiones: '+(result.error||'error desconocido');list.innerHTML='';return}
+ const accounts=result.connections.filter(x=>String(x.platform||'').toLowerCase()==='facebook');
+ if(!accounts.length){status.textContent='Facebook todavía no está conectado en este workspace.';list.innerHTML='';return}
+ status.textContent=`${accounts.length} página(s) de Facebook registradas en este workspace.`;
+ list.innerHTML=accounts.map(a=>`<div class="alert-item"><b>FACEBOOK · ${esc(a.account_name||a.external_account_id||'Página')}</b><span>${esc(a.status||'Conexión registrada')} · ${esc(a.external_account_id||'')}</span></div>`).join('');
+}
+async function connectFacebook(){
+ const button=$('#connectFacebookBtn');const status=$('#facebookConnectionStatus');
+ if(!button)return;
+ button.disabled=true;button.textContent='Preparando autorización…';
+ if(status)status.textContent='Solicitando autorización segura a Supabase…';
+ try{
+  const result=await CRMStore.startFacebookOAuth();
+  if(!result.ok)throw new Error(result.error||'No se pudo iniciar OAuth.');
+  if(status)status.textContent='Redirigiendo a Meta para autorizar las páginas…';
+  window.location.assign(result.url);
+ }catch(error){if(status)status.textContent='Error: '+(error?.message||String(error));alert('No fue posible iniciar la conexión de Facebook.\\n\\n'+(error?.message||String(error)));button.disabled=false;button.textContent='Conectar Facebook'}
+}
 async function renderSocial(){
  socialAccounts=await CRMStore.listSocialAccounts();
  socialMetrics=await CRMStore.listSocialMetrics(90);
@@ -1083,7 +1121,7 @@ async function renderSocial(){
  $('#socialSyncStatus').textContent=connectedCount
    ? `Datos reales · ${connectedCount} canales conectados · ${socialPosts.length} publicaciones`
    : (realMetrics.length?`Datos reales guardados · ${realMetrics.length} métricas · ${socialPosts.length} publicaciones`:(demoMetrics.length?`Solo datos demo · ${demoMetrics.length} métricas`:'API pendiente'));
- await refreshInstagramConnections();
+ await Promise.all([refreshInstagramConnections(),refreshFacebookConnections()]);
 }
 
 
@@ -1712,7 +1750,9 @@ if($('#documentNew'))$('#documentNew').onclick=()=>openDocumentModal();if($('#do
 if($('#expenseNew'))$('#expenseNew').onclick=()=>openExpenseModal();if($('#expenseForm'))$('#expenseForm').onsubmit=saveExpense;$$('[data-expense-close]').forEach(x=>x.onclick=closeExpenseModal);if($('#expensesRefresh'))$('#expensesRefresh').onclick=renderExpenses;if($('#expenseSearch'))$('#expenseSearch').oninput=renderExpenses;if($('#expenseMonth'))$('#expenseMonth').onchange=renderExpenses;if($('#expenseCategory'))$('#expenseCategory').onchange=renderExpenses;if($('#expenseStatus'))$('#expenseStatus').onchange=renderExpenses;
 if($('#socialRefresh')) $('#socialRefresh').onclick=renderSocial;
 if($('#connectInstagramBtn')) $('#connectInstagramBtn').onclick=connectInstagram;
-if($('#refreshMetaConnectionsBtn')) $('#refreshMetaConnectionsBtn').onclick=refreshInstagramConnections;
+if($('#refreshMetaConnectionsBtn')) $('#refreshMetaConnectionsBtn').onclick=()=>{refreshInstagramConnections();refreshFacebookConnections()};
+if($('#connectFacebookBtn')) $('#connectFacebookBtn').onclick=connectFacebook;
+if($('#refreshFacebookConnectionsBtn')) $('#refreshFacebookConnectionsBtn').onclick=refreshFacebookConnections;
 if($('#socialPostsSync')) $('#socialPostsSync').onclick=async()=>{const b=$('#socialPostsSync');const s=$('#socialSyncStatus');b.disabled=true;b.textContent='Sincronizando Redes…';s.textContent='Sincronizando métricas + publicaciones…';try{const results=await Promise.all([CRMStore.syncMeta(),CRMStore.syncSocialPosts()]);const metrics=results[0]||{};const posts=results[1]||{};await renderSocial();const metricsOk=!!metrics.ok;const postsOk=!!posts.ok;const fb=posts.facebook??posts.data?.facebook??0;const ig=posts.instagram??posts.data?.instagram??0;const total=posts.total??posts.data?.total??0;const lines=[metricsOk?'Métricas Meta: OK':`Métricas Meta: ERROR — ${metrics.error||'sin detalle'}`,postsOk?`Publicaciones: OK · FB ${fb} · IG ${ig}`:`Publicaciones: ERROR — ${posts.error||'sin detalle'}`];if(metricsOk&&postsOk){s.textContent=`Redes sincronizadas · FB ${fb} · IG ${ig} · ${total} publicaciones`;alert(`Sincronización integral completada.\n\n${lines.join('\n')}\nTotal publicaciones: ${total}`)}else if(metricsOk||postsOk){s.textContent='Sincronización parcial';alert(`Sincronización parcial.\n\n${lines.join('\n')}`)}else{s.textContent='Error de sincronización';alert(`No fue posible completar la sincronización.\n\n${lines.join('\n')}`)}}catch(e){s.textContent='Error de sincronización';alert(e?.message||'Error inesperado durante la sincronización.')}finally{b.disabled=false;b.textContent='Sincronizar Redes'}};
 if($('#socialSync')) $('#socialSync').onclick=async()=>{const b=$('#socialSync');const s=$('#socialSyncStatus');b.disabled=true;b.textContent='Sincronizando…';s.textContent='Consultando métricas reales…';try{const r=await CRMStore.syncMeta();await renderSocial();const fb=r?.facebook||{};const ig=r?.instagram||{};const fbd=fb?.diagnostic||{};const igd=ig?.diagnostic||{};const fbLine=fb?.ok?`Facebook: ${fb.followers ?? '—'} seguidores · ${fbd.status||'SIN DIAGNÓSTICO'}`:`Facebook: ERROR · ${fb?.error||'sin detalle'}`;const igLine=ig?.ok?`Instagram: ${ig.followers ?? '—'} seguidores · ${igd.status||'SIN DIAGNÓSTICO'}`:`Instagram: ERROR · ${ig?.error||'sin detalle'}`;const fbFields=(fbd.fields_received||[]).join(', ')||'ninguno';const igFields=(igd.fields_received||[]).join(', ')||'ninguno';if(r?.ok){s.textContent='Métricas Meta actualizadas';alert(`Diagnóstico de métricas Meta\n\n${fbLine}\nCampos recibidos: ${fbFields}\n\n${igLine}\nCampos recibidos: ${igFields}`)}else{s.textContent=r?.partial?'Sincronización parcial':'Error de sincronización';alert(`Diagnóstico de métricas Meta\n\n${fbLine}\nCampos recibidos: ${fbFields}\n\n${igLine}\nCampos recibidos: ${igFields}`)}}catch(e){s.textContent='Error de sincronización';alert(e?.message||'Error inesperado durante la sincronización.')}finally{b.disabled=false;b.textContent='Sincronizar Meta'}};
 if($('#whatsappDiag')) $('#whatsappDiag').onclick=async()=>{const b=$('#whatsappDiag');b.disabled=true;b.textContent='Probando…';try{const r=await getWhatsAppStatus();if(r?.ok)alert('WhatsApp conectado correctamente.\n\nNúmero: '+(r.meta?.display_phone_number||'—')+'\nNombre: '+(r.meta?.verified_name||r.meta?.name||'—'));else alert('Diagnóstico WhatsApp: ERROR\n\n'+(r?.error||r?.code||'Respuesta desconocida'));await renderSocial()}catch(e){alert('Error de diagnóstico WhatsApp: '+(e?.message||String(e)))}finally{b.disabled=false;b.textContent='Probar WhatsApp'}};

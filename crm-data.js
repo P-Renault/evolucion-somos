@@ -49,6 +49,18 @@ export const CRMStore={
    return{ok:true,url};
   }catch(e){return{ok:false,error:e?.message||String(e)}}
  },
+ async startFacebookOAuth(){
+  if(!sb||!authUser)return{ok:false,error:'Debes iniciar sesión en el CRM.'};
+  const workspaceId=await ensureSocialWorkspace();
+  if(!workspaceId)return{ok:false,error:'No fue posible obtener el workspace de Social Media.'};
+  try{
+   const{data,error}=await sb.functions.invoke('meta-facebook-oauth-start',{body:{workspace_id:workspaceId}});
+   if(error)return{ok:false,error:error.message||'No fue posible iniciar la autorización de Facebook.'};
+   const url=data?.authorization_url||data?.url;
+   if(!data?.ok||!url)return{ok:false,error:data?.message||data?.error||'La función no devolvió una URL de autorización válida.'};
+   return{ok:true,url};
+  }catch(e){return{ok:false,error:e?.message||String(e)}}
+ },
  async listMetaConnections(){
   if(!sb||!authUser)return{ok:false,error:'Debes iniciar sesión en el CRM.',connections:[]};
   try{
