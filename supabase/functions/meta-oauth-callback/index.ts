@@ -52,6 +52,7 @@ function page(
 
     console.info("IG_OAUTH_CALLBACK_REDIRECT", {
       result: ok ? "success" : "error",
+      stage: ok ? "complete" : "redirect_error",
       destination: target.origin + target.pathname,
     });
 
@@ -214,7 +215,9 @@ async function listAssignedInstagramAccounts(
 ========================================================= */
 
 Deno.serve(async (req: Request): Promise<Response> => {
+  let stage = "callback_received";
   try {
+    stage = "validate_method";
     /* -----------------------------------------------------
        1. VALIDAR MÉTODO
     ----------------------------------------------------- */
@@ -242,6 +245,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       method: req.method,
     });
 
+    stage = "read_meta_response";
     /* -----------------------------------------------------
        2. RESPUESTAS DE META
     ----------------------------------------------------- */
@@ -267,6 +271,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
 
+    stage = "read_configuration";
     /* -----------------------------------------------------
        3. LEER SECRETOS
     ----------------------------------------------------- */
@@ -291,6 +296,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         ? `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/meta-oauth-callback`
         : "");
 
+    stage = "validate_configuration";
     /* -----------------------------------------------------
        4. VALIDAR CONFIGURACIÓN
     ----------------------------------------------------- */
@@ -324,6 +330,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       redirect_uri_configured: true,
     });
 
+    stage = "create_supabase_client";
     /* -----------------------------------------------------
        5. CONECTAR CON SUPABASE
     ----------------------------------------------------- */
@@ -339,6 +346,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       },
     );
 
+    stage = "consume_oauth_state";
     /* -----------------------------------------------------
        6. VALIDAR Y CONSUMIR ESTADO OAUTH
        Consumo atómico: una sola petición puede utilizarlo.
@@ -397,6 +405,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       state_id: stateRow.id,
     });
 
+    stage = "exchange_code_for_token";
     /* -----------------------------------------------------
        7. INTERCAMBIAR CÓDIGO POR TOKEN
     ----------------------------------------------------- */
@@ -437,6 +446,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     console.info("IG_OAUTH_TOKEN_EXCHANGE_OK");
 
+    stage = "fetch_instagram_accounts";
     /* -----------------------------------------------------
        8. CONSULTAR IDENTIDAD Y ACTIVOS
     ----------------------------------------------------- */
@@ -462,6 +472,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       count: assigned.length,
     });
 
+    stage = "inspect_permissions";
     /* -----------------------------------------------------
        9. INSPECCIONAR PERMISOS
     ----------------------------------------------------- */
@@ -507,6 +518,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       });
     }
 
+    stage = "encrypt_access_token";
     /* -----------------------------------------------------
        10. CIFRAR TOKEN
     ----------------------------------------------------- */
@@ -516,6 +528,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       encryptionKey!,
     );
 
+    stage = "save_connections";
     /* -----------------------------------------------------
        11. GUARDAR CONEXIONES
     ----------------------------------------------------- */
@@ -597,6 +610,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
 
+    stage = "complete";
     /* -----------------------------------------------------
        12. FINALIZACIÓN EXITOSA
     ----------------------------------------------------- */
@@ -623,6 +637,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       : "Error inesperado al conectar Instagram.";
 
     console.error("IG_UNIFIED_CALLBACK_ERROR", {
+      stage,
       message,
       name: error instanceof Error ? error.name : "UnknownError",
     });
@@ -633,4 +648,3 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 });
-
