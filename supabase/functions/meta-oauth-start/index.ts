@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
   const anon = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const appId = Deno.env.get("META_APP_ID");
-  const redirectUri = Deno.env.get("META_OAUTH_REDIRECT_URI");
+  const redirectUri = supabaseUrl ? `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/meta-oauth-callback` : "";
   const configId = Deno.env.get("META_LOGIN_CONFIG_ID");
   if (!supabaseUrl || !anon || !service || !appId || !redirectUri || !configId) {
     return json({ ok: false, code: "SERVER_CONFIG_MISSING" }, 500);
@@ -67,5 +67,5 @@ Deno.serve(async (req) => {
   authorize.searchParams.set("state", state);
   authorize.searchParams.set("response_type", "code");
   authorize.searchParams.set("override_default_response_type", "true");
-  return json({ ok: true, authorization_url: authorize.toString(), expires_in: 600 });
+  return json({ ok: true, authorization_url: authorize.toString(), redirect_uri: redirectUri, expires_in: 600 });
 });
