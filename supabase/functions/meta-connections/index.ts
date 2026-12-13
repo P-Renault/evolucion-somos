@@ -50,12 +50,12 @@ Deno.serve(async (req) => {
 
   const { data, error } = await db.from("sm_connections")
     .select("id,workspace_id,platform,external_account_id,account_name,scopes,status,connected_at,last_verified_at,token_expires_at,metadata,last_error")
-    .eq("workspace_id", workspaceId).eq("platform", "instagram")
-    .order("account_name");
+    .eq("workspace_id", workspaceId).in("platform", ["facebook", "instagram"])
+    .order("platform").order("account_name");
   if (error) {
-    console.error("IG_CONNECTIONS_QUERY_FAILED", error.message);
-    return json({ ok: false, code: "CONNECTIONS_QUERY_FAILED", message: "No fue posible leer las conexiones de Instagram." }, 500);
+    console.error("META_CONNECTIONS_QUERY_FAILED", error.message);
+    return json({ ok: false, code: "CONNECTIONS_QUERY_FAILED", message: "No fue posible leer las conexiones de Meta." }, 500);
   }
-  console.info("IG_CONNECTIONS_QUERY_OK", { user_id: authData.user.id, workspace_id: workspaceId, count: data?.length || 0 });
+  console.info("META_CONNECTIONS_QUERY_OK", { user_id: authData.user.id, workspace_id: workspaceId, count: data?.length || 0 });
   return json({ ok: true, connections: data || [] });
 });
