@@ -1,159 +1,310 @@
+
 /**
- * SOMOS SOFTWARE / NUVORA SOCIAL
- * Meta Instagram Webhook
+ * NUVORA SOCIAL MEDIA
+ * META INSTAGRAM WEBHOOK
  *
- * GET  : Meta webhook verification (hub.mode, hub.verify_token, hub.challenge)
- * POST : Meta webhook notifications, authenticated with X-Hub-Signature-256.
+ * GET  : Verificación del callback de Meta.
+ * POST : Recepción y validación de eventos de Meta.
  *
- * Required Supabase secrets:
- *   META_WEBHOOK_VERIFY_TOKEN  (a private random string created by you)
- *   META_APP_SECRET            (Meta App Secret; used only for POST signatures)
- *
- * IMPORTANT:
- *   META_WEBHOOK_VERIFY_TOKEN is NOT the Meta access token (EAA...).
+ * Supabase Edge Function:
+ * meta-instagram-webhook
  */
 
-const corsHeaders = {
+const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "content-type, x-hub-signature-256, x-hub-signature",
+    "authorization, apikey, content-type, x-hub-signature-256",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
-function textResponse(body: string, status = 200) {
-  return new Response(body, {
+function textResponse(
+  message: string,
+  status = 200,
+): Response {
+  return new Response(message, {
     status,
     headers: {
-      ...corsHeaders,
+      ...CORS_HEADERS,
       "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "no-store",
     },
   });
 }
 
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
+function jsonResponse(
+  data: unknown,
+  status = 200,
+): Response {
+  return new Response(JSON.stringify(data), {
     status,
     headers: {
-      ...corsHeaders,
+      ...CORS_HEADERS,
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
     },
   });
 }
 
-async function isValidMetaSignature(
-  rawBody: string,
-  signatureHeader: string | null,
-  appSecret: string,
-): Promise<boolean> {
-  if (!signatureHeader?.startsWith("sha256=")) return false;
-
-  const received = signatureHeader.slice("sha256=".length).toLowerCase();
-  if (!/^[0-9a-f]{64}$/.test(received)) return false;
-
-  const key = await crypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(appSecret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-
-  const digest = await crypto.subtle.sign(
-    "HMAC",
-    key,
-    new TextEncoder().encode(rawBody),
-  );
-
-  const expected = Array.from(new Uint8Array(digest))
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
-
-  let mismatch = 0;
-  for (let i = 0; i < expected.length; i++) {
-    mismatch |= expected.charCodeAt(i) ^ received.charCodeAt(i);
+/**
+ * Compara dos cadenas sin revelar sus contenidos.
+ */
+function safeCompare(
+  received: string,
+  configured: string,
+): boolean {
+  if (received.length !== configured.length) {
+    return false;
   }
-  return mismatch === 0;
+
+  let difference = 0;
+
+  for (let i = 0; i < received.length; i++) {
+    difference |=
+      received.charCodeAt(i) ^ configured.charCodeAt(i);
+  }
+
+  return difference === 0;
 }
 
-Deno.serve(async (req: Request): Promise<Response> => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: corsHeaders });
+/**
+ * GET: verificación del webhook de Meta.
+ */
+function handleVerification(req: Request): Response {
+  const configuredToken = Deno.env.get(
+    "META_WEBHOOK_VERIFY_TOKEN",
+  );
+
+  if (!configuredToken || !configuredToken.trim()) {
+    console.error(
+      "META_WEBHOOK_VERIFY_TOKEN_NOT_CONFIGURED",
+    );
+
+    return textResponse(
+      "VERIFY_TOKEN_NOT_CONFIGURED",
+      500,
+    );
   }
 
   const url = new URL(req.url);
 
-  // Meta's verification handshake is a GET request. Do not require
-  // META_APP_SECRET or a Supabase user JWT for this handshake.
-  if (req.method === "GET") {
-    const mode = url.searchParams.get("hub.mode");
-    const receivedToken = url.searchParams.get("hub.verify_token");
-    const challenge = url.searchParams.get("hub.challenge");
-    const expectedToken = Deno.env.get("META_WEBHOOK_VERIFY_TOKEN")?.trim() ?? "";
+  const mode = url.searchParams.get("hub.mode");
+  const receivedToken = (
+    url.searchParams.get("hub.verify_token") ?? ""
+  ).trim();
+  const challenge = url.searchParams.get("hub.challenge");
 
-    if (!expectedToken) {
-      console.error("META_WEBHOOK_VERIFY_TOKEN is missing in Supabase Secrets.");
-      return textResponse("Webhook verification is not configured.", 500);
-    }
+  const expectedToken = configuredToken.trim();
 
-    if (mode !== "subscribe") {
-      console.warn("Webhook verification rejected: invalid or missing hub.mode.");
-      return textResponse("Invalid hub.mode.", 400);
-    }
+  if (mode !== "subscribe") {
+    console.error("META_WEBHOOK_INVALID_MODE");
 
-    if (receivedToken === null || receivedToken !== expectedToken) {
-      console.warn("Webhook verification rejected: verify token mismatch.");
-      return textResponse("Invalid verify token.", 403);
-    }
-
-    if (challenge === null || challenge.length === 0) {
-      console.warn("Webhook verification rejected: missing hub.challenge.");
-      return textResponse("Missing hub.challenge.", 400);
-    }
-
-    console.log("Meta Instagram webhook verification successful.");
-    return textResponse(challenge, 200);
+    return textResponse("INVALID_MODE", 403);
   }
 
-  // Meta sends webhook notifications as POST requests.
-  if (req.method === "POST") {
-    const appSecret = Deno.env.get("META_APP_SECRET")?.trim() ?? "";
-    if (!appSecret) {
-      console.error("META_APP_SECRET is missing in Supabase Secrets.");
-      return jsonResponse({ ok: false, error: "Webhook signature validation is not configured." }, 500);
-    }
+  if (!receivedToken || !safeCompare(
+    receivedToken,
+    expectedToken,
+  )) {
+    console.error("META_WEBHOOK_TOKEN_MISMATCH", {
+      receivedLength: receivedToken.length,
+      configuredLength: expectedToken.length,
+      secretConfigured: true,
+    });
 
-    const rawBody = await req.text();
-    const signature = req.headers.get("x-hub-signature-256");
-
-    let valid = false;
-    try {
-      valid = await isValidMetaSignature(rawBody, signature, appSecret);
-    } catch (error) {
-      console.error("Unable to validate Meta webhook signature:", error);
-      return jsonResponse({ ok: false, error: "Signature validation failed." }, 500);
-    }
-
-    if (!valid) {
-      console.warn("Meta webhook POST rejected: invalid signature.");
-      return jsonResponse({ ok: false, error: "Invalid signature." }, 401);
-    }
-
-    let payload: unknown;
-    try {
-      payload = JSON.parse(rawBody);
-    } catch {
-      return jsonResponse({ ok: false, error: "Invalid JSON payload." }, 400);
-    }
-
-    // Acknowledge only after signature verification. Event persistence and
-    // processing will be added in the next integration stage.
-    console.log("Verified Meta Instagram webhook notification received.");
-    console.log("Webhook object:", (payload as Record<string, unknown>)?.object ?? "unknown");
-
-    return textResponse("EVENT_RECEIVED", 200);
+    return textResponse(
+      `TOKEN_MISMATCH | received=${receivedToken.length} | configured=${expectedToken.length}`,
+      403,
+    );
   }
 
-  return textResponse("Method not allowed.", 405);
+  if (!challenge) {
+    console.error("META_WEBHOOK_CHALLENGE_MISSING");
+
+    return textResponse("MISSING_CHALLENGE", 400);
+  }
+
+  console.log("META_WEBHOOK_VERIFICATION_SUCCESS");
+
+  return textResponse(challenge, 200);
+}
+
+/**
+ * Convierte bytes a hexadecimal.
+ */
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/**
+ * Valida la firma HMAC SHA-256 de Meta.
+ */
+async function verifyMetaSignature(
+  body: string,
+  signature: string | null,
+  appSecret: string,
+): Promise<boolean> {
+  if (!signature || !signature.startsWith("sha256=")) {
+    return false;
+  }
+
+  const receivedSignature = signature.slice(7).toLowerCase();
+
+  if (!/^[a-f0-9]{64}$/.test(receivedSignature)) {
+    return false;
+  }
+
+  const encoder = new TextEncoder();
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(appSecret),
+    {
+      name: "HMAC",
+      hash: "SHA-256",
+    },
+    false,
+    ["sign"],
+  );
+
+  const signatureBuffer = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    encoder.encode(body),
+  );
+
+  const expectedSignature = bytesToHex(
+    new Uint8Array(signatureBuffer),
+  );
+
+  return safeCompare(
+    receivedSignature,
+    expectedSignature,
+  );
+}
+
+/**
+ * POST: recepción de notificaciones de Meta.
+ */
+async function handleWebhookEvent(
+  req: Request,
+): Promise<Response> {
+  const appSecret = Deno.env.get("META_APP_SECRET");
+
+  if (!appSecret || !appSecret.trim()) {
+    console.error("META_APP_SECRET_NOT_CONFIGURED");
+
+    return textResponse(
+      "APP_SECRET_NOT_CONFIGURED",
+      500,
+    );
+  }
+
+  const body = await req.text();
+
+  if (!body) {
+    return textResponse("EMPTY_PAYLOAD", 400);
+  }
+
+  const signature = req.headers.get(
+    "x-hub-signature-256",
+  );
+
+  const signatureValid = await verifyMetaSignature(
+    body,
+    signature,
+    appSecret,
+  );
+
+  if (!signatureValid) {
+    console.error("META_WEBHOOK_INVALID_SIGNATURE");
+
+    return textResponse("INVALID_SIGNATURE", 401);
+  }
+
+  let payload: Record<string, unknown>;
+
+  try {
+    const parsed = JSON.parse(body);
+
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
+      return textResponse("INVALID_PAYLOAD", 400);
+    }
+
+    payload = parsed as Record<string, unknown>;
+  } catch {
+    console.error("META_WEBHOOK_INVALID_JSON");
+
+    return textResponse("INVALID_JSON", 400);
+  }
+
+  const entries = Array.isArray(payload.entry)
+    ? payload.entry
+    : [];
+
+  console.log(
+    JSON.stringify({
+      event: "META_WEBHOOK_RECEIVED",
+      object: payload.object ?? null,
+      entryCount: entries.length,
+      receivedAt: new Date().toISOString(),
+    }),
+  );
+
+  /**
+   * IMPORTANTE:
+   * Esta versión valida y recibe los eventos.
+   * Todavía no guarda los eventos en tablas
+   * ni ejecuta publicaciones automáticas.
+   */
+
+  return textResponse("EVENT_RECEIVED", 200);
+}
+
+/**
+ * CONTROLADOR PRINCIPAL
+ */
+Deno.serve(async (req: Request): Promise<Response> => {
+  try {
+    if (req.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: CORS_HEADERS,
+      });
+    }
+
+    if (req.method === "GET") {
+      return handleVerification(req);
+    }
+
+    if (req.method === "POST") {
+      return await handleWebhookEvent(req);
+    }
+
+    return jsonResponse(
+      {
+        success: false,
+        error: "METHOD_NOT_ALLOWED",
+      },
+      405,
+    );
+  } catch (error) {
+    console.error(
+      "META_WEBHOOK_INTERNAL_ERROR",
+      error instanceof Error
+        ? error.message
+        : "Unknown error",
+    );
+
+    return jsonResponse(
+      {
+        success: false,
+        error: "INTERNAL_SERVER_ERROR",
+      },
+      500,
+    );
+  }
 });
