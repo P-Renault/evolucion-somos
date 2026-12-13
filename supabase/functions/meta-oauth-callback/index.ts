@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const appId = Deno.env.get("META_APP_ID");
   const appSecret = Deno.env.get("META_APP_SECRET");
-  const redirectUri = Deno.env.get("META_OAUTH_REDIRECT_URI");
+  const redirectUri = supabaseUrl ? `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/meta-oauth-callback` : "";
   const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY");
   const version = Deno.env.get("META_GRAPH_VERSION") || "v27.0";
   if (!supabaseUrl || !serviceKey || !appId || !appSecret || !redirectUri || !encryptionKey) {
