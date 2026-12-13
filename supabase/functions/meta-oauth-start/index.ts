@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
   const anon = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const appId = Deno.env.get("META_APP_ID");
-  const redirectUri = supabaseUrl ? `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/meta-oauth-callback` : "";
+  const redirectUri = Deno.env.get("META_OAUTH_REDIRECT_URI")?.trim().replace(/\/+$/, "");
   const configId = Deno.env.get("META_LOGIN_CONFIG_ID");
   if (!supabaseUrl || !anon || !service || !appId || !redirectUri || !configId) {
     return json({ ok: false, code: "SERVER_CONFIG_MISSING" }, 500);
@@ -44,6 +44,8 @@ Deno.serve(async (req) => {
   if (memberError || !member) return json({ ok: false, code: "WORKSPACE_FORBIDDEN" }, 403);
   if (!["owner", "admin"].includes(member.role)) return json({ ok: false, code: "ADMIN_ROLE_REQUIRED" }, 403);
 
+  console.info("IG_OAUTH_START", { user_id: authData.user.id, workspace_id: workspaceId, redirect_uri: redirectUri, config_id_present: !!configId });
+
   const state = randomHex(32);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(state));
   const stateHash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -67,5 +69,6 @@ Deno.serve(async (req) => {
   authorize.searchParams.set("state", state);
   authorize.searchParams.set("response_type", "code");
   authorize.searchParams.set("override_default_response_type", "true");
-  return json({ ok: true, authorization_url: authorize.toString(), redirect_uri: redirectUri, expires_in: 600 });
+  console.info("IG_OAUTH_AUTHORIZATION_URL_CREATED", { host: authorize.host, path: authorize.pathname, redirect_uri: authorize.searchParams.get("redirect_uri") });
+  return json({ ok: true, authorization_url: authorize.toString(), redirect_uri: authorize.searchParams.get("redirect_uri"), expires_in: 600 });
 });
