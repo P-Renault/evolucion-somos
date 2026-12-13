@@ -1,0 +1,8 @@
+[functions.whatsapp-webhook]
+verify_jwt = false
+
+[functions.meta-instagram-webhook]
+verify_jwt = false
+
+[functions.meta-oauth-callback]
+verify_jwt = false
