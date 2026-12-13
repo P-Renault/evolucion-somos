@@ -171,15 +171,23 @@ export const CRMStore={
  },
  async saveDocument(document){
   if(!sb||!authUser)return null;
-  const payload={...document,created_by:authUser.id};delete payload.id;
+  // Compatibilidad con el esquema documental previo de NUVORA:
+  // title y document_date ya existían antes de NV-05 y pueden ser NOT NULL.
+  const payload={...document,created_by:authUser.id};
+  payload.title=String(document.title||`${document.document_type||'Documento'}${document.folio?` N° ${document.folio}`:''}`).slice(0,240);
+  payload.document_date=document.issue_date||document.document_date||new Date().toISOString().slice(0,10);
+  delete payload.id;
   const{data,error}=await sb.from('crm_documents').insert(payload).select().single();
-  if(error){console.warn('crm_documents save:',error);return null}return data;
+  if(error){console.warn('crm_documents save:',{code:error.code,message:error.message,details:error.details,hint:error.hint});return null}return data;
  },
  async updateDocument(id,patch){
   if(!sb||!authUser||!id)return null;
-  const payload={...patch,updated_at:new Date().toISOString()};delete payload.id;
+  const payload={...patch,updated_at:new Date().toISOString()};
+  if(patch.document_type||patch.folio)payload.title=String(patch.title||`${patch.document_type||'Documento'}${patch.folio?` N° ${patch.folio}`:''}`).slice(0,240);
+  if(patch.issue_date)payload.document_date=patch.issue_date;
+  delete payload.id;
   const{data,error}=await sb.from('crm_documents').update(payload).eq('id',id).select().single();
-  if(error){console.warn('crm_documents update:',error);return null}return data;
+  if(error){console.warn('crm_documents update:',{code:error.code,message:error.message,details:error.details,hint:error.hint});return null}return data;
  },
  async deleteDocument(id){
   if(!sb||!authUser||!id)return false;
