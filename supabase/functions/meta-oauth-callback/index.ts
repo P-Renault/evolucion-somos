@@ -3,8 +3,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const htmlHeaders = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store, max-age=0", "X-Content-Type-Options": "nosniff" };
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 function page(title: string, message: string, ok = false) {
-  const color = ok ? "#15803d" : "#b91c1c";
-  return new Response(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><body style="font:16px system-ui;background:#f8fafc;padding:32px;color:#0f172a"><main style="max-width:540px;margin:auto;background:white;padding:28px;border-radius:16px"><h2>${escapeHtml(title)}</h2><p style="color:${color}">${escapeHtml(message)}</p><p>Puedes cerrar esta ventana y volver a NUVORA Social Media.</p></main></body></html>`, { status: ok ? 200 : 400, headers: htmlHeaders });
+  const appUrl = Deno.env.get("NUVORA_APP_URL") || "https://somossoftware.net/crm.html";
+  const target = new URL(appUrl);
+  target.searchParams.set("social_oauth", ok ? "success" : "error");
+  target.searchParams.set("social_provider", "instagram");
+  target.searchParams.set("social_message", message.slice(0, 240));
+  target.searchParams.set("social_title", title.slice(0, 80));
+  console.info("IG_OAUTH_CALLBACK_REDIRECT", { outcome: ok ? "success" : "error", destination: target.origin + target.pathname });
+  return new Response(null, { status: 302, headers: { ...htmlHeaders, Location: target.toString() } });
 }
 const hex = (b: Uint8Array) => Array.from(b).map((x) => x.toString(16).padStart(2, "0")).join("");
 async function encryptToken(token: string, secret: string) {
@@ -44,6 +50,7 @@ async function listAssignedInstagramAccounts(version: string, token: string) {
 Deno.serve(async (req) => {
   if (req.method !== "GET") return page("Método no permitido", "El callback OAuth requiere GET.");
   const url = new URL(req.url);
+  console.info("IG_OAUTH_CALLBACK_RECEIVED", { has_code: url.searchParams.has("code"), has_state: url.searchParams.has("state"), has_error: url.searchParams.has("error") });
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state") || "";
   const oauthError = url.searchParams.get("error_description") || url.searchParams.get("error");
@@ -54,7 +61,7 @@ Deno.serve(async (req) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const appId = Deno.env.get("META_APP_ID");
   const appSecret = Deno.env.get("META_APP_SECRET");
-  const redirectUri = supabaseUrl ? `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/meta-oauth-callback` : "";
+  const redirectUri = Deno.env.get("META_OAUTH_REDIRECT_URI")?.trim().replace(/\/+$/, "");
   const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY");
   const version = Deno.env.get("META_GRAPH_VERSION") || "v27.0";
   if (!supabaseUrl || !serviceKey || !appId || !appSecret || !redirectUri || !encryptionKey) {
