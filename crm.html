@@ -921,6 +921,24 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 </section>
 
 <section class="view active" id="view-commercial">
+ <section class="nv06-commercial-architecture" aria-label="Modelo comercial unificado">
+  <div class="nv06-architecture-head">
+   <div><div class="module-kicker">NV-06 · ARQUITECTURA COMERCIAL</div><h2>Modelo comercial unificado</h2><p>Un solo recorrido para gestionar la relación con cada cliente, desde la captación hasta la postventa.</p></div>
+   <span class="nv06-architecture-state">TRAZABILIDAD COMERCIAL</span>
+  </div>
+  <div class="nv06-journey">
+   <button type="button" class="nv06-stage" data-nv06-target="commercial"><span class="nv06-stage-index">01</span><b>Captación</b><small>Prospectos y leads</small><em>Nuevo · Contactado · Calificado</em></button>
+   <button type="button" class="nv06-stage" data-nv06-target="contacts"><span class="nv06-stage-index">02</span><b>Relación</b><small>Contactos y clientes</small><em>Prospecto · Cliente</em></button>
+   <button type="button" class="nv06-stage" data-nv06-target="quotes"><span class="nv06-stage-index">03</span><b>Propuesta</b><small>Cotizaciones</small><em>Borrador · Enviada · Aceptada</em></button>
+   <button type="button" class="nv06-stage" data-nv06-target="sales"><span class="nv06-stage-index">04</span><b>Cierre</b><small>Ventas</small><em>Confirmada · En proceso · Entregada</em></button>
+   <button type="button" class="nv06-stage" data-nv06-target="sales"><span class="nv06-stage-index">05</span><b>Recaudación</b><small>Cobros y saldos</small><em>Pendiente · Parcial · Pagada</em></button>
+   <button type="button" class="nv06-stage" data-nv06-target="documents"><span class="nv06-stage-index">06</span><b>Postventa</b><small>Documentos y continuidad</small><em>Emitido · Anulado</em></button>
+  </div>
+  <div class="nv06-status-legend">
+   <div><b>Estados normalizados por dominio</b><span>La etiqueta visual se estandariza sin sobrescribir los valores históricos almacenados.</span></div>
+   <div class="nv06-legend-pills"><i class="nv06-pill is-open">Abierto / En gestión</i><i class="nv06-pill is-progress">En proceso</i><i class="nv06-pill is-success">Aceptado / Ganado / Pagado</i><i class="nv06-pill is-danger">Perdido / Rechazado / Anulado</i><i class="nv06-pill is-muted">Borrador / Vencido</i></div>
+  </div>
+ </section>
  <section class="kpis" id="kpis"></section>
  <div class="toolbar">
   <input id="q" placeholder="Buscar lead, empresa, contacto...">
@@ -2174,7 +2192,7 @@ const saleDate=x=>x?new Date(`${String(x).slice(0,10)}T12:00:00`).toLocaleDateSt
 function saleNumber(){const d=new Date();return `VEN-${d.toISOString().slice(0,10).replaceAll('-','')}-${String(Math.floor(Math.random()*1000000)).padStart(6,'0')}`}
 function saleBalance(x){return Math.max(0,Number(x?.total||0)-Number(x?.paid_amount||0))}
 function salePaymentStatus(x){const b=saleBalance(x),p=Number(x?.paid_amount||0),t=Number(x?.total||0);if(t>0&&b<=0)return'Pagada';if(p>0)return'Parcial';return'Pendiente'}
-function saleStatusClass(x){return `<span class="sale-status">${esc(x||'Confirmada')}</span>`}
+function saleStatusClass(x){return nv06StatusBadge('sale',x||'Confirmada','sale-status')}
 async function listSales(){return await CRMStore.listSales?.(3650)||[]}
 function renderSales(){
  const q=($('#salesSearch')?.value||'').toLowerCase().trim(),st=$('#salesStatus')?.value||'',ps=$('#salesPayment')?.value||'';
@@ -2440,7 +2458,22 @@ function quoteNumber(){const d=new Date();return `COT-${d.toISOString().slice(0,
 function quoteCalc(){const sub=quoteItems.reduce((a,x)=>a+(Math.max(0,Number(x.qty)||0)*Math.max(0,Number(x.price)||0)),0);const rawDiscount=Number($('#quoteForm [name=discount]')?.value||0);const discount=Math.min(sub,Math.max(0,Number.isFinite(rawDiscount)?rawDiscount:0));const taxable=Math.max(0,sub-discount);const rawRate=Number($('#quoteForm [name=tax_rate]')?.value||19);const rate=Math.min(100,Math.max(0,Number.isFinite(rawRate)?rawRate:19));const tax=Math.round(taxable*rate/100);return{subtotal:sub,discount,taxable,tax,rate,total:taxable+tax}}
 function renderQuoteItems(){const el=$('#quoteItems');if(!el)return;el.innerHTML=quoteItems.map((x,i)=>`<div class="quote-item" data-qi="${i}"><input data-qfield="name" placeholder="Servicio / producto" value="${esc(x.name)}"><input data-qfield="qty" type="number" min="1" step="1" value="${Number(x.qty||1)}"><input data-qfield="price" type="number" min="0" step="1" value="${Number(x.price||0)}"><input data-qfield="description" placeholder="Detalle" value="${esc(x.description||'')}"><button class="remove-item" type="button" data-remove-item="${i}">×</button></div>`).join('')||'<div class="module-note">Agrega al menos un producto o servicio.</div>';el.querySelectorAll('[data-qfield]').forEach(inp=>inp.oninput=()=>{const i=Number(inp.closest('[data-qi]').dataset.qi);quoteItems[i][inp.dataset.qfield]=inp.dataset.qfield==='qty'||inp.dataset.qfield==='price'?Number(inp.value||0):inp.value;renderQuoteSummary()});el.querySelectorAll('[data-remove-item]').forEach(b=>b.onclick=()=>{quoteItems.splice(Number(b.dataset.removeItem),1);renderQuoteItems();renderQuoteSummary()})}
 function renderQuoteSummary(){const x=quoteCalc();$('#quoteSummary').innerHTML=`<div class="quote-summary-grid"><div><span>Subtotal</span><b>${quoteMoney(x.subtotal)}</b></div><div><span>Descuento</span><b>-${quoteMoney(x.discount)}</b></div><div><span>Neto</span><b>${quoteMoney(x.taxable)}</b></div><div><span>IVA ${x.rate}%</span><b>${quoteMoney(x.tax)}</b></div><div><span>Total</span><b>${quoteMoney(x.total)}</b></div></div>`}
-function quoteStatusClass(status){return `<span class="tag">${esc(status||'Borrador')}</span>`}
+function nv06StatusKind(domain,status){
+ const s=String(status||'').trim().toLocaleLowerCase('es');
+ const map={
+  lead:{'nuevo':'open','contactado':'progress','calificado':'progress','diagnóstico':'progress','agenda':'progress','cotización enviada':'progress','negociación':'progress','ganado':'success','perdido':'danger','postventa':'success'},
+  quote:{'borrador':'muted','emitida':'open','enviada':'open','aceptada':'success','rechazada':'danger','vencida':'muted'},
+  sale:{'confirmada':'open','en proceso':'progress','entregada':'success','pagada':'success','anulada':'danger'},
+  payment:{'pendiente':'open','parcial':'progress','pagada':'success'},
+  document:{'borrador':'muted','emitido':'success','anulado':'danger','recibido':'open'}
+ };
+ return map[domain]?.[s]||'muted';
+}
+function nv06StatusBadge(domain,status,extra=''){
+ const label=String(status||'Sin estado');
+ return `<span class="nv06-status-badge is-${nv06StatusKind(domain,label)} ${extra}">${esc(label)}</span>`;
+}
+function quoteStatusClass(status){return nv06StatusBadge('quote',status)}
 async function listQuotes(){return await CRMStore.listQuotes?.()||[]}
 async function renderQuotes(){quoteRowsCache=await listQuotes();const q=($('#quoteSearch')?.value||'').toLowerCase().trim(),st=$('#quoteStatus')?.value||'';let rows=quoteRowsCache.filter(x=>(!st||x.status===st)&&(!q||[x.quote_number,x.customer_name,x.customer_business,x.customer_email].join(' ').toLowerCase().includes(q)));const counts={all:quoteRowsCache.length,open:quoteRowsCache.filter(x=>!['Aceptada','Rechazada','Vencida'].includes(x.status)).length,accepted:quoteRowsCache.filter(x=>x.status==='Aceptada').length,total:quoteRowsCache.filter(x=>x.status!=='Rechazada').reduce((a,x)=>a+Number(x.total||0),0),pending:quoteRowsCache.filter(x=>['Emitida','Enviada'].includes(x.status)).reduce((a,x)=>a+Number(x.total||0),0)};$('#quoteKpis').innerHTML=[[counts.all,'COTIZACIONES'],[counts.open,'ABIERTAS'],[counts.accepted,'ACEPTADAS'],[quoteMoney(counts.total),'VALOR EMITIDO'],[quoteMoney(counts.pending),'PENDIENTE DE CIERRE']].map(x=>`<div class="quote-kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');$('#quoteRows').innerHTML=rows.map(x=>`<tr><td><b>${esc(x.quote_number)}</b></td><td><b>${esc(x.customer_name)}</b><br><span style="color:#718095">${esc(x.customer_business||x.customer_email||'')}</span></td><td>${quoteDate(x.issue_date)}</td><td>${quoteDate(x.valid_until)}</td><td>${quoteStatusClass(x.status)}</td><td><b>${quoteMoney(x.total)}</b></td><td><div class="quote-actions"><button class="btnx" data-qview="${esc(x.id)}">Ver</button><button class="btnx" data-qedit="${esc(x.id)}">Editar</button>${x.status==='Borrador'?`<button class="btnx" data-qdelete="${esc(x.id)}">Eliminar</button>`:''} </div></td></tr>`).join('')||'<tr><td colspan="7">No hay cotizaciones con estos filtros.</td></tr>';$('#quoteCards').innerHTML=rows.map(x=>`<article class="quote-card"><div class="quote-card-top"><div><span class="quote-card-label">N° de cotización</span><div class="quote-card-value quote-card-number">${esc(x.quote_number||'—')}</div></div><div><span class="quote-card-label">Estado</span><div>${quoteStatusClass(x.status)}</div></div></div><div class="quote-card-customer">${esc(x.customer_name||'Cliente sin nombre')}</div><div class="quote-card-business">${esc(x.customer_business||x.customer_email||'')}</div><div class="quote-card-grid"><div><span class="quote-card-label">Fecha de emisión</span><div class="quote-card-value">${quoteDate(x.issue_date)}</div></div><div><span class="quote-card-label">Vigencia</span><div class="quote-card-value">${quoteDate(x.valid_until)}</div></div><div><span class="quote-card-label">Total cotizado</span><div class="quote-card-total">${quoteMoney(x.total)}</div></div><div><span class="quote-card-label">Ítems</span><div class="quote-card-value">${Array.isArray(x.items)?x.items.length:0} productos/servicios</div></div></div><div class="quote-card-divider"></div><span class="quote-card-label">Acciones</span><div class="quote-card-actions"><button class="btnx" data-qview="${esc(x.id)}">Ver</button><button class="btnx" data-qedit="${esc(x.id)}">Editar</button>${x.status==='Borrador'?`<button class="btnx" data-qdelete="${esc(x.id)}">Eliminar</button>`:''}</div></article>`).join('')||'<div class="module-note">No hay cotizaciones con estos filtros.</div>';document.querySelectorAll('#quoteRows [data-qview],#quoteCards [data-qview]').forEach(b=>b.onclick=()=>openQuoteDetail(b.dataset.qview));document.querySelectorAll('#quoteRows [data-qedit],#quoteCards [data-qedit]').forEach(b=>b.onclick=()=>openQuoteModal(b.dataset.qedit));document.querySelectorAll('#quoteRows [data-qdelete],#quoteCards [data-qdelete]').forEach(b=>b.onclick=async()=>{const q=quoteRowsCache.find(x=>String(x.id)===String(b.dataset.qdelete));if(!q||q.status!=='Borrador')return;if(!confirm('¿Eliminar esta cotización en borrador? Esta acción no se puede deshacer.'))return;const ok=await CRMStore.deleteQuote?.(q.id);if(!ok){alert('No fue posible eliminar la cotización.');return}await renderQuotes()});}
 function fillQuoteLeads(selected=''){const el=$('#quoteLead');if(!el)return;el.innerHTML='<option value="">Sin lead asociado</option>'+leads.map(l=>`<option value="${esc(l.id)}" ${String(l.id)===String(selected)?'selected':''}>${esc(l.name)}${l.business?' · '+esc(l.business):''}</option>`).join('')}
@@ -2915,6 +2948,43 @@ html,body{max-width:100%;overflow-x:hidden}
  #view-reports #fin06ProfitPanel .fin06-sale-row{padding:10px!important}
  #view-reports #fin06ProfitPanel .fin06-sale-details{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  #view-reports #fin06ProfitPanel .fin06-sale-field strong{font-size:11px!important}
+}
+
+/* NV-06 · Modelo comercial unificado · lenguaje visual premium */
+#view-commercial .nv06-commercial-architecture{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:0 0 14px;padding:16px;border:1px solid rgba(73,151,184,.28);border-radius:18px;background:radial-gradient(ellipse at 10% 0%,rgba(12,105,137,.18),transparent 48%),linear-gradient(145deg,#0b1d2b,#07121e 78%);box-shadow:0 12px 28px rgba(0,0,0,.16);overflow:hidden}
+#view-commercial .nv06-architecture-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:14px}
+#view-commercial .nv06-architecture-head h2{margin:4px 0 5px;font-size:clamp(17px,2vw,22px);line-height:1.2;color:#eaf6ff;letter-spacing:-.025em}
+#view-commercial .nv06-architecture-head p{margin:0;max-width:680px;color:#91a8b8;font-size:11px;line-height:1.55}
+#view-commercial .nv06-architecture-state{flex:0 0 auto;padding:6px 9px;border:1px solid rgba(45,193,221,.25);border-radius:999px;background:rgba(10,126,153,.12);color:#63d6eb;font-size:8px;font-weight:900;letter-spacing:.1em}
+#view-commercial .nv06-journey{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:stretch}
+#view-commercial .nv06-stage{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;min-height:112px;padding:11px;text-align:left;border:1px solid rgba(103,153,179,.2);border-radius:13px;background:linear-gradient(150deg,rgba(15,39,56,.95),rgba(7,19,30,.98));color:#eaf6ff;cursor:pointer;transition:border-color .18s,transform .18s}
+#view-commercial .nv06-stage:hover{border-color:rgba(53,203,230,.55);transform:translateY(-1px)}
+#view-commercial .nv06-stage-index{font-size:8px;font-weight:900;letter-spacing:.12em;color:#48c9e4}
+#view-commercial .nv06-stage b{font-size:12px;line-height:1.25}
+#view-commercial .nv06-stage small{font-size:9px;line-height:1.35;color:#a3b8c7}
+#view-commercial .nv06-stage em{margin-top:auto;font-size:8px;line-height:1.45;font-style:normal;color:#62c8df}
+#view-commercial .nv06-status-legend{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:11px 12px;border:1px solid rgba(91,145,172,.16);border-radius:12px;background:rgba(3,13,22,.42)}
+#view-commercial .nv06-status-legend>div:first-child{display:flex;flex-direction:column;gap:3px;min-width:180px}
+#view-commercial .nv06-status-legend b{font-size:10px;color:#dcebf4}
+#view-commercial .nv06-status-legend span{font-size:8px;line-height:1.45;color:#829caf}
+#view-commercial .nv06-legend-pills{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+#view-commercial .nv06-pill,#view-commercial .nv06-status-badge{display:inline-flex;align-items:center;max-width:100%;padding:4px 8px;border-radius:999px;border:1px solid transparent;font-size:8px;font-weight:800;line-height:1.3;white-space:normal}
+#view-commercial .is-open{color:#8bdcf0!important;background:rgba(13,130,159,.14)!important;border-color:rgba(54,184,213,.2)!important}
+#view-commercial .is-progress{color:#f4ce83!important;background:rgba(164,117,30,.14)!important;border-color:rgba(213,166,76,.2)!important}
+#view-commercial .is-success{color:#75dfb2!important;background:rgba(29,143,99,.14)!important;border-color:rgba(75,196,145,.2)!important}
+#view-commercial .is-danger{color:#ff9c9c!important;background:rgba(163,53,62,.14)!important;border-color:rgba(215,91,99,.2)!important}
+#view-commercial .is-muted{color:#a6b5c2!important;background:rgba(111,133,151,.12)!important;border-color:rgba(111,133,151,.18)!important}
+#view-quotes .nv06-status-badge,#view-sales .nv06-status-badge{vertical-align:middle}
+@media(max-width:1100px){#view-commercial .nv06-journey{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){
+ #view-commercial .nv06-commercial-architecture{padding:13px;border-radius:16px}
+ #view-commercial .nv06-architecture-head{display:block}
+ #view-commercial .nv06-architecture-state{display:inline-flex;margin-top:9px}
+ #view-commercial .nv06-journey{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #view-commercial .nv06-stage{min-height:104px;padding:10px}
+ #view-commercial .nv06-status-legend{display:block}
+ #view-commercial .nv06-status-legend>div:first-child{margin-bottom:9px}
+ #view-commercial .nv06-legend-pills{justify-content:flex-start}
 }
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;if(q.status==='Aceptada'){alert('Esta cotización ya está aceptada.');return}const saved=await CRMStore.updateQuote?.(q.id,{status:'Aceptada'});if(!saved){alert('No fue posible actualizar la cotización.');return}if(q.lead_id){const l=leads.find(x=>String(x.id)===String(q.lead_id));if(l){const patch={state:'Ganado',value:q.total,next_action:'Activar postventa',next_date:null};if(CRMStore.authenticated){const updated=await CRMStore.updateLead?.(l.id,patch);if(!updated){alert('La cotización quedó aceptada, pero no se pudo actualizar el lead asociado. Revisa permisos o conexión y vuelve a sincronizar el lead.');}}else{Object.assign(l,patch);saveLocal()}}}closeQuoteDetail();await renderQuotes();await load()}
@@ -3431,7 +3501,7 @@ WA_PANEL.timer=setInterval(async()=>{
 },8000);
 // El diagnóstico se ejecuta después de CRMStore.init(), cuando el cliente Supabase ya existe.
 
-if($('#contactNew'))$('#contactNew').onclick=()=>openContactModal();
+document.querySelectorAll('[data-nv06-target]').forEach(el=>el.addEventListener('click',()=>activateTab(el.dataset.nv06Target))); if($('#contactNew'))$('#contactNew').onclick=()=>openContactModal();
 if($('#contactRefresh'))$('#contactRefresh').onclick=renderContacts;
 if($('#contactDetailEdit'))$('#contactDetailEdit').onclick=()=>{const c=crmContacts.find(x=>x.id===contactDetailId);closeContactDetail();if(c)openContactModal(c)};if($('#contactDetailWhatsApp'))$('#contactDetailWhatsApp').onclick=()=>{const c=crmContacts.find(x=>x.id===contactDetailId);if(!c)return;closeContactDetail();activateTab('social');setTimeout(()=>{$('#waTo').value=contactPhone(c.phone);$('#waContactLabel').textContent=c.name;waLoadConversation()},150)};$$('[data-contact-detail-close]').forEach(x=>x.onclick=closeContactDetail);
 
