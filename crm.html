@@ -2846,6 +2846,55 @@ html,body{max-width:100%;overflow-x:hidden}
  #view-reports #fin06ProfitPanel .fin06-metric-tile strong,#view-reports #fin06ProfitPanel .fin06-expense-tile strong{font-size:15px!important}
  #view-reports #fin06ProfitPanel .fin06-sales-viewport{width:100%!important;max-width:100%!important;min-width:0!important}
 }
+
+/* HOTFIX LOGIN · recuperar foco, escritura y eventos táctiles */
+#login,
+#signup,
+#resetPasswordModal{
+  position:fixed!important;
+  z-index:2147483000!important;
+  pointer-events:auto!important;
+}
+#login.open,
+#signup.open,
+#resetPasswordModal.open{
+  display:grid!important;
+  pointer-events:auto!important;
+}
+#login .login-card,
+#login .login-card *,
+#signup .login-card,
+#signup .login-card *,
+#resetPasswordModal .login-card,
+#resetPasswordModal .login-card *{
+  pointer-events:auto!important;
+}
+#login form,
+#login form input,
+#signup form,
+#signup form input,
+#resetPasswordModal form,
+#resetPasswordModal form input{
+  position:relative!important;
+  z-index:2147483001!important;
+  pointer-events:auto!important;
+  touch-action: manipulation!important;
+  user-select:text!important;
+  -webkit-user-select:text!important;
+}
+#login input,
+#signup input,
+#resetPasswordModal input{
+  display:block!important;
+  width:100%!important;
+  min-height:44px!important;
+  opacity:1!important;
+  visibility:visible!important;
+  color:#f4fbff!important;
+  caret-color:#35d5f4!important;
+  background:#07111d!important;
+  -webkit-text-fill-color:#f4fbff!important;
+}
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;if(q.status==='Aceptada'){alert('Esta cotización ya está aceptada.');return}const saved=await CRMStore.updateQuote?.(q.id,{status:'Aceptada'});if(!saved){alert('No fue posible actualizar la cotización.');return}if(q.lead_id){const l=leads.find(x=>String(x.id)===String(q.lead_id));if(l){const patch={state:'Ganado',value:q.total,next_action:'Activar postventa',next_date:null};if(CRMStore.authenticated){const updated=await CRMStore.updateLead?.(l.id,patch);if(!updated){alert('La cotización quedó aceptada, pero no se pudo actualizar el lead asociado. Revisa permisos o conexión y vuelve a sincronizar el lead.');}}else{Object.assign(l,patch);saveLocal()}}}closeQuoteDetail();await renderQuotes();await load()}
 let expenseRowsCache=[],expenseEditingId=null;
