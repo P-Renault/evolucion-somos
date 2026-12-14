@@ -1161,9 +1161,9 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
   </div>
   <div class="fin04-summary fin06-kpis" id="fin06Kpis"><div class="fin03-empty">Cargando análisis de rentabilidad…</div></div>
   <div class="fin04-grid fin06-grid">
-   <section class="fin04-card"><div class="fin04-card-head"><h4>Composición del resultado</h4><span>CLP · período seleccionado</span></div><div id="fin06ResultBreakdown"></div></section>
-   <section class="fin04-card"><div class="fin04-card-head"><h4>Gastos por clasificación</h4><span>Costos y gastos registrados</span></div><div id="fin06ExpenseBreakdown"></div></section>
-   <section class="fin04-card fin06-span2"><div class="fin04-card-head"><h4>Ventas del período</h4><span>Ingresos comerciales registrados</span></div><div class="fin04-table-wrap"><table class="intel-table"><thead><tr><th>Fecha</th><th>Venta</th><th>Cliente</th><th>Estado</th><th>Total</th><th>Costos asociados</th><th>Resultado</th></tr></thead><tbody id="fin06SalesRows"></tbody></table></div></section>
+   <section class="fin04-card"><div class="fin04-card-head fin06-card-head"><div><h4>Composición del resultado</h4><span>CLP · período seleccionado</span></div></div><div id="fin06ResultBreakdown"></div></section>
+   <section class="fin04-card"><div class="fin04-card-head fin06-card-head"><div><h4>Gastos por clasificación</h4><span>Costos y gastos registrados</span></div></div><div id="fin06ExpenseBreakdown"></div></section>
+   <section class="fin04-card fin06-span2"><div class="fin04-card-head fin06-card-head"><div><h4>Ventas del período</h4><span>Ingresos comerciales registrados</span></div></div><div class="fin04-table-wrap"><table class="intel-table"><thead><tr><th>Fecha</th><th>Venta</th><th>Cliente</th><th>Estado</th><th>Total</th><th>Costos asociados</th><th>Resultado</th></tr></thead><tbody id="fin06SalesRows"></tbody></table></div></section>
   </div>
   <div class="fin03-footnote" id="fin06Footnote">La rentabilidad se calcula con el total de ventas registradas menos los gastos registrados por fecha. Los gastos vinculados a una venta mediante related_sale_id se identifican como costos directos. Si no existen costos vinculados, el margen bruto no se puede determinar con precisión.</div>
  </section>
@@ -2022,9 +2022,10 @@ async function renderFIN06(){
  card('Gastos totales',fin06Money(totalCosts),`${periodExpenses.length} gastos registrados`),
  card('Ventas analizadas',String(periodSales.length),'Excluye ventas anuladas/canceladas')
  ].join('');
- $('#fin06ResultBreakdown').innerHTML=`<div class="fin06-row"><span>Ventas</span><b class="fin06-positive">${fin06Money(revenue)}</b></div><div class="fin06-row"><span>Costos directos</span><b class="fin06-negative">− ${fin06Money(direct)}</b></div><div class="fin06-row"><span>Resultado bruto</span><b>${fin06Money(gross)}</b></div><div class="fin06-row"><span>Gastos operacionales</span><b class="fin06-negative">− ${fin06Money(operating)}</b></div><div class="fin06-row"><span>Resultado operacional</span><b class="${operatingResult>=0?'fin06-positive':'fin06-negative'}">${fin06Money(operatingResult)}</b></div><div class="fin06-muted">Margen operacional: ${margin===null?'no disponible':`${margin.toFixed(1).replace('.',',')}%`}</div>`;
+ const resultRows=[['Ventas',revenue,'fin06-positive'],['Costos directos',-direct,'fin06-negative'],['Resultado bruto',gross,''],['Gastos operacionales',-operating,'fin06-negative'],['Resultado operacional',operatingResult,operatingResult>=0?'fin06-positive':'fin06-negative']];
+ $('#fin06ResultBreakdown').innerHTML=`<div class="fin06-breakdown-list">${resultRows.map(([label,value,cls])=>`<div class="fin06-breakdown-row"><span>${label}</span><b class="${cls}">${value<0?'− ':''}${fin06Money(Math.abs(value))}</b></div>`).join('')}</div><div class="fin06-margin-line"><span>Margen operacional</span><b>${margin===null?'No disponible':`${margin.toFixed(1).replace('.',',')}%`}</b></div>`;
  const maxCat=Math.max(1,...Object.values(categories));
- $('#fin06ExpenseBreakdown').innerHTML=Object.entries(categories).sort((a,b)=>b[1]-a[1]).map(([name,value])=>`<div class="fin06-row"><span>${esc(name)}</span><b>${fin06Money(value)}</b></div><div class="fin06-bar"><i style="width:${Math.min(100,value/maxCat*100)}%"></i></div>`).join('')||'<div class="fin03-empty">No hay gastos registrados en este período.</div>';
+ $('#fin06ExpenseBreakdown').innerHTML=Object.entries(categories).sort((a,b)=>b[1]-a[1]).map(([name,value])=>`<div class="fin06-category"><div class="fin06-category-line"><span>${esc(name)}</span><b>${fin06Money(value)}</b></div><div class="fin06-bar"><i style="width:${Math.min(100,value/maxCat*100)}%"></i></div></div>`).join('')||'<div class="fin03-empty">No hay gastos registrados en este período.</div>';
  $('#fin06SalesRows').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(String(r.number).slice(0,18))}</td><td>${esc(r.label)}</td><td>${esc(r.status)}</td><td>${fin06Money(r.total)}</td><td>${fin06Money(r.cost)}</td><td class="${r.result>=0?'fin06-positive':'fin06-negative'}">${fin06Money(r.result)}</td></tr>`).join(''):'<tr><td colspan="7">No hay ventas registradas en el período.</td></tr>';
  $('#fin06Footnote').textContent=`Período ${start} a ${end}. Se consideran ventas por total registrado y gastos por fecha de gasto, incluyendo gastos pendientes y pagados, excluyendo anulados/cancelados. Solo los gastos con related_sale_id se consideran costos directos vinculados. El resultado operacional es una aproximación de gestión: no incluye costos de producto no registrados como gastos, impuestos ni ajustes contables.`;
 }
@@ -2739,6 +2740,40 @@ html,body{max-width:100%;overflow-x:hidden}
  #view-reports .fin06-grid,
  #view-reports .fin04-grid{grid-template-columns:minmax(0,1fr)!important}
  #view-reports .fin06-grid .fin06-span2{grid-column:auto!important}
+}
+
+/* FIN-06: componentes internos alineados al lenguaje visual FIN-04 */
+#view-reports #fin06ProfitPanel .fin06-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+#view-reports #fin06ProfitPanel .fin06-grid .fin04-card{display:block!important;min-width:0!important;padding:14px!important;border:1px solid rgba(87,146,179,.2)!important;border-radius:13px!important;background:rgba(5,15,25,.55)!important}
+#view-reports #fin06ProfitPanel .fin06-grid .fin06-card-head{display:block!important;margin:0 0 12px!important;padding:0 0 10px!important;border-bottom:1px solid rgba(87,146,179,.14)!important}
+#view-reports #fin06ProfitPanel .fin06-grid .fin06-card-head>div{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:4px!important;width:100%!important;min-width:0!important}
+#view-reports #fin06ProfitPanel .fin06-grid .fin06-card-head h4{display:block!important;margin:0!important;font-size:13px!important;line-height:1.35!important;font-weight:800!important;color:#eaf6ff!important}
+#view-reports #fin06ProfitPanel .fin06-grid .fin06-card-head span{display:block!important;margin:0!important;font-size:9px!important;line-height:1.45!important;color:#829caf!important;white-space:normal!important}
+#view-reports #fin06ProfitPanel .fin06-breakdown-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+#view-reports #fin06ProfitPanel .fin06-breakdown-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:12px!important;padding:10px 0!important;border-bottom:1px solid rgba(87,146,179,.12)!important}
+#view-reports #fin06ProfitPanel .fin06-breakdown-row:last-child{border-bottom:0!important}
+#view-reports #fin06ProfitPanel .fin06-breakdown-row span{display:block!important;min-width:0!important;color:#a9bdcb!important;font-size:11px!important;line-height:1.4!important;overflow-wrap:anywhere!important}
+#view-reports #fin06ProfitPanel .fin06-breakdown-row b{display:block!important;min-width:94px!important;text-align:right!important;color:#eaf6ff!important;font-size:11px!important;line-height:1.3!important;font-weight:800!important;white-space:nowrap!important}
+#view-reports #fin06ProfitPanel .fin06-breakdown-row b.fin06-positive{color:#59d6a1!important}
+#view-reports #fin06ProfitPanel .fin06-breakdown-row b.fin06-negative{color:#ff9b91!important}
+#view-reports #fin06ProfitPanel .fin06-margin-line{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:10px!important;margin-top:10px!important;padding:11px 12px!important;border:1px solid rgba(61,166,201,.18)!important;border-radius:10px!important;background:rgba(8,37,53,.62)!important}
+#view-reports #fin06ProfitPanel .fin06-margin-line span{font-size:10px!important;color:#9bb4c5!important}
+#view-reports #fin06ProfitPanel .fin06-margin-line b{font-size:14px!important;color:#69d4ef!important;white-space:nowrap!important}
+#view-reports #fin06ProfitPanel .fin06-category{margin:0 0 13px!important}
+#view-reports #fin06ProfitPanel .fin06-category-line{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:10px!important;align-items:start!important}
+#view-reports #fin06ProfitPanel .fin06-category-line span{font-size:11px!important;line-height:1.4!important;color:#a9bdcb!important;overflow-wrap:anywhere!important}
+#view-reports #fin06ProfitPanel .fin06-category-line b{font-size:11px!important;line-height:1.3!important;color:#eaf6ff!important;white-space:nowrap!important}
+#view-reports #fin06ProfitPanel .fin06-bar{height:6px!important;margin:8px 0 0!important;border-radius:10px!important;background:#142b3c!important;overflow:hidden!important}
+#view-reports #fin06ProfitPanel .fin06-bar i{display:block!important;height:100%!important;border-radius:10px!important;background:linear-gradient(90deg,#087fa5,#43d4ee)!important}
+#view-reports #fin06ProfitPanel .fin06-grid .fin04-table-wrap{display:block!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch!important}
+#view-reports #fin06ProfitPanel .fin06-grid .intel-table{width:100%!important;min-width:680px!important;border-collapse:collapse!important}
+#view-reports #fin06ProfitPanel .fin06-grid .intel-table th{font-size:8px!important;letter-spacing:.08em!important;color:#829caf!important}
+#view-reports #fin06ProfitPanel .fin06-grid .intel-table td{font-size:10px!important;line-height:1.45!important}
+@media(max-width:760px){
+ #view-reports #fin06ProfitPanel .fin06-grid{grid-template-columns:minmax(0,1fr)!important}
+ #view-reports #fin06ProfitPanel .fin06-grid .fin06-span2{grid-column:auto!important}
+ #view-reports #fin06ProfitPanel .fin06-breakdown-row{column-gap:8px!important}
+ #view-reports #fin06ProfitPanel .fin06-breakdown-row b{min-width:104px!important}
 }
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;if(q.status==='Aceptada'){alert('Esta cotización ya está aceptada.');return}const saved=await CRMStore.updateQuote?.(q.id,{status:'Aceptada'});if(!saved){alert('No fue posible actualizar la cotización.');return}if(q.lead_id){const l=leads.find(x=>String(x.id)===String(q.lead_id));if(l){const patch={state:'Ganado',value:q.total,next_action:'Activar postventa',next_date:null};if(CRMStore.authenticated){const updated=await CRMStore.updateLead?.(l.id,patch);if(!updated){alert('La cotización quedó aceptada, pero no se pudo actualizar el lead asociado. Revisa permisos o conexión y vuelve a sincronizar el lead.');}}else{Object.assign(l,patch);saveLocal()}}}closeQuoteDetail();await renderQuotes();await load()}
