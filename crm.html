@@ -1154,6 +1154,19 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
   </div>
   <div class="fin03-footnote" id="fin05Footnote">Los ingresos se calculan desde crm_sale_payments y los egresos pagados desde crm_expenses. Los gastos pendientes solo se proyectan cuando tienen fecha de vencimiento futura.</div>
  </section>
+ <section class="intel-panel fin04-budget-panel fin06-profit-panel" id="fin06ProfitPanel">
+  <div class="fin04-head">
+   <div><div class="module-kicker">FIN-06 · ANÁLISIS DE RESULTADOS</div><h3>Rentabilidad</h3><div class="fin04-description">Analiza ventas, costos asociados, gastos operacionales y resultado del período.</div></div>
+   <div class="fin04-actions"><label>PERÍODO<select id="fin06Month"><option value="">Selecciona período</option></select></label><button class="btnx" id="fin06Refresh" type="button">Actualizar</button><button class="btnx primary" id="fin06Export" type="button">Exportar CSV</button></div>
+  </div>
+  <div class="fin04-summary fin06-kpis" id="fin06Kpis"><div class="fin03-empty">Cargando análisis de rentabilidad…</div></div>
+  <div class="fin04-grid fin06-grid">
+   <section class="fin04-card"><div class="fin04-card-head"><h4>Composición del resultado</h4><span>CLP · período seleccionado</span></div><div id="fin06ResultBreakdown"></div></section>
+   <section class="fin04-card"><div class="fin04-card-head"><h4>Gastos por clasificación</h4><span>Costos y gastos registrados</span></div><div id="fin06ExpenseBreakdown"></div></section>
+   <section class="fin04-card fin06-span2"><div class="fin04-card-head"><h4>Ventas del período</h4><span>Ingresos comerciales registrados</span></div><div class="fin04-table-wrap"><table class="intel-table"><thead><tr><th>Fecha</th><th>Venta</th><th>Cliente</th><th>Estado</th><th>Total</th><th>Costos asociados</th><th>Resultado</th></tr></thead><tbody id="fin06SalesRows"></tbody></table></div></section>
+  </div>
+  <div class="fin03-footnote" id="fin06Footnote">La rentabilidad se calcula con el total de ventas registradas menos los gastos registrados por fecha. Los gastos vinculados a una venta mediante related_sale_id se identifican como costos directos. Si no existen costos vinculados, el margen bruto no se puede determinar con precisión.</div>
+ </section>
  <section class="intel-panel fin04-budget-panel" id="fin04BudgetPanel">
   <div class="fin04-head"><div><div class="module-kicker">FIN-04 · CONTROL PRESUPUESTARIO</div><h3>Presupuestos empresariales</h3><p class="module-note">Define límites por categoría y compara el presupuesto con los gastos registrados en el período.</p></div>
    <div class="fin04-actions"><label>MES<select id="fin04Month"></select></label><button class="btnx" id="fin04Refresh" type="button">Actualizar</button></div>
@@ -1978,6 +1991,50 @@ function initFIN05(){
  renderFIN05();
 }
 
+
+let fin06Snapshot={};
+const fin06Money=v=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(Number(v||0));
+async function renderFIN06(){
+ const host=$('#fin06Kpis');if(!host)return;
+ host.innerHTML='<div class="fin03-empty">Calculando rentabilidad…</div>';
+ const month=$('#fin06Month')?.value||new Date().toISOString().slice(0,7);
+ const [yy,mm]=month.split('-').map(Number),start=`${month}-01`,end=new Date(yy,mm,0).toISOString().slice(0,10);
+ const [sales,expenses]=await Promise.all([CRMStore.listSales(3650),CRMStore.listExpenses()]);
+ const validSale=s=>(!['anulada','anulado','cancelada','cancelado','eliminada'].includes(String(s.status||'').toLowerCase())&&String(s.sale_date||s.closed_at||'').slice(0,10)>=start&&String(s.sale_date||s.closed_at||'').slice(0,10)<=end);
+ const validExpense=e=>(!['anulado','anulada','cancelado','cancelada'].includes(String(e.status||'').toLowerCase())&&String(e.expense_date||'').slice(0,10)>=start&&String(e.expense_date||'').slice(0,10)<=end);
+ const periodSales=(sales||[]).filter(validSale),periodExpenses=(expenses||[]).filter(validExpense);
+ const revenue=periodSales.reduce((s,x)=>s+Math.max(0,Number(x.total||0)),0);
+ const direct=periodExpenses.filter(e=>e.related_sale_id).reduce((s,x)=>s+Math.max(0,Number(x.amount||0)),0);
+ const operating=periodExpenses.filter(e=>!e.related_sale_id).reduce((s,x)=>s+Math.max(0,Number(x.amount||0)),0);
+ const totalCosts=direct+operating,gross=revenue-direct,operatingResult=revenue-totalCosts;
+ const margin=revenue>0?operatingResult/revenue*100:null;
+ const categories={};for(const e of periodExpenses){const key=e.category||e.expense_type||'Sin clasificar';categories[key]=(categories[key]||0)+Math.max(0,Number(e.amount||0))}
+ const rows=periodSales.map(s=>{const linked=periodExpenses.filter(e=>String(e.related_sale_id||'')===String(s.id));const cost=linked.reduce((a,e)=>a+Math.max(0,Number(e.amount||0)),0);return{date:String(s.sale_date||s.closed_at||'').slice(0,10),number:s.sale_number||s.document_number||s.id,label:s.customer_name||s.client_name||s.contact_name||'Cliente no informado',status:s.status||s.payment_status||'Registrada',total:Number(s.total||0),cost,result:Number(s.total||0)-cost}}).sort((a,b)=>b.date.localeCompare(a.date));
+ fin06Snapshot={month,start,end,revenue,direct,operating,totalCosts,gross,operatingResult,margin,categories,rows};
+ const card=(label,value,sub,cls='')=>`<article class="fin04-summary-card ${cls}"><small>${esc(label)}</small><b>${esc(value)}</b><small>${esc(sub)}</small></article>`;
+ host.innerHTML=[
+ card('Ventas registradas',fin06Money(revenue),`${periodSales.length} ventas en el período`),
+ card('Costos directos asociados',fin06Money(direct),'Gastos vinculados a ventas'),
+ card('Gastos operacionales',fin06Money(operating),'Gastos no vinculados a una venta'),
+ card('Resultado operacional',fin06Money(operatingResult),'Ventas menos todos los gastos',operatingResult>=0?'fin06-positive':'fin06-negative'),
+ card('Resultado bruto',fin06Money(gross),direct>0?'Ventas menos costos directos':'Sin costos directos asociados'),
+ card('Margen operacional',margin===null?'No disponible':`${margin.toFixed(1).replace('.',',')}%`,'Resultado operacional / ventas'),
+ card('Gastos totales',fin06Money(totalCosts),`${periodExpenses.length} gastos registrados`),
+ card('Ventas analizadas',String(periodSales.length),'Excluye ventas anuladas/canceladas')
+ ].join('');
+ $('#fin06ResultBreakdown').innerHTML=`<div class="fin06-row"><span>Ventas</span><b class="fin06-positive">${fin06Money(revenue)}</b></div><div class="fin06-row"><span>Costos directos</span><b class="fin06-negative">− ${fin06Money(direct)}</b></div><div class="fin06-row"><span>Resultado bruto</span><b>${fin06Money(gross)}</b></div><div class="fin06-row"><span>Gastos operacionales</span><b class="fin06-negative">− ${fin06Money(operating)}</b></div><div class="fin06-row"><span>Resultado operacional</span><b class="${operatingResult>=0?'fin06-positive':'fin06-negative'}">${fin06Money(operatingResult)}</b></div><div class="fin06-muted">Margen operacional: ${margin===null?'no disponible':`${margin.toFixed(1).replace('.',',')}%`}</div>`;
+ const maxCat=Math.max(1,...Object.values(categories));
+ $('#fin06ExpenseBreakdown').innerHTML=Object.entries(categories).sort((a,b)=>b[1]-a[1]).map(([name,value])=>`<div class="fin06-row"><span>${esc(name)}</span><b>${fin06Money(value)}</b></div><div class="fin06-bar"><i style="width:${Math.min(100,value/maxCat*100)}%"></i></div>`).join('')||'<div class="fin03-empty">No hay gastos registrados en este período.</div>';
+ $('#fin06SalesRows').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(String(r.number).slice(0,18))}</td><td>${esc(r.label)}</td><td>${esc(r.status)}</td><td>${fin06Money(r.total)}</td><td>${fin06Money(r.cost)}</td><td class="${r.result>=0?'fin06-positive':'fin06-negative'}">${fin06Money(r.result)}</td></tr>`).join(''):'<tr><td colspan="7">No hay ventas registradas en el período.</td></tr>';
+ $('#fin06Footnote').textContent=`Período ${start} a ${end}. Se consideran ventas por total registrado y gastos por fecha de gasto, incluyendo gastos pendientes y pagados, excluyendo anulados/cancelados. Solo los gastos con related_sale_id se consideran costos directos vinculados. El resultado operacional es una aproximación de gestión: no incluye costos de producto no registrados como gastos, impuestos ni ajustes contables.`;
+}
+function initFIN06(){
+ const month=$('#fin06Month');if(month&&!month.dataset.ready){const now=new Date();month.innerHTML=Array.from({length:12},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-i,1),v=d.toISOString().slice(0,7);return `<option value="${v}">${d.toLocaleDateString('es-CL',{month:'long',year:'numeric'})}</option>`}).join('');month.value=now.toISOString().slice(0,7);month.dataset.ready='1';month.onchange=renderFIN06}
+ const refresh=$('#fin06Refresh');if(refresh&&!refresh.dataset.ready){refresh.dataset.ready='1';refresh.onclick=renderFIN06}
+ const exp=$('#fin06Export');if(exp&&!exp.dataset.ready){exp.dataset.ready='1';exp.onclick=()=>{const s=fin06Snapshot,cell=v=>`"${String(v??'').replace(/"/g,'""')}"`,lines=[['NUVORA · FIN-06 Rentabilidad'],['Período',s.start,s.end],['Ventas',s.revenue],['Costos directos',s.direct],['Gastos operacionales',s.operating],['Resultado operacional',s.operatingResult],['Margen operacional',s.margin??'No disponible'],[],['Fecha','Venta','Cliente','Estado','Total','Costos asociados','Resultado'],...s.rows.map(r=>[r.date,r.number,r.label,r.status,r.total,r.cost,r.result])];const blob=new Blob(['\ufeff'+lines.map(r=>r.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`nuvora-rentabilidad-${s.month}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}}
+ renderFIN06();
+}
+
 async function renderFinancialReports(){
  const host=$('#fin03Kpis');if(!host)return;
  host.innerHTML='<div class="fin03-empty">Actualizando información financiera…</div>';
@@ -2081,6 +2138,8 @@ async function renderReports(){
  if(!insights.length)insights.push(['Salud comercial','No se detectaron alertas prioritarias con los datos disponibles.']);
  $('#reportInsights').innerHTML=insights.map(x=>`<div class="alert-item"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('');
  initFIN04();
+ initFIN05();
+ initFIN06();
  await renderFinancialReports();
 }
 
@@ -2537,6 +2596,28 @@ function printQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quote
  #view-reports .fin05-summary-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
  #view-reports .fin05-content-grid{grid-template-columns:1fr}
 }
+
+/* FIN-06 · Rentabilidad, componentes consistentes con FIN-04 */
+#view-reports .fin06-profit-panel{margin:14px 0 18px}
+#view-reports .fin06-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+#view-reports .fin06-kpis .fin04-summary-card{min-width:0}
+#view-reports .fin06-kpis .fin04-summary-card small{display:block;line-height:1.4}
+#view-reports .fin06-kpis .fin04-summary-card b{font-size:clamp(15px,1.6vw,20px);overflow-wrap:anywhere}
+#view-reports .fin06-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#view-reports .fin06-grid .fin06-span2{grid-column:span 2}
+#view-reports .fin06-grid .fin04-table-wrap{overflow:auto}
+#view-reports .fin06-grid .intel-table{width:100%;min-width:650px}
+#view-reports .fin06-grid .intel-table td{font-size:10px}
+#view-reports .fin06-positive{color:#59d6a1!important;font-weight:800}
+#view-reports .fin06-negative{color:#ff9b91!important;font-weight:800}
+#view-reports .fin06-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid rgba(100,151,183,.12);color:#c9dce9;font-size:10px}
+#view-reports .fin06-row:last-child{border:0}
+#view-reports .fin06-row b{color:#eaf6ff;white-space:nowrap}
+#view-reports .fin06-bar{height:6px;margin:6px 0 9px;border-radius:8px;background:#142b3c;overflow:hidden}
+#view-reports .fin06-bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#087fa5,#43d4ee)}
+#view-reports .fin06-muted{color:#829daf;font-size:9px;line-height:1.5}
+@media(max-width:900px){#view-reports .fin06-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#view-reports .fin06-profit-panel .fin04-head{display:block}#view-reports .fin06-profit-panel .fin04-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;margin-top:12px}#view-reports .fin06-profit-panel .fin04-actions label{grid-column:1/-1}#view-reports .fin06-profit-panel .fin04-actions select{width:100%;min-width:0}#view-reports .fin06-grid{grid-template-columns:1fr}#view-reports .fin06-grid .fin06-span2{grid-column:auto}}
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;if(q.status==='Aceptada'){alert('Esta cotización ya está aceptada.');return}const saved=await CRMStore.updateQuote?.(q.id,{status:'Aceptada'});if(!saved){alert('No fue posible actualizar la cotización.');return}if(q.lead_id){const l=leads.find(x=>String(x.id)===String(q.lead_id));if(l){const patch={state:'Ganado',value:q.total,next_action:'Activar postventa',next_date:null};if(CRMStore.authenticated){const updated=await CRMStore.updateLead?.(l.id,patch);if(!updated){alert('La cotización quedó aceptada, pero no se pudo actualizar el lead asociado. Revisa permisos o conexión y vuelve a sincronizar el lead.');}}else{Object.assign(l,patch);saveLocal()}}}closeQuoteDetail();await renderQuotes();await load()}
 let expenseRowsCache=[],expenseEditingId=null;
