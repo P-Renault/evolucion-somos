@@ -384,6 +384,22 @@ export const CRMStore={
   const{data,error}=await query;
   if(error){console.warn('crm_sale_payments range:',error);return[]}return data||[];
  },
+ async listExpenseBudgets(){
+  if(!sb||!authUser)return[];
+  const{data,error}=await sb.from('crm_expense_budgets').select('*').eq('status','Activo').order('period_start',{ascending:false});
+  if(error){console.warn('crm expense budgets:',error);return[]}return data||[];
+ },
+ async saveExpenseBudget(budget){
+  if(!sb||!authUser)return null;
+  const payload={...budget,created_by:authUser.id};delete payload.id;
+  const{data,error}=await sb.from('crm_expense_budgets').upsert(payload,{onConflict:'created_by,category_name,period_start,period_end'}).select().single();
+  if(error){console.warn('crm expense budget save:',error);return null}return data;
+ },
+ async archiveExpenseBudget(id){
+  if(!sb||!authUser||!id)return false;
+  const{error}=await sb.from('crm_expense_budgets').update({status:'Archivado',updated_at:new Date().toISOString()}).eq('id',id);
+  if(error){console.warn('crm expense budget archive:',error);return false}return true;
+ },
  async listSalePayments(saleId){
   if(!sb||!authUser||!saleId)return[];
   const{data,error}=await sb.from('crm_sale_payments').select('*').eq('sale_id',saleId).order('payment_date',{ascending:false});

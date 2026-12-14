@@ -718,6 +718,38 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 @media(max-width:900px){#view-reports .fin03-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#view-reports .fin03-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#view-reports .fin03-report-panel{padding:12px;border-radius:15px}#view-reports .fin03-head{display:block}#view-reports .fin03-controls{display:grid;grid-template-columns:1fr 1fr;margin-top:12px}#view-reports .fin03-controls label{grid-column:1/-1}#view-reports .fin03-controls select,#view-reports .fin03-controls button{width:100%;box-sizing:border-box}#view-reports .fin03-grid{grid-template-columns:1fr}#view-reports .fin03-span2{grid-column:auto}#view-reports .fin03-kpis{gap:7px}#view-reports .fin03-kpi{padding:10px}#view-reports .fin03-kpi b{font-size:17px}}
 
+
+/* FIN-04 Presupuestos */
+#view-reports .fin04-budget-panel{margin:14px 0 18px;padding:clamp(14px,2vw,22px);border:1px solid rgba(77,151,190,.24);border-radius:18px;background:linear-gradient(145deg,#0b1d2d,#071522 72%,#091b2b);box-shadow:0 14px 34px rgba(0,0,0,.2)}
+#view-reports .fin04-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+#view-reports .fin04-head h3{color:#eaf6ff;font-size:19px;margin:5px 0}
+#view-reports .fin04-head .module-kicker{color:#55c8ec;font-size:9px;font-weight:850;letter-spacing:.16em}
+#view-reports .fin04-actions{display:flex;gap:8px;align-items:end}
+#view-reports .fin04-actions label,#view-reports .fin04-form .field label{display:grid;gap:5px;color:#829caf;font-size:8px;font-weight:800;letter-spacing:.12em}
+#view-reports .fin04-actions select,#view-reports .fin04-form input,#view-reports .fin04-form select{min-height:40px;padding:9px 11px;border:1px solid #29465c;border-radius:9px;background:#091a29;color:#e6f4ff;color-scheme:dark;font-size:12px}
+#view-reports .fin04-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:16px 0;padding:14px;border:1px solid rgba(100,151,183,.18);border-radius:14px;background:rgba(5,15,25,.52)}
+#view-reports .fin04-form .field{display:grid;gap:6px;min-width:0}
+#view-reports .fin04-form input,#view-reports .fin04-form select{width:100%;box-sizing:border-box}
+#view-reports .fin04-wide{grid-column:span 3}
+#view-reports .fin04-submit{display:flex;align-items:end}
+#view-reports .fin04-submit button{width:100%;min-height:40px}
+#view-reports .fin04-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+#view-reports .fin04-summary-card{padding:12px;border:1px solid rgba(87,146,179,.2);border-radius:12px;background:#0c2234}
+#view-reports .fin04-summary-card small{color:#8ca7ba;font-size:9px;text-transform:uppercase;letter-spacing:.08em}
+#view-reports .fin04-summary-card b{display:block;color:#eef8ff;font-size:19px;margin-top:5px}
+#view-reports .fin04-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#view-reports .fin04-card{padding:14px;border:1px solid rgba(87,146,179,.2);border-radius:13px;background:rgba(5,15,25,.55);min-width:0}
+#view-reports .fin04-card-head{display:flex;justify-content:space-between;gap:8px}
+#view-reports .fin04-card h4{margin:0;color:#eaf6ff;font-size:13px}
+#view-reports .fin04-card small{color:#8ca7ba;font-size:10px}
+#view-reports .fin04-track{height:9px;border-radius:20px;background:#152c3d;overflow:hidden;margin:12px 0 7px}
+#view-reports .fin04-track span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#0c8db8,#37c6ed)}
+#view-reports .fin04-track span.over{background:linear-gradient(90deg,#c18a36,#ef5f62)}
+#view-reports .fin04-metrics{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#9bb1c2;font-size:10px}
+#view-reports .fin04-card-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}
+#view-reports .fin04-card-actions button{border:1px solid #29465c;background:#0b2234;color:#bdeaff;border-radius:8px;padding:6px 9px;font-size:10px}
+@media(max-width:900px){#view-reports .fin04-form{grid-template-columns:repeat(2,minmax(0,1fr))}#view-reports .fin04-wide{grid-column:span 2}}
+@media(max-width:600px){#view-reports .fin04-form,#view-reports .fin04-summary,#view-reports .fin04-grid{grid-template-columns:1fr}#view-reports .fin04-wide{grid-column:auto}#view-reports .fin04-actions{width:100%}#view-reports .fin04-actions label{flex:1}#view-reports .fin04-actions select{width:100%}}
 </style>
 </head>
 <body>
@@ -1103,6 +1135,22 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
    <section class="fin03-subpanel"><div class="fin03-subhead"><h4>Cobros por medio de pago</h4><span>Pagos detallados</span></div><div id="fin03PaymentMethods"></div></section>
   </div>
   <div class="fin03-footnote" id="fin03Footnote">Los cobros se calculan desde el registro de pagos; los gastos de caja consideran únicamente movimientos marcados como Pagado. No equivale a utilidad contable.</div>
+ </section>
+ <section class="intel-panel fin04-budget-panel" id="fin04BudgetPanel">
+  <div class="fin04-head"><div><div class="module-kicker">FIN-04 · CONTROL PRESUPUESTARIO</div><h3>Presupuestos empresariales</h3><p class="module-note">Define límites por categoría y compara el presupuesto con los gastos registrados en el período.</p></div>
+   <div class="fin04-actions"><label>MES<select id="fin04Month"></select></label><button class="btnx" id="fin04Refresh" type="button">Actualizar</button></div>
+  </div>
+  <form id="fin04BudgetForm" class="fin04-form">
+   <div class="field"><label>CATEGORÍA</label><select name="category_id" id="fin04Category" required></select></div>
+   <div class="field"><label>MONTO PRESUPUESTADO (CLP)</label><input name="budget_amount" type="number" min="1" step="1" required placeholder="Ej. 250000"></div>
+   <div class="field"><label>PERÍODO INICIAL</label><input name="period_start" id="fin04Start" type="date" required></div>
+   <div class="field"><label>PERÍODO FINAL</label><input name="period_end" id="fin04End" type="date" required></div>
+   <div class="field fin04-wide"><label>NOTAS</label><input name="notes" maxlength="500" placeholder="Objetivo o detalle del presupuesto"></div>
+   <div class="fin04-submit"><button class="btnx primary" type="submit">Guardar presupuesto</button></div>
+  </form>
+  <div class="fin04-summary" id="fin04Summary"></div>
+  <div class="fin04-grid" id="fin04BudgetRows"><div class="fin03-empty">Cargando presupuestos…</div></div>
+  <p class="fin03-footnote">El consumo presupuestario se calcula con gastos no anulados dentro del período, independientemente de si están pagados o pendientes. No representa caja pagada ni utilidad contable.</p>
  </section>
  <div class="report-grid" id="reportKpis"></div>
  <section class="intel-panel"><h3>Salud comercial</h3><div class="report-health-grid" id="reportHealth"></div></section>
@@ -1832,6 +1880,34 @@ function fin03DateKey(value){return String(value||'').slice(0,10)}
 function fin03MonthKey(value){return String(value||'').slice(0,7)}
 function fin03Label(key,days){if(days<=90){const d=new Date(`${key}T12:00:00`);return d.toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit'})}const d=new Date(`${key}-01T12:00:00`);return d.toLocaleDateString('es-CL',{month:'short',year:'2-digit'})}
 function fin03Money(value){return money(Number(value||0))}
+let fin04BudgetCache=[];
+function fin04DateKey(d){return String(d||'').slice(0,10)}
+function fin04Money(n){return new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(Number(n)||0)}
+async function renderFIN04(){
+ const host=$('#fin04BudgetRows');if(!host)return;
+ const month=$('#fin04Month')?.value||new Date().toISOString().slice(0,7);
+ const [budgets,expenses,categories]=await Promise.all([CRMStore.listExpenseBudgets?.()||[],CRMStore.listExpenses?.()||[],CRMStore.listExpenseCategories?.()||[]]);
+ fin04BudgetCache=budgets||[];
+ const [yy,mm]=month.split('-').map(Number),start=`${month}-01`,end=new Date(yy,mm,0).toISOString().slice(0,10);
+ const active=fin04BudgetCache.filter(b=>b.period_start<=end&&b.period_end>=start);
+ const costs=(expenses||[]).filter(e=>fin04DateKey(e.expense_date)>=start&&fin04DateKey(e.expense_date)<=end&&!['anulado','cancelado'].includes(String(e.status||'').toLowerCase()));
+ const totalBudget=active.reduce((n,b)=>n+Number(b.budget_amount||0),0),totalActual=costs.reduce((n,e)=>n+Number(e.amount||0),0),remaining=totalBudget-totalActual;
+ $('#fin04Summary').innerHTML=[['Presupuesto del mes',fin04Money(totalBudget)],['Gasto registrado',fin04Money(totalActual)],['Saldo presupuestario',fin04Money(remaining)]].map(([l,v])=>`<div class="fin04-summary-card"><small>${l}</small><b>${v}</b></div>`).join('');
+ host.innerHTML=active.map(b=>{
+  const actual=costs.filter(e=>String(e.category||'').toLowerCase()===String(b.category_name||'').toLowerCase()).reduce((n,e)=>n+Number(e.amount||0),0);
+  const limit=Number(b.budget_amount||0),pct=limit?actual/limit*100:0,over=pct>100;
+  return `<article class="fin04-card"><div class="fin04-card-head"><div><h4>${esc(b.category_name)}</h4><small>${fin04DateKey(b.period_start)} — ${fin04DateKey(b.period_end)}</small></div><small>${Math.round(pct)}% utilizado</small></div><div class="fin04-track"><span class="${over?'over':''}" style="width:${Math.min(100,Math.max(0,pct))}%"></span></div><div class="fin04-metrics"><span>Real: <b>${fin04Money(actual)}</b></span><span>Presupuesto: <b>${fin04Money(limit)}</b></span><span>${over?'Excedido: ':'Disponible: '}<b>${fin04Money(Math.abs(limit-actual))}</b></span></div><div class="fin04-card-actions"><button data-fin04-archive="${esc(b.id)}">Archivar</button></div></article>`;
+ }).join('')||'<div class="fin03-empty">No hay presupuestos activos para este mes.</div>';
+ host.querySelectorAll('[data-fin04-archive]').forEach(btn=>btn.onclick=async()=>{if(!confirm('¿Archivar este presupuesto?'))return;const ok=await CRMStore.archiveExpenseBudget(btn.dataset.fin04Archive);if(ok)renderFIN04();else alert('No se pudo archivar el presupuesto.')});
+}
+function initFIN04(){
+ const month=$('#fin04Month');if(month&&!month.dataset.ready){const now=new Date();month.value=now.toISOString().slice(0,7);month.dataset.ready='1';month.onchange=renderFIN04}
+ const start=$('#fin04Start'),end=$('#fin04End');if(start&&!start.value){const m=new Date().toISOString().slice(0,7);start.value=m+'-01';end.value=new Date(new Date().getFullYear(),new Date().getMonth()+1,0).toISOString().slice(0,10)}
+ const cat=$('#fin04Category');if(cat&&!cat.dataset.ready){CRMStore.listExpenseCategories?.().then(rows=>{cat.innerHTML=(rows||[]).map(c=>`<option value="${esc(c.id)}" data-name="${esc(c.name)}">${esc(c.name)}</option>`).join('')||'<option value="">Sin categorías</option>';cat.dataset.ready='1'})}
+ const form=$('#fin04BudgetForm');if(form&&!form.dataset.ready){form.dataset.ready='1';form.onsubmit=async e=>{e.preventDefault();const f=e.currentTarget.elements,selected=f.category_id.selectedOptions[0],name=selected?.dataset.name||selected?.textContent||'';if(!name){alert('Selecciona una categoría.');return}if(f.period_end.value<f.period_start.value){alert('El período final no puede ser anterior al inicial.');return}const payload={category_id:f.category_id.value||null,category_name:name,period_start:f.period_start.value,period_end:f.period_end.value,budget_amount:Number(f.budget_amount.value),currency:'CLP',notes:f.notes.value.trim()||null,status:'Activo'};const saved=await CRMStore.saveExpenseBudget(payload);if(!saved){alert('No se pudo guardar. Verifica que ejecutaste la migración FIN-04.');return}form.reset();renderFIN04()}}
+ const refresh=$('#fin04Refresh');if(refresh&&!refresh.dataset.ready){refresh.dataset.ready='1';refresh.onclick=renderFIN04}
+ renderFIN04();
+}
 async function renderFinancialReports(){
  const host=$('#fin03Kpis');if(!host)return;
  host.innerHTML='<div class="fin03-empty">Actualizando información financiera…</div>';
@@ -1934,6 +2010,7 @@ async function renderReports(){
  if(revenue>0)insights.push(['Ingresos','El reporte está relacionando ingresos ganados con el pipeline del período.']);
  if(!insights.length)insights.push(['Salud comercial','No se detectaron alertas prioritarias con los datos disponibles.']);
  $('#reportInsights').innerHTML=insights.map(x=>`<div class="alert-item"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('');
+ initFIN04();
  await renderFinancialReports();
 }
 
