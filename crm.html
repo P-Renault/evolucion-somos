@@ -11,7 +11,19 @@
 body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25%,#05070c 65%);color:#e8f1f8;font-family:Inter,Arial,sans-serif}
 .crm{width:min(1500px,calc(100% - 30px));margin:auto;padding:18px 0 50px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:15px;border-bottom:1px solid var(--crm-line);padding-bottom:18px}
-.brand img{width:165px;height:auto}.brand small{display:block;color:var(--crm-muted);font-size:8px;letter-spacing:.15em;margin-top:7px}
+.brand img{width:165px;height:auto}
+/* NUVORA · Identidad corporativa en cabecera móvil */
+.brand-logos{display:flex;align-items:center;gap:18px;width:100%;min-width:0}
+.brand-logo-somos{display:block;width:165px;height:auto;object-fit:contain}
+.brand-logo-nuvora{display:none;width:165px;height:auto;object-fit:contain}
+@media(max-width:700px){
+ .brand{width:100%;min-width:0}
+ .brand-logos{justify-content:space-between;gap:12px}
+ .brand-logo-somos{width:min(44%,165px);max-height:62px}
+ .brand-logo-nuvora{display:block;width:min(46%,175px);max-height:62px}
+ .brand small{margin-top:10px}
+}
+.brand small{display:block;color:var(--crm-muted);font-size:8px;letter-spacing:.15em;margin-top:7px}
 .actions{display:flex;gap:7px;flex-wrap:wrap}.btnx{padding:10px 12px;border:1px solid #1b2a38;border-radius:10px;background:#08111d;color:#cdd9e5;font-size:9px;font-weight:bold;text-decoration:none;cursor:pointer}.btnx.primary{background:#0b769a;color:#fff}
 .session{display:flex;align-items:center;gap:8px;margin-top:10px;color:#718095;font-size:8px}.session b{color:#dbeeff}
 .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:18px 0}.kpi{padding:14px;border:1px solid var(--crm-line);border-radius:15px;background:#08111b}.kpi b{display:block;font-size:22px}.kpi span{display:block;color:var(--crm-muted);font-size:7px;font-weight:bold;letter-spacing:.13em;margin-top:5px}
@@ -501,7 +513,7 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 
 <main class="crm">
 <header class="top">
- <div class="brand"><img src="assets/logo-somos-software.png" alt="Somos Software"><small>CRM COMERCIAL + INTELIGENCIA · B10.9</small><div class="session" id="session"></div></div>
+ <div class="brand"><div class="brand-logos"><img class="brand-logo-somos" src="assets/logo-somos-software.png" alt="Somos Software"><img class="brand-logo-nuvora" src="assets/logo-nuvora-crm.png" alt="NUVORA CRM Empresarial"></div><small>CRM COMERCIAL + INTELIGENCIA · B10.9</small><div class="session" id="session"></div></div>
  <div class="actions">
   <button class="btnx" id="export">Exportar CSV</button>
   <button class="btnx" id="importLocal">Importar locales</button>
