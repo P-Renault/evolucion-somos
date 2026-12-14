@@ -1262,23 +1262,40 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
   </div>
   <div class="fin03-footnote" id="fin06Footnote">La rentabilidad se calcula con el total de ventas registradas menos los gastos registrados por fecha. Los gastos vinculados a una venta mediante related_sale_id se identifican como costos directos. Si no existen costos vinculados, el margen bruto no se puede determinar con precisión.</div>
  </section>
- <section class="intel-panel nv06-report-panel nv06-commercial-architecture" id="nv06CommercialArchitecture">
-  <div class="nv06-architecture-head">
-   <div><div class="module-kicker">NV-06 · ARQUITECTURA COMERCIAL</div><h2>Modelo comercial unificado</h2><p>Un solo recorrido para gestionar la relación con cada cliente, desde la captación hasta la postventa.</p></div>
-   <span class="nv06-architecture-state">TRAZABILIDAD COMERCIAL</span>
+ <section class="intel-panel fin04-budget-panel fin06-profit-panel nv06-commercial-architecture" id="nv06CommercialArchitecture">
+  <div class="fin04-head nv06-commercial-head">
+   <div>
+    <div class="module-kicker">NV-06 · ARQUITECTURA COMERCIAL</div>
+    <h3>Modelo comercial unificado</h3>
+    <div class="fin04-description">Un solo recorrido para gestionar la relación con cada cliente, desde la captación hasta la postventa.</div>
+   </div>
+   <div class="nv06-architecture-state">TRAZABILIDAD COMERCIAL</div>
   </div>
-  <div class="nv06-journey">
-   <button type="button" class="nv06-stage" data-nv06-target="commercial"><span class="nv06-stage-index">01</span><b>Captación</b><small>Prospectos y leads</small><em>Nuevo · Contactado · Calificado</em></button>
-   <button type="button" class="nv06-stage" data-nv06-target="contacts"><span class="nv06-stage-index">02</span><b>Relación</b><small>Contactos y clientes</small><em>Prospecto · Cliente</em></button>
-   <button type="button" class="nv06-stage" data-nv06-target="quotes"><span class="nv06-stage-index">03</span><b>Propuesta</b><small>Cotizaciones</small><em>Borrador · Enviada · Aceptada</em></button>
-   <button type="button" class="nv06-stage" data-nv06-target="sales"><span class="nv06-stage-index">04</span><b>Cierre</b><small>Ventas</small><em>Confirmada · En proceso · Entregada</em></button>
-   <button type="button" class="nv06-stage" data-nv06-target="sales"><span class="nv06-stage-index">05</span><b>Recaudación</b><small>Cobros y saldos</small><em>Pendiente · Parcial · Pagada</em></button>
-   <button type="button" class="nv06-stage" data-nv06-target="documents"><span class="nv06-stage-index">06</span><b>Postventa</b><small>Documentos y continuidad</small><em>Emitido · Anulado</em></button>
+  <div class="fin04-summary nv06-stage-grid">
+   <button type="button" class="fin04-summary-card nv06-stage-card" data-nv06-target="commercial">
+    <small>01 · CAPTACIÓN</small><b>Prospectos y leads</b><small>Etapa de entrada de nuevas oportunidades comerciales.</small><span class="nv06-stage-status">Nuevo · Contactado · Calificado</span>
+   </button>
+   <button type="button" class="fin04-summary-card nv06-stage-card" data-nv06-target="contacts">
+    <small>02 · RELACIÓN</small><b>Contactos y clientes</b><small>Organización y seguimiento de las relaciones comerciales.</small><span class="nv06-stage-status">Prospecto · Cliente</span>
+   </button>
+   <button type="button" class="fin04-summary-card nv06-stage-card" data-nv06-target="quotes">
+    <small>03 · PROPUESTA</small><b>Cotizaciones</b><small>Preparación, envío y aceptación de propuestas.</small><span class="nv06-stage-status">Borrador · Enviada · Aceptada</span>
+   </button>
+   <button type="button" class="fin04-summary-card nv06-stage-card" data-nv06-target="sales">
+    <small>04 · CIERRE</small><b>Ventas</b><small>Formalización y cumplimiento de las operaciones.</small><span class="nv06-stage-status">Confirmada · En proceso · Entregada</span>
+   </button>
+   <button type="button" class="fin04-summary-card nv06-stage-card" data-nv06-target="sales">
+    <small>05 · RECAUDACIÓN</small><b>Cobros y saldos</b><small>Control de pagos recibidos y montos pendientes.</small><span class="nv06-stage-status">Pendiente · Parcial · Pagada</span>
+   </button>
+   <button type="button" class="fin04-summary-card nv06-stage-card" data-nv06-target="documents">
+    <small>06 · POSTVENTA</small><b>Documentos y continuidad</b><small>Gestión documental y continuidad de la relación con el cliente.</small><span class="nv06-stage-status">Emitido · Anulado</span>
+   </button>
   </div>
-  <div class="nv06-status-legend">
-   <div><b>Estados normalizados por dominio</b><span>La etiqueta visual se estandariza sin sobrescribir los valores históricos almacenados.</span></div>
+  <section class="fin04-card nv06-status-card">
+   <div class="fin04-card-head"><h4>Estados normalizados por dominio</h4><span>Etiquetas visuales unificadas</span></div>
+   <p>La etiqueta visual se estandariza sin sobrescribir los valores históricos almacenados.</p>
    <div class="nv06-legend-pills"><i class="nv06-pill is-open">Abierto / En gestión</i><i class="nv06-pill is-progress">En proceso</i><i class="nv06-pill is-success">Aceptado / Ganado / Pagado</i><i class="nv06-pill is-danger">Perdido / Rechazado / Anulado</i><i class="nv06-pill is-muted">Borrador / Vencido</i></div>
-  </div>
+  </section>
  </section>
  <section class="intel-panel fin04-budget-panel" id="fin04BudgetPanel">
   <div class="fin04-head"><div><div class="module-kicker">FIN-04 · CONTROL PRESUPUESTARIO</div><h3>Presupuestos empresariales</h3><p class="module-note">Define límites por categoría y compara el presupuesto con los gastos registrados en el período.</p></div>
@@ -3134,6 +3151,68 @@ html,body{max-width:100%;overflow-x:hidden}
  #view-reports #nv06CommercialArchitecture .nv06-legend-pills{justify-content:flex-start}
 }
 @media(max-width:380px){#view-reports #nv06CommercialArchitecture .nv06-journey{grid-template-columns:1fr}#view-reports #nv06CommercialArchitecture .nv06-stage{min-height:104px}}
+
+
+/* NV-06 · reconstrucción de composición con el patrón exacto de FIN-06 Rentabilidad */
+#view-reports #nv06CommercialArchitecture{
+ width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;
+ margin:14px 0 18px!important;padding:clamp(14px,2vw,22px)!important;
+ border:1px solid rgba(77,151,190,.24)!important;border-radius:18px!important;
+ background:linear-gradient(145deg,#0b1d2d,#071522 72%,#091b2b)!important;
+ box-shadow:0 14px 34px rgba(0,0,0,.2)!important;overflow:hidden!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-commercial-head{display:flex!important;justify-content:space-between!important;align-items:flex-start!important;gap:14px!important;flex-wrap:wrap!important;margin:0 0 14px!important}
+#view-reports #nv06CommercialArchitecture .module-kicker{color:#55c8ec!important;font-size:9px!important;font-weight:850!important;letter-spacing:.16em!important;text-transform:uppercase!important}
+#view-reports #nv06CommercialArchitecture .nv06-commercial-head h3{margin:6px 0 7px!important;color:#eaf6ff!important;font-size:clamp(20px,2vw,25px)!important;font-weight:800!important;line-height:1.2!important;letter-spacing:-.03em!important}
+#view-reports #nv06CommercialArchitecture .fin04-description{max-width:720px!important;color:#d2e0eb!important;font-size:clamp(13px,1.4vw,16px)!important;line-height:1.55!important}
+#view-reports #nv06CommercialArchitecture .nv06-architecture-state{display:inline-flex!important;margin-top:2px!important;padding:6px 10px!important;border:1px solid rgba(45,193,221,.25)!important;border-radius:999px!important;background:rgba(10,126,153,.12)!important;color:#63d6eb!important;font-size:9px!important;font-weight:850!important;letter-spacing:.1em!important}
+#view-reports #nv06CommercialArchitecture .nv06-stage-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:12px 0!important}
+#view-reports #nv06CommercialArchitecture .nv06-stage-card{
+ appearance:none!important;-webkit-appearance:none!important;display:flex!important;flex-direction:column!important;
+ align-items:flex-start!important;justify-content:flex-start!important;gap:7px!important;
+ width:100%!important;min-width:0!important;min-height:142px!important;box-sizing:border-box!important;
+ padding:16px!important;text-align:left!important;cursor:pointer!important;
+ border:1px solid rgba(87,146,179,.2)!important;border-radius:12px!important;
+ background:#0c2234!important;color:#eef8ff!important;box-shadow:none!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-stage-card:hover,
+#view-reports #nv06CommercialArchitecture .nv06-stage-card:focus-visible{
+ border-color:rgba(85,200,236,.55)!important;background:#102a3d!important;outline:none!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-stage-card small:first-child{
+ color:#8ca7ba!important;font-size:9px!important;font-weight:800!important;text-transform:uppercase!important;letter-spacing:.1em!important;line-height:1.4!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-stage-card b{
+ display:block!important;margin:1px 0!important;color:#eef8ff!important;font-size:19px!important;font-weight:800!important;line-height:1.25!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-stage-card small:nth-of-type(2){
+ color:#8ca7ba!important;font-size:11px!important;line-height:1.5!important;text-transform:none!important;letter-spacing:0!important;font-weight:400!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-stage-status{
+ display:block!important;margin-top:auto!important;padding-top:7px!important;color:#9bb8ca!important;font-size:10px!important;line-height:1.45!important;font-weight:650!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-status-card{
+ margin-top:12px!important;padding:14px!important;border:1px solid rgba(87,146,179,.2)!important;border-radius:13px!important;background:rgba(5,15,25,.55)!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-status-card .fin04-card-head{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important}
+#view-reports #nv06CommercialArchitecture .nv06-status-card h4{margin:0!important;color:#eaf6ff!important;font-size:13px!important;font-weight:800!important}
+#view-reports #nv06CommercialArchitecture .nv06-status-card .fin04-card-head span{color:#8ca7ba!important;font-size:10px!important}
+#view-reports #nv06CommercialArchitecture .nv06-status-card p{margin:8px 0 12px!important;color:#8fa8b9!important;font-size:11px!important;line-height:1.55!important}
+#view-reports #nv06CommercialArchitecture .nv06-legend-pills{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;gap:7px!important}
+#view-reports #nv06CommercialArchitecture .nv06-pill{display:inline-flex!important;padding:6px 9px!important;border-radius:999px!important;border:1px solid rgba(111,133,151,.18)!important;font-size:10px!important;font-weight:750!important;line-height:1.35!important;color:#a6b5c2!important;background:rgba(111,133,151,.12)!important;font-style:normal!important}
+#view-reports #nv06CommercialArchitecture .nv06-pill.is-open{color:#8bdcf0!important;background:rgba(13,130,159,.14)!important;border-color:rgba(54,184,213,.2)!important}
+#view-reports #nv06CommercialArchitecture .nv06-pill.is-progress{color:#f4ce83!important;background:rgba(164,117,30,.14)!important;border-color:rgba(213,166,76,.2)!important}
+#view-reports #nv06CommercialArchitecture .nv06-pill.is-success{color:#75dfb2!important;background:rgba(29,143,99,.14)!important;border-color:rgba(75,196,145,.2)!important}
+#view-reports #nv06CommercialArchitecture .nv06-pill.is-danger{color:#ff9c9c!important;background:rgba(163,53,62,.14)!important;border-color:rgba(215,91,99,.2)!important}
+#view-reports #nv06CommercialArchitecture .nv06-pill.is-muted{color:#a6b5c2!important}
+@media(max-width:760px){
+ #view-reports #nv06CommercialArchitecture{width:100%!important;max-width:100%!important;margin:14px 0!important;padding:14px!important}
+ #view-reports #nv06CommercialArchitecture .nv06-commercial-head{display:block!important}
+ #view-reports #nv06CommercialArchitecture .nv06-architecture-state{margin-top:10px!important}
+ #view-reports #nv06CommercialArchitecture .nv06-stage-grid{grid-template-columns:minmax(0,1fr)!important;gap:9px!important}
+ #view-reports #nv06CommercialArchitecture .nv06-stage-card{min-height:0!important;padding:14px!important}
+ #view-reports #nv06CommercialArchitecture .nv06-status-card{padding:12px!important}
+}
 
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;if(q.status==='Aceptada'){alert('Esta cotización ya está aceptada.');return}const saved=await CRMStore.updateQuote?.(q.id,{status:'Aceptada'});if(!saved){alert('No fue posible actualizar la cotización.');return}if(q.lead_id){const l=leads.find(x=>String(x.id)===String(q.lead_id));if(l){const patch={state:'Ganado',value:q.total,next_action:'Activar postventa',next_date:null};if(CRMStore.authenticated){const updated=await CRMStore.updateLead?.(l.id,patch);if(!updated){alert('La cotización quedó aceptada, pero no se pudo actualizar el lead asociado. Revisa permisos o conexión y vuelve a sincronizar el lead.');}}else{Object.assign(l,patch);saveLocal()}}}closeQuoteDetail();await renderQuotes();await load()}
