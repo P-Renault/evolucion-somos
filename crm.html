@@ -2665,6 +2665,81 @@ function printQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quote
  #view-reports #fin06ProfitPanel .fin06-row{grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important}
  #view-reports #fin06ProfitPanel .fin06-row b{min-width:96px!important;font-size:10px!important}
 }
+
+/* FIX RESPONSIVE REPORTS · evita columna estrecha y lienzo negro lateral */
+html,body{max-width:100%;overflow-x:hidden}
+#view-reports,
+#view-reports.view,
+#view-reports.view.active{
+ display:block;
+ width:100%!important;
+ max-width:none!important;
+ min-width:0!important;
+ box-sizing:border-box!important;
+ margin-left:0!important;
+ margin-right:0!important;
+}
+#view-reports>*,
+#view-reports .intel-panel,
+#view-reports .fin03-report-panel,
+#view-reports .fin04-budget-panel,
+#view-reports .fin05-consistent-panel,
+#view-reports .fin06-profit-panel{
+ max-width:100%!important;
+ min-width:0!important;
+ box-sizing:border-box!important;
+}
+#view-reports .report-toolbar,
+#view-reports .fin03-head,
+#view-reports .fin04-head,
+#view-reports .fin03-grid,
+#view-reports .fin04-grid,
+#view-reports .fin06-grid,
+#view-reports .fin03-kpis,
+#view-reports .fin04-summary,
+#view-reports .fin06-kpis{
+ width:100%!important;
+ min-width:0!important;
+ box-sizing:border-box!important;
+}
+#view-reports .fin03-subpanel,
+#view-reports .fin04-card,
+#view-reports .fin04-summary-card,
+#view-reports .fin05-consistent-panel,
+#view-reports .fin06-profit-panel{
+ min-width:0!important;
+ max-width:100%!important;
+}
+#view-reports .fin03-table-wrap,
+#view-reports .fin04-table-wrap,
+#view-reports .fin06-grid .fin04-table-wrap{
+ width:100%!important;
+ max-width:100%!important;
+ min-width:0!important;
+ overflow-x:auto!important;
+ -webkit-overflow-scrolling:touch;
+}
+#view-reports .fin03-table-wrap table,
+#view-reports .fin04-table-wrap table,
+#view-reports .fin06-grid .fin04-table-wrap table{
+ width:100%;
+}
+@media(max-width:760px){
+ #view-reports{padding-left:0!important;padding-right:0!important}
+ #view-reports .report-toolbar,
+ #view-reports .fin03-report-panel,
+ #view-reports .fin04-budget-panel,
+ #view-reports .fin05-consistent-panel,
+ #view-reports .fin06-profit-panel{
+  width:100%!important;
+  max-width:100%!important;
+  margin-left:0!important;
+  margin-right:0!important;
+ }
+ #view-reports .fin06-grid,
+ #view-reports .fin04-grid{grid-template-columns:minmax(0,1fr)!important}
+ #view-reports .fin06-grid .fin06-span2{grid-column:auto!important}
+}
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;if(q.status==='Aceptada'){alert('Esta cotización ya está aceptada.');return}const saved=await CRMStore.updateQuote?.(q.id,{status:'Aceptada'});if(!saved){alert('No fue posible actualizar la cotización.');return}if(q.lead_id){const l=leads.find(x=>String(x.id)===String(q.lead_id));if(l){const patch={state:'Ganado',value:q.total,next_action:'Activar postventa',next_date:null};if(CRMStore.authenticated){const updated=await CRMStore.updateLead?.(l.id,patch);if(!updated){alert('La cotización quedó aceptada, pero no se pudo actualizar el lead asociado. Revisa permisos o conexión y vuelve a sincronizar el lead.');}}else{Object.assign(l,patch);saveLocal()}}}closeQuoteDetail();await renderQuotes();await load()}
 let expenseRowsCache=[],expenseEditingId=null;
