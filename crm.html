@@ -91,10 +91,11 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 .calendar-publication-meta span{font-size:7px;color:#a9bdca;background:#0b1c29;border:1px solid var(--crm-line);border-radius:20px;padding:5px 8px}
 .calendar-publication-caption{font-size:9px;line-height:1.55;color:#c6d5df;white-space:pre-wrap;overflow-wrap:anywhere;max-height:190px;overflow:auto;margin:8px 0}
 .calendar-publication-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.sm-post-media-preview{display:grid;grid-template-columns:1fr;gap:7px;margin:12px 0;border-radius:12px;overflow:hidden;background:#050b12}
-.sm-post-media-preview.multiple{grid-template-columns:repeat(2,minmax(0,1fr))}
-.sm-post-media-item{display:block;width:100%;max-height:420px;aspect-ratio:4/3;object-fit:cover;background:#050b12;border-radius:9px}
-.sm-post-media-preview.multiple .sm-post-media-item{aspect-ratio:1/1;max-height:260px}
+.sm-post-media-preview{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:7px;margin:12px 0;border-radius:12px;overflow:hidden;background:#050b12}
+.sm-post-media-preview.multiple{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.sm-post-media-item{display:block;width:100%;height:auto;max-width:100%;max-height:none;aspect-ratio:auto;object-fit:contain;object-position:center;background:#050b12;border-radius:9px}
+.sm-post-media-preview.multiple .sm-post-media-item{width:100%;height:auto;max-height:none;aspect-ratio:auto;object-fit:contain}
+@media(max-width:700px){.sm-post-media-preview{width:100%;}.sm-post-media-preview.multiple{grid-template-columns:repeat(2,minmax(0,1fr));}.sm-post-media-item{width:100%;height:auto;max-height:none;object-fit:contain;}}
 .sm-post-media-missing{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:110px;padding:12px;background:#0b1c29;border:1px dashed var(--crm-line);border-radius:9px;color:#9db2c2;text-align:center;font-size:10px}
 .sm-post-media-missing small{margin-top:5px;color:#70889b}
 
