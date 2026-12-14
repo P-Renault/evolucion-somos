@@ -750,6 +750,33 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 #view-reports .fin04-card-actions button{border:1px solid #29465c;background:#0b2234;color:#bdeaff;border-radius:8px;padding:6px 9px;font-size:10px}
 @media(max-width:900px){#view-reports .fin04-form{grid-template-columns:repeat(2,minmax(0,1fr))}#view-reports .fin04-wide{grid-column:span 2}}
 @media(max-width:600px){#view-reports .fin04-form,#view-reports .fin04-summary,#view-reports .fin04-grid{grid-template-columns:1fr}#view-reports .fin04-wide{grid-column:auto}#view-reports .fin04-actions{width:100%}#view-reports .fin04-actions label{flex:1}#view-reports .fin04-actions select{width:100%}}
+
+/* NV-06 dentro de Reportes: mismo sistema visual de FIN-03 */
+#view-reports .nv06-report-panel{margin:14px 0 18px;padding:clamp(14px,2vw,22px);border:1px solid rgba(77,151,190,.24);border-radius:18px;background:linear-gradient(145deg,#0b1d2d 0%,#071522 72%,#091b2b 100%);box-shadow:0 14px 34px rgba(0,0,0,.2),inset 0 1px rgba(180,225,250,.035);}
+#view-reports .nv06-report-panel .fin03-head{margin-bottom:14px}
+#view-reports .nv06-report-panel .fin03-head h3{margin:5px 0 4px;color:#eaf6ff;font-size:clamp(17px,1.5vw,21px);letter-spacing:-.03em}
+#view-reports .nv06-report-panel .fin03-head .module-kicker{color:#55c8ec;font-size:9px;font-weight:850;letter-spacing:.16em}
+#view-reports .nv06-report-panel .module-note{color:#829caf;font-size:10px;line-height:1.5}
+#view-reports .nv06-architecture-state{display:inline-flex;align-items:center;flex:0 0 auto;padding:6px 9px;border:1px solid rgba(45,193,221,.25);border-radius:999px;background:rgba(10,126,153,.12);color:#63d6eb;font-size:8px;font-weight:900;letter-spacing:.1em}
+#view-reports .nv06-journey{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#view-reports .nv06-stage{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;min-height:112px;padding:14px;text-align:left;border:1px solid rgba(87,146,179,.2);border-radius:12px;background:linear-gradient(145deg,#0c2234,#091725);color:#eaf6ff;cursor:pointer}
+#view-reports .nv06-stage:hover{border-color:rgba(53,203,230,.5);background:#102839}
+#view-reports .nv06-stage-index{color:#55c8ec;font-size:9px;font-weight:850;letter-spacing:.12em}
+#view-reports .nv06-stage b{color:#eef8ff;font-size:15px;line-height:1.25}
+#view-reports .nv06-stage small{color:#8ca7ba;font-size:9px;line-height:1.4}
+#view-reports .nv06-stage em{margin-top:auto;color:#9cc5d6;font-size:9px;line-height:1.45;font-style:normal}
+#view-reports .nv06-status-legend{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-top:10px;padding:12px;border:1px solid rgba(87,146,179,.16);border-radius:12px;background:rgba(5,15,25,.52)}
+#view-reports .nv06-status-legend>div:first-child{display:flex;flex-direction:column;gap:4px;min-width:160px}
+#view-reports .nv06-status-legend b{font-size:10px;color:#dcecf7}
+#view-reports .nv06-status-legend span{font-size:9px;line-height:1.45;color:#829caf}
+#view-reports .nv06-legend-pills{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+#view-reports .nv06-pill{display:inline-flex;padding:4px 7px;border-radius:999px;border:1px solid rgba(111,133,151,.18);font-size:8px;font-weight:800;line-height:1.3;color:#a6b5c2;background:rgba(111,133,151,.12)}
+#view-reports .nv06-pill.is-open{color:#8bdcf0;background:rgba(13,130,159,.14);border-color:rgba(54,184,213,.2)}
+#view-reports .nv06-pill.is-progress{color:#f4ce83;background:rgba(164,117,30,.14);border-color:rgba(213,166,76,.2)}
+#view-reports .nv06-pill.is-success{color:#75dfb2;background:rgba(29,143,99,.14);border-color:rgba(75,196,145,.2)}
+#view-reports .nv06-pill.is-danger{color:#ff9c9c;background:rgba(163,53,62,.14);border-color:rgba(215,91,99,.2)}
+@media(max-width:700px){#view-reports .nv06-report-panel{padding:12px;border-radius:15px}#view-reports .nv06-report-panel .fin03-head{display:block}#view-reports .nv06-architecture-state{margin-top:8px}#view-reports .nv06-journey{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#view-reports .nv06-stage{min-height:108px;padding:11px}#view-reports .nv06-status-legend{display:block}#view-reports .nv06-status-legend>div:first-child{margin-bottom:8px}#view-reports .nv06-legend-pills{justify-content:flex-start}}
+
 </style>
 </head>
 <body>
@@ -921,23 +948,6 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 </section>
 
 <section class="view active" id="view-commercial">
- <section class="nv06-commercial-architecture" aria-label="Modelo comercial unificado">
-  <div class="nv06-architecture-head">
-   <div><div class="module-kicker">NV-06 · ARQUITECTURA COMERCIAL</div><h2>Modelo comercial unificado</h2><p>Un solo recorrido para gestionar la relación con cada cliente, desde la captación hasta la postventa.</p></div>
-   <span class="nv06-architecture-state">TRAZABILIDAD COMERCIAL</span>
-  </div>
-  <div class="nv06-journey">
-   <button type="button" class="nv06-stage" data-nv06-target="commercial"><span class="nv06-stage-index">01</span><b>Captación</b><small>Prospectos y leads</small><em>Nuevo · Contactado · Calificado</em></button>
-   <button type="button" class="nv06-stage" data-nv06-target="contacts"><span class="nv06-stage-index">02</span><b>Relación</b><small>Contactos y clientes</small><em>Prospecto · Cliente</em></button>
-   <button type="button" class="nv06-stage" data-nv06-target="quotes"><span class="nv06-stage-index">03</span><b>Propuesta</b><small>Cotizaciones</small><em>Borrador · Enviada · Aceptada</em></button>
-   <button type="button" class="nv06-stage" data-nv06-target="sales"><span class="nv06-stage-index">04</span><b>Cierre</b><small>Ventas</small><em>Confirmada · En proceso · Entregada</em></button>
-   <button type="button" class="nv06-stage" data-nv06-target="sales"><span class="nv06-stage-index">05</span><b>Recaudación</b><small>Cobros y saldos</small><em>Pendiente · Parcial · Pagada</em></button>
-   <button type="button" class="nv06-stage" data-nv06-target="documents"><span class="nv06-stage-index">06</span><b>Postventa</b><small>Documentos y continuidad</small><em>Emitido · Anulado</em></button>
-  </div>
-  <div class="nv06-status-legend">
-   <div><b>Estados normalizados por dominio</b><span>La etiqueta visual se estandariza sin sobrescribir los valores históricos almacenados.</span></div>
-   <div class="nv06-legend-pills"><i class="nv06-pill is-open">Abierto / En gestión</i><i class="nv06-pill is-progress">En proceso</i><i class="nv06-pill is-success">Aceptado / Ganado / Pagado</i><i class="nv06-pill is-danger">Perdido / Rechazado / Anulado</i><i class="nv06-pill is-muted">Borrador / Vencido</i></div>
-  </div>
  </section>
  <section class="kpis" id="kpis"></section>
  <div class="toolbar">
@@ -1184,6 +1194,24 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
    <section class="fin04-card fin06-span2 fin06-sales-card"><div class="fin04-card-head fin06-card-head"><div><h4>Ventas del período</h4><span>Ingresos comerciales registrados</span></div></div><div id="fin06SalesRows" class="fin06-sales-list" aria-live="polite"></div></section>
   </div>
   <div class="fin03-footnote" id="fin06Footnote">La rentabilidad se calcula con el total de ventas registradas menos los gastos registrados por fecha. Los gastos vinculados a una venta mediante related_sale_id se identifican como costos directos. Si no existen costos vinculados, el margen bruto no se puede determinar con precisión.</div>
+ </section>
+ <section class="intel-panel nv06-report-panel" id="nv06CommercialArchitecture">
+  <div class="fin03-head">
+   <div><div class="module-kicker">NV-06 · ARQUITECTURA COMERCIAL</div><h3>Modelo comercial unificado</h3><p class="module-note">Un solo recorrido para gestionar la relación con cada cliente, desde la captación hasta la postventa.</p></div>
+   <span class="nv06-architecture-state">TRAZABILIDAD COMERCIAL</span>
+  </div>
+  <div class="nv06-journey">
+   <button type="button" class="nv06-stage" data-nv06-target="commercial"><span class="nv06-stage-index">01</span><b>Captación</b><small>Prospectos y leads</small><em>Nuevo · Contactado · Calificado</em></button>
+   <button type="button" class="nv06-stage" data-nv06-target="contacts"><span class="nv06-stage-index">02</span><b>Relación</b><small>Contactos y clientes</small><em>Prospecto · Cliente</em></button>
+   <button type="button" class="nv06-stage" data-nv06-target="quotes"><span class="nv06-stage-index">03</span><b>Propuesta</b><small>Cotizaciones</small><em>Borrador · Enviada · Aceptada</em></button>
+   <button type="button" class="nv06-stage" data-nv06-target="sales"><span class="nv06-stage-index">04</span><b>Cierre</b><small>Ventas</small><em>Confirmada · En proceso · Entregada</em></button>
+   <button type="button" class="nv06-stage" data-nv06-target="sales"><span class="nv06-stage-index">05</span><b>Recaudación</b><small>Cobros y saldos</small><em>Pendiente · Parcial · Pagada</em></button>
+   <button type="button" class="nv06-stage" data-nv06-target="documents"><span class="nv06-stage-index">06</span><b>Postventa</b><small>Documentos y continuidad</small><em>Emitido · Anulado</em></button>
+  </div>
+  <div class="nv06-status-legend">
+   <div><b>Estados normalizados por dominio</b><span>La etiqueta visual se estandariza sin sobrescribir los valores históricos almacenados.</span></div>
+   <div class="nv06-legend-pills"><i class="nv06-pill is-open">Abierto / En gestión</i><i class="nv06-pill is-progress">En proceso</i><i class="nv06-pill is-success">Aceptado / Ganado / Pagado</i><i class="nv06-pill is-danger">Perdido / Rechazado / Anulado</i><i class="nv06-pill is-muted">Borrador / Vencido</i></div>
+  </div>
  </section>
  <section class="intel-panel fin04-budget-panel" id="fin04BudgetPanel">
   <div class="fin04-head"><div><div class="module-kicker">FIN-04 · CONTROL PRESUPUESTARIO</div><h3>Presupuestos empresariales</h3><p class="module-note">Define límites por categoría y compara el presupuesto con los gastos registrados en el período.</p></div>
@@ -2951,52 +2979,52 @@ html,body{max-width:100%;overflow-x:hidden}
 }
 
 /* NV-06 · Modelo comercial unificado · lenguaje visual premium */
-#view-commercial .nv06-commercial-architecture{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:0 0 14px;padding:16px;border:1px solid rgba(73,151,184,.28);border-radius:18px;background:radial-gradient(ellipse at 10% 0%,rgba(12,105,137,.18),transparent 48%),linear-gradient(145deg,#0b1d2b,#07121e 78%);box-shadow:0 12px 28px rgba(0,0,0,.16);overflow:hidden}
-#view-commercial .nv06-architecture-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:14px}
-#view-commercial .nv06-architecture-head h2{margin:4px 0 5px;font-size:clamp(17px,2vw,22px);line-height:1.2;color:#eaf6ff;letter-spacing:-.025em}
-#view-commercial .nv06-architecture-head p{margin:0;max-width:680px;color:#91a8b8;font-size:11px;line-height:1.55}
-#view-commercial .nv06-architecture-state{flex:0 0 auto;padding:6px 9px;border:1px solid rgba(45,193,221,.25);border-radius:999px;background:rgba(10,126,153,.12);color:#63d6eb;font-size:8px;font-weight:900;letter-spacing:.1em}
-#view-commercial .nv06-journey{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:stretch}
-#view-commercial .nv06-stage{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;min-height:112px;padding:11px;text-align:left;border:1px solid rgba(103,153,179,.2);border-radius:13px;background:linear-gradient(150deg,rgba(15,39,56,.95),rgba(7,19,30,.98));color:#eaf6ff;cursor:pointer;transition:border-color .18s,transform .18s}
-#view-commercial .nv06-stage:hover{border-color:rgba(53,203,230,.55);transform:translateY(-1px)}
-#view-commercial .nv06-stage-index{font-size:8px;font-weight:900;letter-spacing:.12em;color:#48c9e4}
-#view-commercial .nv06-stage b{font-size:12px;line-height:1.25}
-#view-commercial .nv06-stage small{font-size:9px;line-height:1.35;color:#a3b8c7}
-#view-commercial .nv06-stage em{margin-top:auto;font-size:8px;line-height:1.45;font-style:normal;color:#62c8df}
-#view-commercial .nv06-status-legend{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:11px 12px;border:1px solid rgba(91,145,172,.16);border-radius:12px;background:rgba(3,13,22,.42)}
-#view-commercial .nv06-status-legend>div:first-child{display:flex;flex-direction:column;gap:3px;min-width:180px}
-#view-commercial .nv06-status-legend b{font-size:10px;color:#dcebf4}
-#view-commercial .nv06-status-legend span{font-size:8px;line-height:1.45;color:#829caf}
-#view-commercial .nv06-legend-pills{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
-#view-commercial .nv06-pill,#view-commercial .nv06-status-badge{display:inline-flex;align-items:center;max-width:100%;padding:4px 8px;border-radius:999px;border:1px solid transparent;font-size:8px;font-weight:800;line-height:1.3;white-space:normal}
+#view-reports .nv06-commercial-architecture{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:0 0 14px;padding:16px;border:1px solid rgba(73,151,184,.28);border-radius:18px;background:radial-gradient(ellipse at 10% 0%,rgba(12,105,137,.18),transparent 48%),linear-gradient(145deg,#0b1d2b,#07121e 78%);box-shadow:0 12px 28px rgba(0,0,0,.16);overflow:hidden}
+#view-reports .nv06-architecture-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:14px}
+#view-reports .nv06-architecture-head h2{margin:4px 0 5px;font-size:clamp(17px,2vw,22px);line-height:1.2;color:#eaf6ff;letter-spacing:-.025em}
+#view-reports .nv06-architecture-head p{margin:0;max-width:680px;color:#91a8b8;font-size:11px;line-height:1.55}
+#view-reports .nv06-architecture-state{flex:0 0 auto;padding:6px 9px;border:1px solid rgba(45,193,221,.25);border-radius:999px;background:rgba(10,126,153,.12);color:#63d6eb;font-size:8px;font-weight:900;letter-spacing:.1em}
+#view-reports .nv06-journey{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:stretch}
+#view-reports .nv06-stage{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;min-height:112px;padding:11px;text-align:left;border:1px solid rgba(103,153,179,.2);border-radius:13px;background:linear-gradient(150deg,rgba(15,39,56,.95),rgba(7,19,30,.98));color:#eaf6ff;cursor:pointer;transition:border-color .18s,transform .18s}
+#view-reports .nv06-stage:hover{border-color:rgba(53,203,230,.55);transform:translateY(-1px)}
+#view-reports .nv06-stage-index{font-size:8px;font-weight:900;letter-spacing:.12em;color:#48c9e4}
+#view-reports .nv06-stage b{font-size:12px;line-height:1.25}
+#view-reports .nv06-stage small{font-size:9px;line-height:1.35;color:#a3b8c7}
+#view-reports .nv06-stage em{margin-top:auto;font-size:8px;line-height:1.45;font-style:normal;color:#62c8df}
+#view-reports .nv06-status-legend{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:11px 12px;border:1px solid rgba(91,145,172,.16);border-radius:12px;background:rgba(3,13,22,.42)}
+#view-reports .nv06-status-legend>div:first-child{display:flex;flex-direction:column;gap:3px;min-width:180px}
+#view-reports .nv06-status-legend b{font-size:10px;color:#dcebf4}
+#view-reports .nv06-status-legend span{font-size:8px;line-height:1.45;color:#829caf}
+#view-reports .nv06-legend-pills{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+#view-reports .nv06-pill,#view-reports .nv06-status-badge{display:inline-flex;align-items:center;max-width:100%;padding:4px 8px;border-radius:999px;border:1px solid transparent;font-size:8px;font-weight:800;line-height:1.3;white-space:normal}
 #view-commercial .is-open{color:#8bdcf0!important;background:rgba(13,130,159,.14)!important;border-color:rgba(54,184,213,.2)!important}
 #view-commercial .is-progress{color:#f4ce83!important;background:rgba(164,117,30,.14)!important;border-color:rgba(213,166,76,.2)!important}
 #view-commercial .is-success{color:#75dfb2!important;background:rgba(29,143,99,.14)!important;border-color:rgba(75,196,145,.2)!important}
 #view-commercial .is-danger{color:#ff9c9c!important;background:rgba(163,53,62,.14)!important;border-color:rgba(215,91,99,.2)!important}
 #view-commercial .is-muted{color:#a6b5c2!important;background:rgba(111,133,151,.12)!important;border-color:rgba(111,133,151,.18)!important}
 #view-quotes .nv06-status-badge,#view-sales .nv06-status-badge{vertical-align:middle}
-@media(max-width:1100px){#view-commercial .nv06-journey{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1100px){#view-reports .nv06-journey{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){
- #view-commercial .nv06-commercial-architecture{padding:13px;border-radius:16px}
- #view-commercial .nv06-architecture-head{display:block}
- #view-commercial .nv06-architecture-state{display:inline-flex;margin-top:9px}
- #view-commercial .nv06-journey{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- #view-commercial .nv06-stage{min-height:104px;padding:10px}
- #view-commercial .nv06-status-legend{display:block}
- #view-commercial .nv06-status-legend>div:first-child{margin-bottom:9px}
- #view-commercial .nv06-legend-pills{justify-content:flex-start}
+ #view-reports .nv06-commercial-architecture{padding:13px;border-radius:16px}
+ #view-reports .nv06-architecture-head{display:block}
+ #view-reports .nv06-architecture-state{display:inline-flex;margin-top:9px}
+ #view-reports .nv06-journey{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #view-reports .nv06-stage{min-height:104px;padding:10px}
+ #view-reports .nv06-status-legend{display:block}
+ #view-reports .nv06-status-legend>div:first-child{margin-bottom:9px}
+ #view-reports .nv06-legend-pills{justify-content:flex-start}
 }
 /* NV-06 · Tarjetas alineadas al patrón visual de Finanzas (referencia móvil) */
-#view-commercial .nv06-journey{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
-#view-commercial .nv06-stage{width:100%;min-height:0!important;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:10px!important;padding:20px!important;text-align:left;border:1px solid rgba(103,153,179,.22)!important;border-radius:19px!important;background:#0d2231!important;color:#eaf4fb!important;box-shadow:0 5px 14px rgba(0,0,0,.10);}
-#view-commercial .nv06-stage:hover{background:#102839!important;border-color:rgba(103,183,211,.34)!important;transform:none!important}
-#view-commercial .nv06-stage-index{font-size:12px!important;font-weight:500!important;letter-spacing:.10em!important;color:#91a9b8!important;text-transform:uppercase}
-#view-commercial .nv06-stage b{font-size:24px!important;line-height:1.25!important;font-weight:750!important;letter-spacing:-.02em;color:#edf6fc!important}
-#view-commercial .nv06-stage small{font-size:12px!important;line-height:1.5!important;letter-spacing:.075em!important;text-transform:uppercase;color:#91a9b8!important}
-#view-commercial .nv06-stage em{margin-top:0!important;font-size:11px!important;line-height:1.5!important;letter-spacing:.06em!important;text-transform:uppercase;color:#91a9b8!important;font-style:normal}
-#view-commercial .nv06-commercial-architecture{padding:18px!important;border-radius:20px!important;background:#081a28!important;border-color:rgba(103,153,179,.2)!important;box-shadow:none!important}
-#view-commercial .nv06-status-legend{background:#0d2231!important;border-color:rgba(103,153,179,.2)!important;border-radius:16px!important;padding:16px!important}
-@media(max-width:650px){#view-commercial .nv06-commercial-architecture{padding:12px!important}#view-commercial .nv06-stage{padding:19px!important;border-radius:18px!important}#view-commercial .nv06-stage b{font-size:23px!important}}
+#view-reports .nv06-journey{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+#view-reports .nv06-stage{width:100%;min-height:0!important;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:10px!important;padding:20px!important;text-align:left;border:1px solid rgba(103,153,179,.22)!important;border-radius:19px!important;background:#0d2231!important;color:#eaf4fb!important;box-shadow:0 5px 14px rgba(0,0,0,.10);}
+#view-reports .nv06-stage:hover{background:#102839!important;border-color:rgba(103,183,211,.34)!important;transform:none!important}
+#view-reports .nv06-stage-index{font-size:12px!important;font-weight:500!important;letter-spacing:.10em!important;color:#91a9b8!important;text-transform:uppercase}
+#view-reports .nv06-stage b{font-size:24px!important;line-height:1.25!important;font-weight:750!important;letter-spacing:-.02em;color:#edf6fc!important}
+#view-reports .nv06-stage small{font-size:12px!important;line-height:1.5!important;letter-spacing:.075em!important;text-transform:uppercase;color:#91a9b8!important}
+#view-reports .nv06-stage em{margin-top:0!important;font-size:11px!important;line-height:1.5!important;letter-spacing:.06em!important;text-transform:uppercase;color:#91a9b8!important;font-style:normal}
+#view-reports .nv06-commercial-architecture{padding:18px!important;border-radius:20px!important;background:#081a28!important;border-color:rgba(103,153,179,.2)!important;box-shadow:none!important}
+#view-reports .nv06-status-legend{background:#0d2231!important;border-color:rgba(103,153,179,.2)!important;border-radius:16px!important;padding:16px!important}
+@media(max-width:650px){#view-reports .nv06-commercial-architecture{padding:12px!important}#view-reports .nv06-stage{padding:19px!important;border-radius:18px!important}#view-reports .nv06-stage b{font-size:23px!important}}
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;if(q.status==='Aceptada'){alert('Esta cotización ya está aceptada.');return}const saved=await CRMStore.updateQuote?.(q.id,{status:'Aceptada'});if(!saved){alert('No fue posible actualizar la cotización.');return}if(q.lead_id){const l=leads.find(x=>String(x.id)===String(q.lead_id));if(l){const patch={state:'Ganado',value:q.total,next_action:'Activar postventa',next_date:null};if(CRMStore.authenticated){const updated=await CRMStore.updateLead?.(l.id,patch);if(!updated){alert('La cotización quedó aceptada, pero no se pudo actualizar el lead asociado. Revisa permisos o conexión y vuelve a sincronizar el lead.');}}else{Object.assign(l,patch);saveLocal()}}}closeQuoteDetail();await renderQuotes();await load()}
 let expenseRowsCache=[],expenseEditingId=null;
