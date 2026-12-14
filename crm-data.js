@@ -376,6 +376,14 @@ export const CRMStore={
   const{error}=await sb.from('crm_recurring_expenses').delete().eq('id',id);
   if(error){console.warn('crm delete recurring expense:',error);return false}return !error;
  },
+ async listSalePaymentsRange(fromDate,toDate){
+  if(!sb||!authUser)return[];
+  let query=sb.from('crm_sale_payments').select('*').order('payment_date',{ascending:true});
+  if(fromDate)query=query.gte('payment_date',`${fromDate}T00:00:00`);
+  if(toDate)query=query.lte('payment_date',`${toDate}T23:59:59.999`);
+  const{data,error}=await query;
+  if(error){console.warn('crm_sale_payments range:',error);return[]}return data||[];
+ },
  async listSalePayments(saleId){
   if(!sb||!authUser||!saleId)return[];
   const{data,error}=await sb.from('crm_sale_payments').select('*').eq('sale_id',saleId).order('payment_date',{ascending:false});

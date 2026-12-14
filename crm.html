@@ -676,6 +676,48 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
  #view-executive .exec-campaign-panel{margin-top:8px}
 }
 
+
+/* FIN-03 · Reportes financieros premium */
+#view-reports .fin03-report-panel{margin:14px 0 18px;padding:clamp(14px,2vw,22px);border:1px solid rgba(77,151,190,.24);border-radius:18px;background:linear-gradient(145deg,#0b1d2d 0%,#071522 72%,#091b2b 100%);box-shadow:0 14px 34px rgba(0,0,0,.2),inset 0 1px rgba(180,225,250,.035)}
+#view-reports .fin03-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:15px}
+#view-reports .fin03-head h3{margin:5px 0 4px;color:#eaf6ff;font-size:clamp(17px,1.5vw,21px);letter-spacing:-.03em}
+#view-reports .fin03-head .module-kicker{color:#55c8ec;font-size:9px;font-weight:850;letter-spacing:.16em}
+#view-reports .fin03-controls{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+#view-reports .fin03-controls label{display:grid;gap:5px;color:#829caf;font-size:8px;font-weight:800;letter-spacing:.12em}
+#view-reports .fin03-controls select{min-height:38px;padding:8px 11px;border:1px solid #29465c;border-radius:9px;background:#091a29;color:#e6f4ff;color-scheme:dark;font-size:11px}
+#view-reports .fin03-controls .btnx{min-height:38px;border-radius:9px;font-size:10px}
+#view-reports .fin03-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+#view-reports .fin03-kpi{min-width:0;padding:13px;border:1px solid rgba(87,146,179,.2);border-radius:12px;background:linear-gradient(145deg,#0c2234,#091725)}
+#view-reports .fin03-kpi span{display:block;color:#8ca7ba;font-size:8px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+#view-reports .fin03-kpi b{display:block;margin:7px 0 4px;color:#eef8ff;font-size:clamp(17px,1.7vw,23px);letter-spacing:-.035em;overflow-wrap:anywhere}
+#view-reports .fin03-kpi small{color:#7892a6;font-size:9px}
+#view-reports .fin03-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#view-reports .fin03-subpanel{min-width:0;padding:13px;border:1px solid rgba(87,146,179,.16);border-radius:13px;background:rgba(5,15,25,.52)}
+#view-reports .fin03-span2{grid-column:span 2}
+#view-reports .fin03-subhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+#view-reports .fin03-subhead h4{margin:0;color:#dcecf7;font-size:12px}
+#view-reports .fin03-subhead span{color:#7892a6;font-size:8px}
+#view-reports .fin03-cashflow{display:flex;align-items:end;gap:9px;min-height:150px;padding:8px 2px 0;overflow-x:auto}
+#view-reports .fin03-period{flex:1;min-width:38px;display:flex;flex-direction:column;align-items:center;gap:5px;height:138px;justify-content:end}
+#view-reports .fin03-bars{height:108px;width:100%;display:flex;align-items:end;justify-content:center;gap:3px;border-bottom:1px solid #294153}
+#view-reports .fin03-bar{width:min(42%,18px);min-height:2px;border-radius:4px 4px 0 0}
+#view-reports .fin03-bar.income{background:linear-gradient(180deg,#43d4ee,#087ea8)}
+#view-reports .fin03-bar.expense{background:linear-gradient(180deg,#f0b56d,#a75c42)}
+#view-reports .fin03-period small{color:#8ba4b7;font-size:8px;white-space:nowrap}
+#view-reports .fin03-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:9px;color:#8ba4b7;font-size:9px}
+#view-reports .fin03-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}.fin03-dot.income{background:#25b9df}.fin03-dot.expense{background:#d98a5c}
+#view-reports .fin03-table-wrap{overflow:auto}
+#view-reports .fin03-table-wrap .intel-table{width:100%;min-width:560px}
+#view-reports .fin03-status-row,#view-reports .fin03-method-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid rgba(100,151,183,.12);color:#c9dce9;font-size:10px}
+#view-reports .fin03-status-row:last-child,#view-reports .fin03-method-row:last-child{border:0}
+#view-reports .fin03-status-row b,#view-reports .fin03-method-row b{color:#eaf6ff;white-space:nowrap}
+#view-reports .fin03-progress{height:5px;margin-top:5px;border-radius:8px;background:#142b3c;overflow:hidden}
+#view-reports .fin03-progress i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#087fa5,#43d4ee)}
+#view-reports .fin03-empty{padding:18px;color:#8ba4b7;font-size:11px;text-align:center}
+#view-reports .fin03-footnote{margin-top:12px;padding:9px 11px;border-left:2px solid #168fb5;background:rgba(10,38,55,.45);color:#8ba4b7;font-size:9px;line-height:1.5}
+@media(max-width:900px){#view-reports .fin03-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#view-reports .fin03-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#view-reports .fin03-report-panel{padding:12px;border-radius:15px}#view-reports .fin03-head{display:block}#view-reports .fin03-controls{display:grid;grid-template-columns:1fr 1fr;margin-top:12px}#view-reports .fin03-controls label{grid-column:1/-1}#view-reports .fin03-controls select,#view-reports .fin03-controls button{width:100%;box-sizing:border-box}#view-reports .fin03-grid{grid-template-columns:1fr}#view-reports .fin03-span2{grid-column:auto}#view-reports .fin03-kpis{gap:7px}#view-reports .fin03-kpi{padding:10px}#view-reports .fin03-kpi b{font-size:17px}}
+
 </style>
 </head>
 <body>
@@ -1048,6 +1090,20 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
    <button class="btnx" id="reportExport" type="button">Exportar CSV</button>
   </div>
  </div>
+ <section class="intel-panel fin03-report-panel" id="fin03ReportPanel">
+  <div class="fin03-head">
+   <div><div class="module-kicker">FIN-03 · INTELIGENCIA FINANCIERA</div><h3>Reportes financieros</h3><p class="module-note">Ingresos cobrados, egresos, compromisos y evolución del flujo de caja.</p></div>
+   <div class="fin03-controls"><label>PERÍODO<select id="finReportPeriod"><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option><option value="180">Últimos 6 meses</option><option value="365">Últimos 12 meses</option></select></label><button class="btnx" id="finReportRefresh" type="button">Actualizar</button><button class="btnx primary" id="finReportExport" type="button">Exportar CSV</button></div>
+  </div>
+  <div class="fin03-kpis" id="fin03Kpis"><div class="fin03-empty">Cargando indicadores financieros…</div></div>
+  <div class="fin03-grid">
+   <section class="fin03-subpanel fin03-span2"><div class="fin03-subhead"><h4>Flujo de caja por período</h4><span>CLP · cobros y gastos pagados</span></div><div id="fin03Cashflow" class="fin03-cashflow"></div><div class="fin03-legend"><span><i class="fin03-dot income"></i>Cobros registrados</span><span><i class="fin03-dot expense"></i>Gastos pagados</span></div></section>
+   <section class="fin03-subpanel"><div class="fin03-subhead"><h4>Estado de gastos</h4><span>Según estado registrado</span></div><div id="fin03ExpenseStatus"></div></section>
+   <section class="fin03-subpanel fin03-span2"><div class="fin03-subhead"><h4>Gastos por categoría</h4><span>Distribución del período</span></div><div class="fin03-table-wrap"><table class="intel-table"><thead><tr><th>Categoría</th><th>Clasificación</th><th>Movimientos</th><th>Pagado</th><th>Pendiente</th><th>Total</th></tr></thead><tbody id="fin03CategoryRows"></tbody></table></div></section>
+   <section class="fin03-subpanel"><div class="fin03-subhead"><h4>Cobros por medio de pago</h4><span>Pagos detallados</span></div><div id="fin03PaymentMethods"></div></section>
+  </div>
+  <div class="fin03-footnote" id="fin03Footnote">Los cobros se calculan desde el registro de pagos; los gastos de caja consideran únicamente movimientos marcados como Pagado. No equivale a utilidad contable.</div>
+ </section>
  <div class="report-grid" id="reportKpis"></div>
  <section class="intel-panel"><h3>Salud comercial</h3><div class="report-health-grid" id="reportHealth"></div></section>
  <div class="intel-layout">
@@ -1771,6 +1827,65 @@ function downloadReportCSV(){
  const blob=new Blob([lines.map(r=>r.map(csv).join(',')).join('\\r\\n')],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`cmcrm-b10.7-reporte-${s.days}d-${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
+let fin03Snapshot={days:30,kpis:{},categories:[],cashflow:[],paymentMethods:[]};
+function fin03DateKey(value){return String(value||'').slice(0,10)}
+function fin03MonthKey(value){return String(value||'').slice(0,7)}
+function fin03Label(key,days){if(days<=90){const d=new Date(`${key}T12:00:00`);return d.toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit'})}const d=new Date(`${key}-01T12:00:00`);return d.toLocaleDateString('es-CL',{month:'short',year:'2-digit'})}
+function fin03Money(value){return money(Number(value||0))}
+async function renderFinancialReports(){
+ const host=$('#fin03Kpis');if(!host)return;
+ host.innerHTML='<div class="fin03-empty">Actualizando información financiera…</div>';
+ const days=Number($('#finReportPeriod')?.value||30),now=new Date(),endKey=now.toISOString().slice(0,10),fromDate=new Date(now);fromDate.setDate(fromDate.getDate()-days+1);const fromKey=fromDate.toISOString().slice(0,10);
+ const [allExpenses,sales,payments,categories]=await Promise.all([
+  CRMStore.listExpenses?.()||Promise.resolve([]),
+  CRMStore.listSales?.(days+5)||Promise.resolve([]),
+  CRMStore.listSalePaymentsRange?.(fromKey,endKey)||Promise.resolve([]),
+  CRMStore.listExpenseCategories?.()||Promise.resolve([])
+ ]);
+ const inRange=d=>{const k=fin03DateKey(d);return k>=fromKey&&k<=endKey};
+ const expenseRows=(allExpenses||[]).filter(e=>inRange(e.expense_date)&&!['anulado','cancelado'].includes(String(e.status||'').toLowerCase()));
+ const saleRows=(sales||[]).filter(s=>inRange(s.sale_date||s.closed_at)&&!['anulada','anulado','cancelada','cancelado'].includes(String(s.status||'').toLowerCase()));
+ const paymentRows=(payments||[]).filter(p=>inRange(p.payment_date));
+ const totalSales=saleRows.reduce((n,s)=>n+Math.max(0,Number(s.total||0)),0);
+ const collections=paymentRows.reduce((n,p)=>n+Math.max(0,Number(p.amount||0)),0);
+ const paidExpenses=expenseRows.filter(e=>String(e.status||'').toLowerCase()==='pagado').reduce((n,e)=>n+Math.max(0,Number(e.amount||0)),0);
+ const pendingExpenses=expenseRows.filter(e=>String(e.status||'').toLowerCase()==='pendiente').reduce((n,e)=>n+Math.max(0,Number(e.amount||0)),0);
+ const totalExpenses=expenseRows.reduce((n,e)=>n+Math.max(0,Number(e.amount||0)),0);
+ const receivable=saleRows.reduce((n,s)=>n+Math.max(0,Number(s.total||0)-Number(s.paid_amount||0)),0);
+ const netCash=collections-paidExpenses;
+ const methodMap={};paymentRows.forEach(p=>{const k=String(p.payment_method||'Sin especificar');methodMap[k]=(methodMap[k]||0)+Number(p.amount||0)});
+ const categoryMap={};const categoryIndex=new Map((categories||[]).map(c=>[String(c.name||'').toLowerCase(),c]));
+ expenseRows.forEach(e=>{const name=e.category||'Sin categoría',k=name.toLowerCase(),master=categoryIndex.get(k),row=categoryMap[name]||(categoryMap[name]={name,classification:master?.classification||e.expense_type||'Sin clasificar',count:0,total:0,paid:0,pending:0});const amount=Math.max(0,Number(e.amount||0));row.count++;row.total+=amount;if(String(e.status||'').toLowerCase()==='pagado')row.paid+=amount;if(String(e.status||'').toLowerCase()==='pendiente')row.pending+=amount});
+ const categoryRows=Object.values(categoryMap).sort((a,b)=>b.total-a.total);
+ const bucketKey=d=>{const date=new Date(`${fin03DateKey(d)}T12:00:00`);if(days<=90){const day=(date.getDay()+6)%7;date.setDate(date.getDate()-day);return date.toISOString().slice(0,10)}return fin03MonthKey(d)};
+ const trendMap={};const add=(date,type,amount)=>{const key=bucketKey(date);if(!key)return;const row=trendMap[key]||(trendMap[key]={key,income:0,expense:0});row[type]+=Math.max(0,Number(amount||0))};
+ paymentRows.forEach(p=>add(p.payment_date,'income',p.amount));expenseRows.filter(e=>String(e.status||'').toLowerCase()==='pagado').forEach(e=>add(e.expense_date,'expense',e.amount));
+ const trend=Object.values(trendMap).sort((a,b)=>a.key.localeCompare(b.key));
+ const kpis={sales:totalSales,collections,paidExpenses,pendingExpenses,totalExpenses,netCash,receivable,saleCount:saleRows.length,paymentCount:paymentRows.length,expenseCount:expenseRows.length};
+ fin03Snapshot={days,fromKey,endKey,kpis,categories:categoryRows,cashflow:trend,paymentMethods:Object.entries(methodMap).sort((a,b)=>b[1]-a[1])};
+ host.innerHTML=[
+  ['Ventas confirmadas',fin03Money(totalSales),`${saleRows.length} operaciones`,'sales'],
+  ['Cobros registrados',fin03Money(collections),`${paymentRows.length} pagos detallados`,'collections'],
+  ['Gastos pagados',fin03Money(paidExpenses),'Egresos con estado Pagado','paid'],
+  ['Flujo neto de caja',fin03Money(netCash),'Cobros menos gastos pagados','net'],
+  ['Gastos pendientes',fin03Money(pendingExpenses),'Compromisos registrados','pending'],
+  ['Total de gastos',fin03Money(totalExpenses),`${expenseRows.length} movimientos`,'expenses'],
+  ['Cuentas por cobrar',fin03Money(receivable),'Saldo de ventas del período','receivable'],
+  ['Pagos detallados',String(paymentRows.length),'Registros de cobro','count']
+ ].map(([label,value,sub,key])=>`<article class="fin03-kpi"><span>${esc(label)}</span><b>${esc(value)}</b><small>${esc(sub)}</small></article>`).join('');
+ const max=Math.max(1,...trend.flatMap(x=>[x.income,x.expense]));
+ $('#fin03Cashflow').innerHTML=trend.length?trend.map(x=>`<div class="fin03-period"><div class="fin03-bars"><i class="fin03-bar income" title="Cobros ${fin03Money(x.income)}" style="height:${Math.max(2,x.income/max*100)}%"></i><i class="fin03-bar expense" title="Gastos ${fin03Money(x.expense)}" style="height:${Math.max(2,x.expense/max*100)}%"></i></div><small>${esc(fin03Label(x.key,days))}</small></div>`).join(''):'<div class="fin03-empty">No hay movimientos de caja en este período.</div>';
+ const statusRows=[['Pagados',paidExpenses],['Pendientes',pendingExpenses],['Otros estados',Math.max(0,totalExpenses-paidExpenses-pendingExpenses)]];const statusMax=Math.max(1,...statusRows.map(x=>x[1]));
+ $('#fin03ExpenseStatus').innerHTML=statusRows.map(([label,value])=>`<div class="fin03-status-row"><span>${label}<div class="fin03-progress"><i style="width:${value/statusMax*100}%"></i></div></span><b>${fin03Money(value)}</b></div>`).join('')||'<div class="fin03-empty">Sin gastos.</div>';
+ $('#fin03CategoryRows').innerHTML=categoryRows.length?categoryRows.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.classification)}</td><td>${r.count}</td><td>${fin03Money(r.paid)}</td><td>${fin03Money(r.pending)}</td><td><b>${fin03Money(r.total)}</b></td></tr>`).join(''):'<tr><td colspan="6">No hay gastos registrados en el período.</td></tr>';
+ const methods=fin03Snapshot.paymentMethods,methodMax=Math.max(1,...methods.map(x=>x[1]));
+ $('#fin03PaymentMethods').innerHTML=methods.length?methods.map(([label,value])=>`<div class="fin03-method-row"><span>${esc(label)}<div class="fin03-progress"><i style="width:${value/methodMax*100}%"></i></div></span><b>${fin03Money(value)}</b></div>`).join(''):'<div class="fin03-empty">No hay cobros detallados en el período.</div>';
+ $('#fin03Footnote').textContent=`Período ${fromKey} a ${endKey}. Los ingresos reflejan pagos detallados registrados en crm_sale_payments; no se asignan abonos históricos sin fecha. El flujo neto es cobros menos gastos marcados Pagado y no representa utilidad contable.`;
+}
+function exportFinancialReportCSV(){
+ const s=fin03Snapshot,cell=v=>`"${String(v??'').replace(/"/g,'""')}"`,lines=[['NUVORA · FIN-03 Reporte financiero'],['Desde',s.fromKey],['Hasta',s.endKey],[],['INDICADORES','VALOR'],...Object.entries(s.kpis),[],['GASTOS POR CATEGORÍA','CLASIFICACIÓN','MOVIMIENTOS','PAGADO','PENDIENTE','TOTAL'],...s.categories.map(x=>[x.name,x.classification,x.count,x.paid,x.pending,x.total]),[],['FLUJO DE CAJA','COBROS','GASTOS PAGADOS'],...s.cashflow.map(x=>[x.key,x.income,x.expense]),[],['MEDIOS DE PAGO','MONTO'],...s.paymentMethods];
+ const csv='\ufeff'+lines.map(r=>r.map(cell).join(';')).join('\r\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`nuvora-reporte-financiero-${s.days}d-${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 async function renderReports(){
  const days=Number($('#reportPeriod')?.value||30),from=new Date(Date.now()-days*86400000);
  const periodLeads=(leads||[]).filter(x=>new Date(x.created_at||0)>=from);
@@ -1819,6 +1934,7 @@ async function renderReports(){
  if(revenue>0)insights.push(['Ingresos','El reporte está relacionando ingresos ganados con el pipeline del período.']);
  if(!insights.length)insights.push(['Salud comercial','No se detectaron alertas prioritarias con los datos disponibles.']);
  $('#reportInsights').innerHTML=insights.map(x=>`<div class="alert-item"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('');
+ await renderFinancialReports();
 }
 
 
@@ -2315,6 +2431,9 @@ activateTab('commercial');
 if($('#reportRefresh')) $('#reportRefresh').onclick=renderReports;
 if($('#reportPeriod')) $('#reportPeriod').onchange=renderReports;
 if($('#reportExport')) $('#reportExport').onclick=downloadReportCSV;
+if($('#finReportRefresh')) $('#finReportRefresh').onclick=renderFinancialReports;
+if($('#finReportPeriod')) $('#finReportPeriod').onchange=renderFinancialReports;
+if($('#finReportExport')) $('#finReportExport').onclick=exportFinancialReportCSV;
 if($('#activityRefresh')) $('#activityRefresh').onclick=renderActivities;
 if($('#activityFilter')) $('#activityFilter').onchange=renderActivities;
 if($('#activityPriority')) $('#activityPriority').onchange=renderActivities;
