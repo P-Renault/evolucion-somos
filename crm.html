@@ -757,6 +757,10 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 .workspace-switcher select{max-width:210px;min-width:130px;background:#0b1d30;color:#e8f5ff;border:1px solid rgba(80,190,230,.35);border-radius:8px;padding:7px 9px;font:inherit}
 .workspace-switcher select:disabled{opacity:.75}
 @media(max-width:760px){.workspace-switcher{width:100%;justify-content:space-between;order:-1}.workspace-switcher select{flex:1;max-width:none}.top{align-items:stretch}.top .actions{flex-wrap:wrap}}
+
+.workflow-stage-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:12px}.workflow-stage{border:1px solid var(--crm-line);background:#091522;border-radius:12px;padding:12px;min-width:0}.workflow-stage b{display:block;font-size:12px;color:#e5f2ff}.workflow-stage small{display:block;color:var(--crm-muted);font-size:10px;margin-top:5px}.workflow-state{font-size:10px;border-radius:20px;padding:4px 8px;background:#10283a;color:#8bd8ff}.workflow-action{border:1px solid #1b7198;background:#0b2b3c;color:#bdeeff;border-radius:8px;padding:6px 9px;cursor:pointer;font-size:11px}
+
+.workflow-stage-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:12px}.workflow-stage{border:1px solid var(--crm-line);background:#091522;border-radius:12px;padding:12px;min-width:0}.workflow-stage b{display:block;font-size:12px;color:#e5f2ff}.workflow-stage small{display:block;color:var(--crm-muted);font-size:10px;margin-top:5px}.workflow-state{font-size:10px;border-radius:20px;padding:4px 8px;background:#10283a;color:#8bd8ff}.workflow-action{border:1px solid #1b7198;background:#0b2b3c;color:#bdeeff;border-radius:8px;padding:6px 9px;cursor:pointer;font-size:11px}
 </style>
 </head>
 <body>
@@ -809,6 +813,8 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 
 <nav class="navtabs" aria-label="Módulos CRM">
  <button class="tabx" data-tab="executive"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-6h6v6"/></svg><span>CENTRO EJECUTIVO</span></button>
+ <button class="tabx" data-tab="workflows"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4a2 2 0 0 1 2 2V14M14 17.5h-4a2 2 0 0 1-2-2V10"/></svg><span>WORKFLOWS</span></button>
+ 
  <button class="tabx active" data-tab="commercial"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v7l-4 2v-9L3 4Z"/></svg><span>COMERCIAL</span></button>
  <button class="tabx" data-tab="intelligence"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg><span>INTELIGENCIA</span></button>
  <button class="tabx" data-tab="social"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-4a2 2 0 0 1 2-2h3l8-4v16l-8-4H6a2 2 0 0 1-2-2Z"/><path d="m8 16 2 5h4l-3-6"/><path d="M20 9a5 5 0 0 1 0 6"/></svg><span>REDES &amp; CANALES</span></button>
@@ -837,6 +843,8 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
  <div class="crm-mobile-sheet-head"><h2 id="crmMobileSheetTitle">Todos los módulos</h2><button type="button" id="crmMobileSheetClose" aria-label="Cerrar">×</button></div>
  <div class="crm-mobile-module-grid">
   <button type="button" data-mobile-tab="executive"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-6h6v6"/></svg></span><b>Centro Ejecutivo</b><small>Panel de dirección</small></button>
+  <button type="button" data-mobile-tab="workflows"><span>⇄</span><b>Workflows</b><small>Procesos y automatizaciones</small></button>
+  
   <button type="button" data-mobile-tab="commercial"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v7l-4 2v-9L3 4Z"/></svg></span><b>Comercial</b><small>Gestión de oportunidades</small></button>
   <button type="button" data-mobile-tab="intelligence"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></span><b>Inteligencia</b><small>Análisis comercial</small></button>
   <button type="button" data-mobile-tab="social"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-4a2 2 0 0 1 2-2h3l8-4v16l-8-4H6a2 2 0 0 1-2-2Z"/><path d="m8 16 2 5h4l-3-6"/><path d="M20 9a5 5 0 0 1 0 6"/></svg></span><b>Redes &amp; Canales</b><small>Publicaciones y WhatsApp</small></button>
@@ -928,6 +936,13 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
  </section>
 </section>
 
+<section class="view" id="view-workflows">
+ <div class="module-head"><div><div class="module-kicker">NV-07.3 · MOTOR DE PROCESOS</div><h2>Workflows</h2><p class="module-note">Controla las etapas, transiciones y ejecuciones comerciales de esta empresa.</p></div><button class="btnx" id="workflowRefresh" type="button">↻ Actualizar</button></div>
+ <div class="kpis" id="workflowKpis"></div>
+ <section class="intel-panel" style="margin-top:14px"><div class="exec-panel-head"><div><h3>Pipeline de leads</h3><p>Etapas del workflow comercial activo.</p></div><span class="pill">Multiempresa</span></div><div id="workflowStages" class="workflow-stage-grid"></div></section>
+ <section class="intel-panel" style="margin-top:14px"><div class="exec-panel-head"><div><h3>Ejecuciones recientes</h3><p>Historial de procesos que se encuentran activos o cerrados.</p></div></div><div style="overflow:auto"><table class="intel-table"><thead><tr><th>Lead</th><th>Etapa actual</th><th>Estado</th><th>Último movimiento</th><th>Acción</th></tr></thead><tbody id="workflowExecutions"></tbody></table></div></section>
+ <div class="module-note" id="workflowMessage" role="status" aria-live="polite">Los cambios de etapa se validan en Supabase y quedan registrados en el historial.</div>
+</section>
 <section class="view active" id="view-commercial">
  <section class="kpis" id="kpis"></section>
  <div class="toolbar">
@@ -1565,10 +1580,10 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
  </div>
 </div>
 
-<script src="supabase-config.js?v=NV-07.2"></script>
+<script src="supabase-config.js?v=NV-07.3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-import { CRMStore } from './crm-data.js?v=NV-07.2';
+import { CRMStore } from './crm-data.js?v=NV-07.3';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const workspaceSelect=$('#workspaceSelect');
 function renderWorkspaceSelector(){
@@ -2949,14 +2964,28 @@ async function saveExpense(e){
  if(!saved){alert('No fue posible guardar el gasto. Verifica que hayas ejecutado la migración NV-04 en Supabase.');return}
  closeExpenseModal();await renderExpenses();
 }
+async function renderWorkflows(){
+ const k=$('#workflowKpis'),stages=$('#workflowStages'),rows=$('#workflowExecutions'),msg=$('#workflowMessage');
+ if(!CRMStore.authenticated){msg.textContent='Inicia sesión para consultar los workflows.';return}
+ const defs=await CRMStore.listWorkflowDefinitions();const wf=defs.find(x=>x.code==='lead_sales_v1');
+ const execs=await CRMStore.listWorkflowExecutions('lead',100);
+ const leadsById=new Map(leads.map(x=>[String(x.id),x]));
+ k.innerHTML=[[defs.length,'WORKFLOWS'],[execs.filter(x=>x.status==='active').length,'EJECUCIONES ACTIVAS'],[execs.filter(x=>x.status==='completed').length,'COMPLETADAS'],[execs.filter(x=>x.status==='blocked').length,'BLOQUEADAS']].map(x=>`<div class="kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ const ss=(wf?.crm_workflow_stages||[]).sort((a,b)=>a.position-b.position);
+ stages.innerHTML=ss.map(s=>`<div class="workflow-stage"><b>${esc(s.name)}</b><small>${s.is_initial?'Etapa inicial':s.is_terminal?'Etapa terminal':'Etapa intermedia'}</small></div>`).join('')||'<p class="module-note">No hay definición de workflow. Ejecuta la migración NV-07.3.</p>';
+ rows.innerHTML=execs.map(x=>{const l=leadsById.get(String(x.entity_id));return `<tr><td><b>${esc(l?.name||'Lead '+String(x.entity_id).slice(0,8))}</b><br><small>${esc(l?.business||'')}</small></td><td>${esc(x.crm_workflow_stages?.name||'—')}</td><td><span class="workflow-state">${esc(x.status)}</span></td><td>${x.last_transition_at?new Date(x.last_transition_at).toLocaleString('es-CL'):'—'}</td><td>${x.status==='active'&&l?`<button class="workflow-action" data-workflow-lead="${esc(l.id)}">Cambiar etapa</button>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="5">Todavía no hay ejecuciones registradas. El motor inicia la primera ejecución al solicitar un cambio de etapa.</td></tr>';
+ rows.querySelectorAll('[data-workflow-lead]').forEach(btn=>btn.onclick=async()=>{const lead=leadsById.get(btn.dataset.workflowLead);if(!lead)return;const currentCode=({'Nuevo':'nuevo','Contactado':'contactado','Calificado':'calificado','Diagnóstico':'diagnostico','Agenda':'agenda','Cotización enviada':'cotizacion_enviada','Negociación':'negociacion','Ganado':'ganado','Perdido':'perdido','Postventa':'postventa'})[lead.state||'Nuevo'];const opts=ss.filter(s=>s.code!==currentCode);const target=prompt('Etapa destino:\n'+opts.map(s=>`${s.code} — ${s.name}`).join('\n')+'\n\nEscribe el código exacto de la etapa:');if(!target)return;const result=await CRMStore.transitionLeadWorkflow(lead.id,target.trim(),'Cambio desde panel Workflows');if(!result?.ok){alert(result?.error||'No se pudo cambiar la etapa.');return}await load();await renderWorkflows();msg.textContent=`Workflow actualizado: ${result.from_stage||'Inicio'} → ${result.to_stage||target}.`});
+ msg.textContent=wf?'Definición base de leads activa. Las transiciones se autorizan en el servidor.':'Workflow no instalado: ejecuta NV-07.3-MOTOR-WORKFLOW.sql.';
+}
 async function activateTab(tab){
   const desktopBtn=$$('[data-tab]').find(x=>x.dataset.tab===tab);
   $$('[data-tab]').forEach(x=>x.classList.toggle('active',x===desktopBtn));
   $$('[data-mobile-tab]').forEach(x=>x.classList.toggle('active',x.dataset.mobileTab===tab));
   $$('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+tab));
-  const labelMap={executive:'CENTRO EJECUTIVO',commercial:'COMERCIAL',intelligence:'INTELIGENCIA',social:'REDES & CANALES',contacts:'CONTACTOS',calendar:'CALENDARIO',reports:'REPORTES',activities:'ACTIVIDADES',quotes:'COTIZACIONES',sales:'VENTAS',attribution:'ATRIBUCIÓN',catalog:'CATÁLOGO',expenses:'GASTOS',documents:'FACTURAS Y DOCUMENTOS'};
+  const labelMap={executive:'CENTRO EJECUTIVO',commercial:'COMERCIAL',intelligence:'INTELIGENCIA',social:'REDES & CANALES',contacts:'CONTACTOS',calendar:'CALENDARIO',reports:'REPORTES',activities:'ACTIVIDADES',quotes:'COTIZACIONES',sales:'VENTAS',attribution:'ATRIBUCIÓN',catalog:'CATÁLOGO',expenses:'GASTOS',documents:'FACTURAS Y DOCUMENTOS',workflows:'WORKFLOWS'};
   const sheet=$('#crmMobileSheet'),backdrop=$('#crmMobileSheetBackdrop'),more=$('#crmMobileMore');
   if(sheet&&!sheet.hidden){sheet.hidden=true;backdrop.hidden=true;more?.setAttribute('aria-expanded','false')}
+  if(tab==='workflows')await renderWorkflows();
   if(tab==='executive')await renderExecutive();
   if(tab==='intelligence')renderIntelligence();
   if(tab==='social')await renderSocial();
@@ -2981,6 +3010,7 @@ $('#crmMobileSheetBackdrop')?.addEventListener('click',closeCrmMobileSheet);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCrmMobileSheet()});
 
 activateTab('commercial');
+if($('#workflowRefresh'))$('#workflowRefresh').onclick=renderWorkflows;
 if($('#reportRefresh')) $('#reportRefresh').onclick=renderReports;
 if($('#reportPeriod')) $('#reportPeriod').onchange=renderReports;
 if($('#reportExport')) $('#reportExport').onclick=downloadReportCSV;

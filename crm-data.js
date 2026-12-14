@@ -458,6 +458,11 @@ export const CRMStore={
   const{data,error}=await sb.storage.from('crm-payment-receipts').createSignedUrl(row.receipt_path,300);
   if(error){console.warn('Comprobante:',error);return null;}return data?.signedUrl||null;
  },
+ async listWorkflowDefinitions(){if(!sb||!authUser||!crmWorkspaceId)return[];const{data,error}=await sb.from('crm_workflow_definitions').select('*,crm_workflow_stages(*)').eq('workspace_id',crmWorkspaceId).order('created_at',{ascending:true});if(error){console.warn('workflows:',error);return[]}return data||[]},
+ async listWorkflowExecutions(entityType='lead',limit=100){if(!sb||!authUser||!crmWorkspaceId)return[];const{data,error}=await sb.from('crm_workflow_executions').select('*,crm_workflow_definitions(name,code),crm_workflow_stages(name,code)').eq('workspace_id',crmWorkspaceId).eq('entity_type',entityType).order('last_transition_at',{ascending:false}).limit(limit);if(error){console.warn('workflow executions:',error);return[]}return data||[]},
+ async listWorkflowLogs(executionId){if(!sb||!authUser||!crmWorkspaceId||!executionId)return[];const{data,error}=await sb.from('crm_workflow_logs').select('*').eq('workspace_id',crmWorkspaceId).eq('execution_id',executionId).order('created_at',{ascending:false}).limit(100);if(error){console.warn('workflow logs:',error);return[]}return data||[]},
+ async transitionLeadWorkflow(leadId,toStageCode,note=''){if(!sb||!authUser||!crmWorkspaceId||!leadId||!toStageCode)return{ok:false,error:'Contexto de empresa o datos incompletos.'};const key=(globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(16).slice(2)}`);const{data,error}=await sb.rpc('crm_workflow_transition_lead',{p_lead_id:leadId,p_to_stage_code:toStageCode,p_idempotency_key:key,p_note:note||null});if(error){console.warn('workflow transition:',error);return{ok:false,error:error.message||'No fue posible cambiar de etapa.'}}return data||{ok:false,error:'El motor no devolvió confirmación.'}},
+ async startLeadWorkflow(leadId){if(!sb||!authUser||!crmWorkspaceId||!leadId)return null;const{data,error}=await sb.rpc('crm_workflow_start_lead',{p_lead_id:leadId});if(error){console.warn('workflow start:',error);return null}return data},
  async subscribeRealtime(callback){
   if(!sb||!authUser||typeof callback!=='function')return null;
   const channel=sb.channel('somos-crm-b108')
