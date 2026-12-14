@@ -417,7 +417,9 @@ export const CRMStore={
  },
  async registerSalePayment(saleId,payment){
   if(!sb||!authUser||!saleId)return null;
-  const{data,error}=await sb.rpc('crm_register_sale_payment',{p_sale_id:saleId,p_amount:payment.amount,p_payment_method:payment.payment_method,p_payment_date:payment.payment_date,p_reference:payment.reference,p_receipt_number:payment.receipt_number,p_notes:payment.notes});
+  const idempotencyKey=payment.idempotency_key;
+  if(!idempotencyKey)throw new Error('Falta la clave de idempotencia del cobro.');
+  const{data,error}=await sb.rpc('crm_register_sale_payment',{p_sale_id:saleId,p_amount:payment.amount,p_payment_method:payment.payment_method,p_payment_date:payment.payment_date,p_idempotency_key:idempotencyKey,p_reference:payment.reference,p_receipt_number:payment.receipt_number,p_notes:payment.notes});
   if(error){console.warn('crm_register_sale_payment:',error);return null}return data;
  },
  async uploadSalePaymentReceipt(file,saleId,paymentId){
@@ -428,8 +430,8 @@ export const CRMStore={
   const path=`${authUser.id}/${saleId}/${paymentId}-${Date.now()}.${ext}`;
   const{error:uploadError}=await sb.storage.from('crm-payment-receipts').upload(path,file,{upsert:false,contentType:file.type});
   if(uploadError)throw uploadError;
-  const{error:updateError}=await sb.from('crm_sale_payments').update({receipt_path:path}).eq('id',paymentId);
-  if(updateError){console.warn('No se pudo asociar el comprobante:',updateError);throw updateError;}
+  const{data,error:updateError}=await sb.rpc('crm_set_sale_payment_receipt',{p_payment_id:paymentId,p_receipt_path:path});
+  if(updateError||data!==true){console.warn('No se pudo asociar el comprobante:',updateError);throw updateError||new Error('El servidor no autorizó asociar el comprobante.');}
   return path;
  },
  async getSalePaymentReceiptUrl(paymentId){

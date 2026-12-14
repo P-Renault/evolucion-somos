@@ -1380,7 +1380,6 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
   <div class="modal-actions">
    <button class="btnx" id="saleRegisterPayment">Registrar cobro</button>
    <button class="btnx" id="saleMarkDelivered">Marcar entregada</button>
-   <button class="btnx primary" id="saleMarkPaid">Marcar pagada</button>
    <button class="btnx" data-sale-detail-close>Cerrar</button>
   </div>
  </div>
@@ -2329,7 +2328,6 @@ async function openSaleDetail(id){
  $('#saleDetailModal').classList.add('open');
  await renderSalePaymentHistory(s.id);
  const paymentRows=await CRMStore.listSalePayments?.(s.id)||[];const recorded=paymentRows.reduce((n,x)=>n+Number(x.amount||0),0);const undocumented=Math.max(0,Number(s.paid_amount||0)-recorded);$('#saleRegisterPayment').style.display=(bal>0||undocumented>0)?'inline-block':'none';
- $('#saleMarkPaid').style.display=pay==='Pagada'?'none':'inline-block';
  $('#saleMarkDelivered').style.display=['Entregada','Pagada','Anulada'].includes(s.status)?'none':'inline-block';
 }
 function closeSaleDetail(){$('#saleDetailModal')?.classList.remove('open')}
@@ -2346,33 +2344,41 @@ async function registerSalePayment(){
  form.elements.amount.value=String(saleBalance(s));
  const now=new Date();form.elements.payment_date.value=now.toISOString().slice(0,10);
  form.elements.payment_time.value=now.toTimeString().slice(0,5);
- const known=await CRMStore.listSalePayments?.(s.id)||[];const documented=known.reduce((n,x)=>n+Number(x.amount||0),0);const unrecorded=Math.max(0,Number(s.paid_amount||0)-documented);form.elements.amount.max=String(Math.max(saleBalance(s),unrecorded));form.elements.amount.value=String(unrecorded>0?unrecorded:saleBalance(s));$('#salePaymentContext').textContent=`Venta ${s.sale_number} · Saldo pendiente ${saleMoney(saleBalance(s))}. Si registras un importe que ya está incluido en “Pagado”, se documentará como cobro histórico sin sumarlo otra vez.`;
+ form.elements.amount.max=String(saleBalance(s));form.elements.amount.value=String(saleBalance(s));$('#salePaymentContext').textContent=`Venta ${s.sale_number} · Saldo pendiente ${saleMoney(saleBalance(s))}. Solo se pueden registrar nuevos cobros hasta el monto del saldo pendiente.`;
  $('#salePaymentModal').classList.add('open');
 }
 function closeSalePaymentModal(){$('#salePaymentModal')?.classList.remove('open')}
 async function saveSalePayment(e){
  e.preventDefault();const s=salesRowsCache.find(x=>String(x.id)===String(saleDetailId));if(!s)return;
- const f=e.currentTarget.elements,amount=Number(f.amount.value||0),balance=saleBalance(s);
+ const form=e.currentTarget,f=form.elements,submit=form.querySelector('button[type="submit"]');
+ const amount=Number(f.amount.value||0),balance=saleBalance(s);
  if(!Number.isFinite(amount)||amount<=0){alert('Ingresa un importe válido mayor que cero.');return}
  if(amount>balance){alert(`El cobro supera el saldo pendiente de ${saleMoney(balance)}.`);return}
  const localDate=f.payment_date.value,localTime=f.payment_time.value;
  if(!localDate||!localTime){alert('Indica la fecha y hora efectiva del cobro.');return}
  const paidAt=new Date(`${localDate}T${localTime}:00`).toISOString();
- const result=await CRMStore.registerSalePayment?.(s.id,{
-  amount,payment_method:f.payment_method.value,payment_date:paidAt,
-  reference:f.reference.value.trim()||null,receipt_number:f.receipt_number.value.trim()||null,
-  notes:f.notes.value.trim()||null
- });
- if(!result){alert('No se pudo registrar el cobro. Verifica que hayas ejecutado la migración NV-03.1 en Supabase.');return}
+ const payment={amount,payment_method:f.payment_method.value,payment_date:paidAt,reference:f.reference.value.trim()||null,receipt_number:f.receipt_number.value.trim()||null,notes:f.notes.value.trim()||null};
+ const signature=JSON.stringify(payment);
+ if(form.dataset.paymentSignature!==signature){
+  form.dataset.paymentSignature=signature;
+  form.dataset.paymentIdempotencyKey=window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+ }
+ payment.idempotency_key=form.dataset.paymentIdempotencyKey;
+ if(submit)submit.disabled=true;
+ let result=null;
+ try{result=await CRMStore.registerSalePayment?.(s.id,payment)}
+ catch(err){console.warn('Registro de cobro:',err)}
+ if(!result){if(submit)submit.disabled=false;alert('No se pudo confirmar el cobro. Puedes reintentar sin cambiar los datos: se reutilizará la misma clave para evitar duplicados.');return}
+ const paymentId=typeof result==='string'?result:(result.id||result.payment_id||result.data?.id||result.data?.payment_id);
  const file=f.receipt_file?.files?.[0];
  if(file){
-  const paymentId=result.id||result.payment_id||result.data?.id||result.data?.payment_id;
   if(!paymentId){alert('El cobro quedó registrado, pero el servidor no devolvió el ID del movimiento; no se pudo asociar el archivo.');}
   else{
    try{await CRMStore.uploadSalePaymentReceipt(file,s.id,paymentId)}
    catch(err){alert(`El cobro quedó registrado, pero no se pudo adjuntar el comprobante: ${err?.message||'error de almacenamiento'}`)}
   }
  }
+ delete form.dataset.paymentSignature;delete form.dataset.paymentIdempotencyKey;
  closeSalePaymentModal();salesRowsCache=await listSales();renderSales();
  if(salePaymentReturnToEdit){salePaymentReturnToEdit=false;await openSaleModal(s.id)}
  else await openSaleDetail(s.id);
@@ -2389,7 +2395,7 @@ async function renderSalePaymentHistory(saleId){
  host.innerHTML=rows.map(p=>`<div class="sale-detail-card" style="margin-bottom:8px"><span>${saleDate(p.payment_date)} · ${esc((p.payment_date||'').slice(11,16)||'')}</span><b>${saleMoney(p.amount)} · ${esc(p.payment_method||'—')}</b><div class="module-note">Referencia: ${esc(p.reference||'—')} · Comprobante: ${esc(p.receipt_number||'—')}</div>${p.notes?`<div class="module-note">${esc(p.notes)}</div>`:''}${p.receipt_path?`<button type="button" class="btnx" data-open-payment-receipt="${esc(p.id)}">Ver / descargar comprobante</button>`:''}</div>`).join('');
 }
 async function markSaleDelivered(){await updateCurrentSale({status:'Entregada'})}
-async function markSalePaid(){const s=salesRowsCache.find(x=>String(x.id)===String(saleDetailId));if(!s)return;await updateCurrentSale({status:'Pagada',paid_amount:Number(s.total||0),payment_status:'Pagada'})}
+async function markSalePaid(){return registerSalePayment()}
 async function convertQuoteToSale(id){
  const q=quoteRowsCache.find(x=>String(x.id)===String(id));if(!q)return;
  if(q.status!=='Aceptada'){alert('Solo una cotización Aceptada puede convertirse en venta.');return}
@@ -2973,7 +2979,7 @@ if($('#activitySearch')) $('#activitySearch').oninput=renderActivities;
 if($('#catalogNew'))$('#catalogNew').onclick=()=>openCatalogModal();if($('#catalogRefresh'))$('#catalogRefresh').onclick=renderCatalog;if($('#catalogSearch'))$('#catalogSearch').oninput=renderCatalog;if($('#catalogType'))$('#catalogType').onchange=renderCatalog;if($('#catalogState'))$('#catalogState').onchange=renderCatalog;if($('#catalogCategory'))$('#catalogCategory').onchange=renderCatalog;if($('#catalogForm'))$('#catalogForm').onsubmit=saveCatalog;$$('[data-catalog-close]').forEach(x=>x.onclick=closeCatalogModal);if($('#quoteCatalogAdd'))$('#quoteCatalogAdd').onclick=addCatalogItemToQuote;
 if($('#quoteRefresh'))$('#quoteRefresh').onclick=renderQuotes;if($('#quoteSearch'))$('#quoteSearch').oninput=renderQuotes;if($('#quoteStatus'))$('#quoteStatus').onchange=renderQuotes;if($('#quoteNew'))$('#quoteNew').onclick=()=>openQuoteModal();if($('#quoteAddItem'))$('#quoteAddItem').onclick=()=>{quoteItems.push({name:'',qty:1,price:0,description:''});renderQuoteItems();renderQuoteSummary()};if($('#quoteForm'))$('#quoteForm').onsubmit=saveQuote;$$('[data-quote-close]').forEach(x=>x.onclick=closeQuoteModal);$$('[data-quote-detail-close]').forEach(x=>x.onclick=closeQuoteDetail);if($('#quotePrint'))$('#quotePrint').onclick=printQuote;if($('#quoteWhatsApp'))$('#quoteWhatsApp').onclick=()=>{const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(q&&q.customer_phone)window.open(`https://wa.me/${String(q.customer_phone).replace(/\D/g,'')}?text=${encodeURIComponent(quoteMessage(q))}`,'_blank');else alert('La cotización no tiene teléfono/WhatsApp.');};if($('#quoteEmail'))$('#quoteEmail').onclick=()=>{const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(q&&q.customer_email)window.location.href=`mailto:${q.customer_email}?subject=${encodeURIComponent('Cotización '+q.quote_number+' · Somos Software')}&body=${encodeURIComponent(quoteMessage(q))}`;else alert('La cotización no tiene correo.');};if($('#quoteAccept'))$('#quoteAccept').onclick=acceptQuote;if($('#quoteConvertSale'))$('#quoteConvertSale').onclick=()=>convertQuoteToSale(quoteDetailId);
 
-if($('#salesRefresh'))$('#salesRefresh').onclick=async()=>{salesRowsCache=await listSales();renderSales()};if($('#salesSearch'))$('#salesSearch').oninput=renderSales;if($('#salesStatus'))$('#salesStatus').onchange=renderSales;if($('#salesPayment'))$('#salesPayment').onchange=renderSales;if($('#saleNew'))$('#saleNew').onclick=()=>openSaleModal();if($('#saleForm'))$('#saleForm').onsubmit=saveSale;$$('[data-sale-close]').forEach(x=>x.onclick=closeSaleModal);$$('[data-sale-detail-close]').forEach(x=>x.onclick=closeSaleDetail);if($('#saleRegisterPayment'))$('#saleRegisterPayment').onclick=registerSalePayment;if($('#saleEditRegisterPayment'))$('#saleEditRegisterPayment').onclick=()=>{salePaymentReturnToEdit=true;registerSalePayment()};if($('#salePaymentForm'))$('#salePaymentForm').onsubmit=saveSalePayment;document.addEventListener('click',e=>{const b=e.target.closest('[data-open-payment-receipt]');if(b)openSalePaymentReceipt(b.dataset.openPaymentReceipt)});$$('[data-payment-close]').forEach(x=>x.onclick=closeSalePaymentModal);if($('#saleMarkDelivered'))$('#saleMarkDelivered').onclick=markSaleDelivered;if($('#saleMarkPaid'))$('#saleMarkPaid').onclick=markSalePaid;
+if($('#salesRefresh'))$('#salesRefresh').onclick=async()=>{salesRowsCache=await listSales();renderSales()};if($('#salesSearch'))$('#salesSearch').oninput=renderSales;if($('#salesStatus'))$('#salesStatus').onchange=renderSales;if($('#salesPayment'))$('#salesPayment').onchange=renderSales;if($('#saleNew'))$('#saleNew').onclick=()=>openSaleModal();if($('#saleForm'))$('#saleForm').onsubmit=saveSale;$$('[data-sale-close]').forEach(x=>x.onclick=closeSaleModal);$$('[data-sale-detail-close]').forEach(x=>x.onclick=closeSaleDetail);if($('#saleRegisterPayment'))$('#saleRegisterPayment').onclick=registerSalePayment;if($('#saleEditRegisterPayment'))$('#saleEditRegisterPayment').onclick=()=>{salePaymentReturnToEdit=true;registerSalePayment()};if($('#salePaymentForm'))$('#salePaymentForm').onsubmit=saveSalePayment;document.addEventListener('click',e=>{const b=e.target.closest('[data-open-payment-receipt]');if(b)openSalePaymentReceipt(b.dataset.openPaymentReceipt)});$$('[data-payment-close]').forEach(x=>x.onclick=closeSalePaymentModal);if($('#saleMarkDelivered'))$('#saleMarkDelivered').onclick=markSaleDelivered;
 
 if($('#documentNew'))$('#documentNew').onclick=()=>openDocumentModal();if($('#documentFromSale'))$('#documentFromSale').onclick=()=>openDocumentModal('',true);if($('#documentSaleSource'))$('#documentSaleSource').onchange=e=>setDocumentSaleFields(e.target.value);if($('#documentForm'))$('#documentForm').onsubmit=saveDocument;$$('[data-document-close]').forEach(x=>x.onclick=closeDocumentModal);if($('#documentsRefresh'))$('#documentsRefresh').onclick=renderDocuments;if($('#documentSearch'))$('#documentSearch').oninput=renderDocuments;if($('#documentDirection'))$('#documentDirection').onchange=renderDocuments;if($('#documentType'))$('#documentType').onchange=renderDocuments;
 if($('#expenseCategoryNew'))$('#expenseCategoryNew').onclick=()=>{const form=$('#expenseCategoryForm');if(form){form.hidden=!form.hidden;if(!form.hidden)form.elements.name.focus()}};
