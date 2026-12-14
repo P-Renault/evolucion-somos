@@ -230,6 +230,70 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 .crm-mobile-module-grid button{grid-template-columns:52px minmax(0,1fr)}
 @media(max-width:700px){.crm-mobile-nav-item{gap:3px}.crm-mobile-nav-item .crm-nav-svg{width:27px;height:27px}.crm-mobile-module-grid button{min-height:88px}}
 
+/* NV-UI · Navegación móvil alineada con las tarjetas del menú de escritorio */
+@media(max-width:700px){
+ .crm-mobile-bottom-nav{
+  background:rgba(7,17,29,.98)!important;
+  border-top:1px solid #24374a!important;
+  box-shadow:0 -8px 28px rgba(0,0,0,.34)!important;
+  backdrop-filter:blur(14px);
+ }
+ .crm-mobile-nav-item{
+  color:#91a2b5!important;
+  background:#07111d!important;
+  border:1px solid transparent!important;
+  border-radius:11px!important;
+  transition:background .18s ease,border-color .18s ease,color .18s ease;
+ }
+ .crm-mobile-nav-item .crm-nav-svg{color:#75bfe8!important}
+ .crm-mobile-nav-item small{color:inherit}
+ .crm-mobile-nav-item.active{
+  background:#0b3341!important;
+  border-color:#1687a5!important;
+  color:#dff9ff!important;
+  box-shadow:inset 0 1px 0 rgba(104,218,255,.08);
+ }
+ .crm-mobile-nav-item.active .crm-nav-svg{color:#35c9ff!important}
+ .crm-mobile-sheet:not([hidden]){
+  background:#07111d!important;
+  color:#e6f4ff!important;
+  border:1px solid #24374a;
+  border-bottom:0;
+  box-shadow:0 -18px 55px rgba(0,0,0,.48)!important;
+ }
+ .crm-mobile-sheet-head h2{color:#e6f4ff}
+ .crm-mobile-sheet-head button{
+  background:#0b2234!important;
+  border:1px solid #29445b!important;
+  color:#9edfff!important;
+ }
+ .crm-mobile-module-grid button{
+  background:linear-gradient(145deg,#081725,#07111d)!important;
+  color:#dceaf5!important;
+  border:1px solid #24374a!important;
+  box-shadow:inset 0 1px 0 rgba(126,194,226,.045),0 5px 14px rgba(0,0,0,.16)!important;
+ }
+ .crm-mobile-module-grid button>span{
+  background:linear-gradient(145deg,#0b3341,#0a2637)!important;
+  color:#58c9ff!important;
+  border:1px solid #1a5269;
+  box-shadow:inset 0 1px 0 rgba(126,226,255,.09)!important;
+ }
+ .crm-mobile-module-grid button .crm-module-svg{color:#58c9ff}
+ .crm-mobile-module-grid button b{color:#e6f4ff}
+ .crm-mobile-module-grid button small{color:#91a7b9}
+ .crm-mobile-module-grid button:active,
+ .crm-mobile-module-grid button.active{
+  background:#0b3341!important;
+  border-color:#1687a5!important;
+ }
+ .crm-mobile-module-grid button.active>span{
+  background:#0d4052!important;
+  border-color:#25a6c8;
+ }
+}
+
+
 /* NV-02 · Catálogo comercial */
 /* NV-02 · Catálogo comercial: escritorio + móvil */
 .catalog-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}.catalog-kpi{border:1px solid var(--crm-line);border-radius:14px;background:#07101a;padding:13px;min-width:0}.catalog-kpi b{display:block;font-size:20px}.catalog-kpi span{display:block;color:#8190a4;font-size:8px;margin-top:4px;letter-spacing:.08em}.catalog-toolbar{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(3,minmax(125px,1fr));gap:8px;margin:12px 0}.catalog-toolbar>*{width:100%;min-width:0;box-sizing:border-box}.catalog-table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}.catalog-table{width:100%;min-width:760px;table-layout:auto}.catalog-table th,.catalog-table td{vertical-align:top}.catalog-price{font-weight:900;color:#b8f0ff;white-space:nowrap}.catalog-badge{display:inline-flex;padding:4px 7px;border-radius:99px;background:#0b2935;color:#9fe7f8;font-size:8px;font-weight:900;white-space:nowrap}.catalog-badge.off{background:#2a2025;color:#e7a7ae}.catalog-description{display:block;color:#8190a4;font-size:11px;line-height:1.45;margin-top:5px;max-width:420px;overflow-wrap:anywhere}.catalog-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.catalog-form-grid .full{grid-column:1/-1}.catalog-inline-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:8px 0 12px}.catalog-inline-picker select{min-width:0}
