@@ -2790,94 +2790,100 @@ html,body{max-width:100%;overflow-x:hidden}
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){
  const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));
- if(!q){alert('No se encontró la cotización seleccionada. Cierra el detalle y vuelve a abrirla.');return}
- if(!CRMStore.getCurrentUserId?.()){alert('Debes iniciar sesión en el CRM antes de aceptar la cotización.');return}
+ if(!q){alert('No se encontró la cotización activa. Cierra el detalle, actualiza la lista de cotizaciones y vuelve a abrirla.');return}
+ if(!CRMStore.authenticated){alert('Debes iniciar sesión para aceptar una cotización.');return}
  const items=Array.isArray(q.items)?q.items:[];
- if(!items.length){alert('La cotización no contiene ítems.');return}
+ if(!items.length){alert('Esta cotización no contiene ítems para generar órdenes de trabajo.');return}
  const alreadyHasSale=(salesRowsCache||[]).some(s=>String(s.quote_id||'')===String(q.id));
- if(alreadyHasSale){alert('Esta cotización ya tiene una venta generada. Revisa el módulo de ventas.');return}
+ if(alreadyHasSale){alert('Esta cotización ya tiene una venta generada. Revisa el módulo de ventas y órdenes de trabajo.');return}
 
- // Abrir la ventana ANTES de las consultas asíncronas. Así nunca queda el botón aparentemente inactivo.
- let modal=$('#quoteAcceptanceModal');
+ // Crear y mostrar el modal de forma síncrona, antes de cualquier petición a Supabase.
+ let modal=document.getElementById('quoteAcceptanceModal');
  if(!modal){
   modal=document.createElement('div');
   modal.id='quoteAcceptanceModal';
   modal.className='modal';
-  modal.innerHTML='<div class="back" data-accept-close></div><div class="panel quote-panel"><button class="close" type="button" data-accept-close>×</button><div class="module-kicker">NV-07.4 · PLANIFICACIÓN DE ENTREGA</div><h2 id="quoteAcceptanceTitle">Aceptando cotización…</h2><p class="module-note" id="quoteAcceptanceStatus">Guardando la aceptación antes de planificar las órdenes de trabajo.</p><div id="quoteAcceptanceRows"><div class="module-note">Preparando formulario…</div></div><div class="modal-actions"><button class="btnx" type="button" data-accept-close>Cerrar</button><button class="btnx primary" type="button" id="quoteAcceptanceConfirm" disabled>Generar venta y órdenes de trabajo</button></div></div>';
+  modal.innerHTML=`<div class="back" data-accept-close></div>
+   <div class="panel quote-panel" role="dialog" aria-modal="true" aria-labelledby="quoteAcceptanceTitle">
+    <button class="close" type="button" data-accept-close aria-label="Cerrar">×</button>
+    <div class="module-kicker">NV-07.4 · PLANIFICACIÓN DE ENTREGA</div>
+    <h2 id="quoteAcceptanceTitle">Aceptar cotización y planificar órdenes</h2>
+    <p class="module-note" id="quoteAcceptanceStatus">Preparando la asignación individual de cada ítem…</p>
+    <div id="quoteAcceptanceRows"></div>
+    <div class="modal-actions">
+     <button class="btnx" type="button" data-accept-close>Cancelar</button>
+     <button class="btnx primary" type="button" id="quoteAcceptanceConfirm" disabled>Generar venta y órdenes de trabajo</button>
+    </div>
+   </div>`;
   document.body.appendChild(modal);
-  modal.querySelectorAll('[data-accept-close]').forEach(b=>b.onclick=()=>modal.classList.remove('open'));
+  modal.querySelectorAll('[data-accept-close]').forEach(b=>b.addEventListener('click',()=>modal.classList.remove('open')));
  }
  const rowsHost=modal.querySelector('#quoteAcceptanceRows');
- const confirmBtn=modal.querySelector('#quoteAcceptanceConfirm');
- const title=modal.querySelector('#quoteAcceptanceTitle');
  const status=modal.querySelector('#quoteAcceptanceStatus');
+ const confirmBtn=modal.querySelector('#quoteAcceptanceConfirm');
  modal.classList.add('open');
+ modal.style.display='grid';
  confirmBtn.disabled=true;
- confirmBtn.onclick=null;
- rowsHost.innerHTML='<div class="module-note">Preparando planificación de entrega…</div>';
+ confirmBtn.textContent='Generar venta y órdenes de trabajo';
+ rowsHost.innerHTML='<p class="module-note">Cargando responsables de la empresa…</p>';
 
- // Primera etapa: persistir aceptación. Si ya estaba aceptada, continuar directamente.
+ // Primera etapa: dejar registrada la aceptación, sin crear todavía la venta.
  if(q.status!=='Aceptada'){
-  status.textContent='Guardando aceptación de la cotización…';
-  let accepted=null;
-  try{accepted=await CRMStore.updateQuote(q.id,{status:'Aceptada'});}
-  catch(e){console.error('NV-07.4 updateQuote:',e);}
+  status.textContent='Registrando la aceptación de la cotización…';
+  const accepted=await CRMStore.updateQuote(q.id,{status:'Aceptada'});
   if(!accepted){
-   // Verificar si el cambio quedó guardado pese a una respuesta incompleta.
-   try{const fresh=await CRMStore.getQuote?.(q.id);if(fresh?.status==='Aceptada'){Object.assign(q,fresh);accepted=fresh;}}
-   catch(e){console.error('NV-07.4 verify acceptance:',e);}
-  }
-  if(!accepted){
-   title.textContent='No se pudo confirmar la aceptación';
-   status.textContent='La ventana se abrió correctamente, pero Supabase no confirmó el cambio a Aceptada. Revisa permisos/RLS de crm_quotes y vuelve a intentar.';
-   rowsHost.innerHTML='<p class="module-note">No se generó ninguna venta ni orden de trabajo. Cierra esta ventana y revisa la consola del navegador para el error de actualización.</p>';
+   status.textContent='No se pudo guardar el estado Aceptada. El formulario sigue abierto; revisa permisos/RLS de crm_quotes.';
+   rowsHost.innerHTML='<p class="module-note">No se generó ninguna venta ni orden de trabajo. Corrige el permiso de actualización y vuelve a pulsar Aceptar.</p>';
    return;
   }
   Object.assign(q,accepted);q.status='Aceptada';
+  await renderQuotes();
  }
- title.textContent='Cotización aceptada · Planificar órdenes';
- status.textContent='Asigna responsable, fecha de inicio y fecha comprometida de entrega a cada ítem. Cada ítem generará una orden de trabajo independiente.';
- await renderQuotes();
-
- // Segunda etapa: cargar responsables del workspace.
+ status.textContent='Cotización aceptada. Asigna un responsable y fechas a cada ítem para generar su orden de trabajo.';
  try{
-  let members=[];
-  try{members=await CRMStore.listWorkspaceMembers();}catch(memberError){console.error('NV-07.4 miembros:',memberError);}
-  const currentUserId=CRMStore.getCurrentUserId?.();
-  if(!members.length&&currentUserId)members=[{user_id:currentUserId,role:'usuario actual'}];
+  const members=await CRMStore.listWorkspaceMembers();
   if(!members.length){
-   rowsHost.innerHTML='<div class="module-note" style="color:#b45309">La cotización está aceptada, pero no se encontraron miembros asignables en este workspace. Verifica que el usuario tenga registro en sm_members para esta empresa. No se ha creado todavía la venta ni las órdenes.</div>';
+   rowsHost.innerHTML='<p class="module-note">La cotización está aceptada, pero no hay miembros disponibles en sm_members para este workspace. Agrega al menos un miembro y vuelve a abrir la planificación.</p>';
    return;
   }
   const today=new Date().toISOString().slice(0,10);
-  rowsHost.innerHTML=items.map((it,i)=>`<div class="field full" style="border:1px solid var(--border,#dbe2ea);border-radius:10px;padding:12px;margin:8px 0"><b>${i+1}. ${esc(it.name||'Ítem sin nombre')}</b><div class="module-note">${esc(it.item_type||'servicio')} · Cantidad: ${Number(it.qty||0)}</div><div class="grid" style="margin-top:10px"><div class="field"><label>RESPONSABLE *</label><select data-wo="assigned_to" data-index="${i}" required><option value="">Seleccionar miembro…</option>${members.map(m=>`<option value="${esc(m.user_id)}" ${members.length===1?'selected':''}>${esc(m.user_id)} · ${esc(m.role||'miembro')}</option>`).join('')}</select></div><div class="field"><label>PRIORIDAD</label><select data-wo="priority" data-index="${i}"><option value="normal">Normal</option><option value="low">Baja</option><option value="high">Alta</option><option value="urgent">Urgente</option></select></div><div class="field"><label>FECHA DE INICIO *</label><input data-wo="start_date" data-index="${i}" type="date" value="${today}" required></div><div class="field"><label>FECHA DE ENTREGA *</label><input data-wo="due_date" data-index="${i}" type="date" value="${today}" required></div><div class="field full"><label>NOTAS</label><input data-wo="notes" data-index="${i}" maxlength="1000" placeholder="Instrucciones para el responsable"></div></div></div>`).join('');
+  rowsHost.innerHTML=items.map((it,i)=>`<section class="field full" style="border:1px solid var(--crm-line,#334155);border-radius:12px;padding:14px;margin:10px 0">
+   <strong>${i+1}. ${esc(it.name||'Ítem sin nombre')}</strong>
+   <div class="module-note">${esc(it.item_type||'servicio')} · Cantidad: ${Number(it.qty||0)}</div>
+   <div class="grid" style="margin-top:10px">
+    <div class="field"><label>RESPONSABLE *</label><select data-wo="assigned_to" data-index="${i}" required><option value="">Seleccionar responsable</option>${members.map(m=>`<option value="${esc(m.user_id)}">${esc(m.user_id)} · ${esc(m.role||'miembro')}</option>`).join('')}</select></div>
+    <div class="field"><label>PRIORIDAD</label><select data-wo="priority" data-index="${i}"><option value="normal">Normal</option><option value="low">Baja</option><option value="high">Alta</option><option value="urgent">Urgente</option></select></div>
+    <div class="field"><label>FECHA DE INICIO *</label><input data-wo="start_date" data-index="${i}" type="date" value="${today}" required></div>
+    <div class="field"><label>FECHA DE ENTREGA *</label><input data-wo="due_date" data-index="${i}" type="date" value="${today}" required></div>
+    <div class="field full"><label>NOTAS</label><input data-wo="notes" data-index="${i}" maxlength="1000" placeholder="Instrucciones para el responsable"></div>
+   </div></section>`).join('');
   confirmBtn.disabled=false;
-  confirmBtn.onclick=async()=>{
-   const assignments=[];
-   for(let i=0;i<items.length;i++){
-    const get=field=>modal.querySelector(`[data-wo="${field}"][data-index="${i}"]`)?.value||'';
-    const assigned_to=get('assigned_to'),start_date=get('start_date'),due_date=get('due_date');
-    if(!assigned_to||!start_date||!due_date){alert(`Completa responsable y fechas del ítem ${i+1}.`);return}
-    if(due_date<start_date){alert(`La fecha de entrega del ítem ${i+1} no puede ser anterior al inicio.`);return}
-    assignments.push({item_index:i,assigned_to,start_date,due_date,priority:get('priority')||'normal',notes:get('notes')||null});
-   }
-   confirmBtn.disabled=true;confirmBtn.textContent='Procesando…';
-   try{
-    const result=await CRMStore.acceptQuoteWithWorkOrders(q.id,saleNumber(),assignments);
-    if(!result?.ok){alert(result?.error||'No fue posible generar la venta y las órdenes.');return}
-    modal.classList.remove('open');closeQuoteDetail();
-    quoteRowsCache=await listQuotes();salesRowsCache=await listSales();
-    await renderQuotes();renderSales();
-    const sale=salesRowsCache.find(x=>String(x.id)===String(result.sale_id));
-    if(sale)openSaleDetail(sale.id);
-    alert(result.idempotent?'La cotización ya estaba procesada. Se recuperó la venta y sus órdenes existentes.':'Cotización aceptada. Venta y órdenes de trabajo creadas correctamente.');
-   }catch(e){console.error('NV-07.4 generación:',e);alert('Error al generar las órdenes: '+(e?.message||String(e)));}
-   finally{confirmBtn.disabled=false;confirmBtn.textContent='Generar venta y órdenes de trabajo';}
-  };
- }catch(e){
-  console.error('NV-07.4 formulario:',e);
-  rowsHost.innerHTML=`<div class="module-note" style="color:#b45309">La cotización está aceptada, pero ocurrió un error al preparar el formulario: ${esc(e?.message||String(e))}. No se ha creado la venta ni las órdenes.</div>`;
+ }catch(err){
+  console.error('NV-07.4 cargar responsables:',err);
+  rowsHost.innerHTML=`<p class="module-note">La cotización está aceptada, pero no se pudieron cargar los responsables: ${esc(err?.message||String(err))}. Revisa la tabla sm_members y sus políticas RLS.</p>`;
+  return;
  }
+ confirmBtn.onclick=async()=>{
+  const assignments=[];
+  for(let i=0;i<items.length;i++){
+   const get=f=>modal.querySelector(`[data-wo="${f}"][data-index="${i}"]`)?.value||'';
+   const assigned_to=get('assigned_to'),start_date=get('start_date'),due_date=get('due_date');
+   if(!assigned_to||!start_date||!due_date){alert(`Completa responsable, fecha de inicio y entrega del ítem ${i+1}.`);return}
+   if(due_date<start_date){alert(`La fecha de entrega del ítem ${i+1} no puede ser anterior a su fecha de inicio.`);return}
+   assignments.push({item_index:i,assigned_to,start_date,due_date,priority:get('priority')||'normal',notes:get('notes')||null});
+  }
+  confirmBtn.disabled=true;confirmBtn.textContent='Generando…';
+  try{
+   const result=await CRMStore.acceptQuoteWithWorkOrders(q.id,saleNumber(),assignments);
+   if(!result?.ok){alert(result?.error||'Supabase no confirmó la generación de venta y órdenes.');return}
+   modal.classList.remove('open');modal.style.display='';
+   closeQuoteDetail();
+   quoteRowsCache=await listQuotes();salesRowsCache=await listSales();
+   await renderQuotes();renderSales();
+   alert(result.idempotent?'La venta y las órdenes de trabajo ya existían.':'Venta y órdenes de trabajo generadas correctamente.');
+  }catch(err){console.error('NV-07.4 crear órdenes:',err);alert('No se pudieron generar las órdenes: '+(err?.message||String(err)));}
+  finally{confirmBtn.disabled=false;confirmBtn.textContent='Generar venta y órdenes de trabajo';}
+ };
 }
 
 let expenseRowsCache=[],expenseEditingId=null;
@@ -3074,7 +3080,7 @@ if($('#activityFilter')) $('#activityFilter').onchange=renderActivities;
 if($('#activityPriority')) $('#activityPriority').onchange=renderActivities;
 if($('#activitySearch')) $('#activitySearch').oninput=renderActivities;
 if($('#catalogNew'))$('#catalogNew').onclick=()=>openCatalogModal();if($('#catalogRefresh'))$('#catalogRefresh').onclick=renderCatalog;if($('#catalogSearch'))$('#catalogSearch').oninput=renderCatalog;if($('#catalogType'))$('#catalogType').onchange=renderCatalog;if($('#catalogState'))$('#catalogState').onchange=renderCatalog;if($('#catalogCategory'))$('#catalogCategory').onchange=renderCatalog;if($('#catalogForm'))$('#catalogForm').onsubmit=saveCatalog;$$('[data-catalog-close]').forEach(x=>x.onclick=closeCatalogModal);if($('#quoteCatalogAdd'))$('#quoteCatalogAdd').onclick=addCatalogItemToQuote;
-if($('#quoteRefresh'))$('#quoteRefresh').onclick=renderQuotes;if($('#quoteSearch'))$('#quoteSearch').oninput=renderQuotes;if($('#quoteStatus'))$('#quoteStatus').onchange=renderQuotes;if($('#quoteNew'))$('#quoteNew').onclick=()=>openQuoteModal();if($('#quoteAddItem'))$('#quoteAddItem').onclick=()=>{quoteItems.push({name:'',qty:1,price:0,description:''});renderQuoteItems();renderQuoteSummary()};if($('#quoteForm'))$('#quoteForm').onsubmit=saveQuote;$$('[data-quote-close]').forEach(x=>x.onclick=closeQuoteModal);$$('[data-quote-detail-close]').forEach(x=>x.onclick=closeQuoteDetail);if($('#quotePrint'))$('#quotePrint').onclick=printQuote;if($('#quoteWhatsApp'))$('#quoteWhatsApp').onclick=()=>{const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(q&&q.customer_phone)window.open(`https://wa.me/${String(q.customer_phone).replace(/\D/g,'')}?text=${encodeURIComponent(quoteMessage(q))}`,'_blank');else alert('La cotización no tiene teléfono/WhatsApp.');};if($('#quoteEmail'))$('#quoteEmail').onclick=()=>{const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(q&&q.customer_email)window.location.href=`mailto:${q.customer_email}?subject=${encodeURIComponent('Cotización '+q.quote_number+' · Somos Software')}&body=${encodeURIComponent(quoteMessage(q))}`;else alert('La cotización no tiene correo.');};if($('#quoteAccept'))$('#quoteAccept').onclick=acceptQuote;
+if($('#quoteRefresh'))$('#quoteRefresh').onclick=renderQuotes;if($('#quoteSearch'))$('#quoteSearch').oninput=renderQuotes;if($('#quoteStatus'))$('#quoteStatus').onchange=renderQuotes;if($('#quoteNew'))$('#quoteNew').onclick=()=>openQuoteModal();if($('#quoteAddItem'))$('#quoteAddItem').onclick=()=>{quoteItems.push({name:'',qty:1,price:0,description:''});renderQuoteItems();renderQuoteSummary()};if($('#quoteForm'))$('#quoteForm').onsubmit=saveQuote;$$('[data-quote-close]').forEach(x=>x.onclick=closeQuoteModal);$$('[data-quote-detail-close]').forEach(x=>x.onclick=closeQuoteDetail);if($('#quotePrint'))$('#quotePrint').onclick=printQuote;if($('#quoteWhatsApp'))$('#quoteWhatsApp').onclick=()=>{const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(q&&q.customer_phone)window.open(`https://wa.me/${String(q.customer_phone).replace(/\D/g,'')}?text=${encodeURIComponent(quoteMessage(q))}`,'_blank');else alert('La cotización no tiene teléfono/WhatsApp.');};if($('#quoteEmail'))$('#quoteEmail').onclick=()=>{const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(q&&q.customer_email)window.location.href=`mailto:${q.customer_email}?subject=${encodeURIComponent('Cotización '+q.quote_number+' · Somos Software')}&body=${encodeURIComponent(quoteMessage(q))}`;else alert('La cotización no tiene correo.');};if(!window.__nv074AcceptClickBound){window.__nv074AcceptClickBound=true;document.addEventListener('click',function(ev){const btn=ev.target.closest&&ev.target.closest('#quoteAccept');if(!btn)return;ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();acceptQuote();},true);}
 
 if($('#salesRefresh'))$('#salesRefresh').onclick=async()=>{salesRowsCache=await listSales();renderSales()};if($('#salesSearch'))$('#salesSearch').oninput=renderSales;if($('#salesStatus'))$('#salesStatus').onchange=renderSales;if($('#salesPayment'))$('#salesPayment').onchange=renderSales;if($('#saleNew'))$('#saleNew').onclick=()=>openSaleModal();if($('#saleForm'))$('#saleForm').onsubmit=saveSale;$$('[data-sale-close]').forEach(x=>x.onclick=closeSaleModal);$$('[data-sale-detail-close]').forEach(x=>x.onclick=closeSaleDetail);if($('#saleRegisterPayment'))$('#saleRegisterPayment').onclick=registerSalePayment;if($('#saleEditRegisterPayment'))$('#saleEditRegisterPayment').onclick=()=>{salePaymentReturnToEdit=true;registerSalePayment()};if($('#salePaymentForm')){
  $('#salePaymentForm').onsubmit=saveSalePayment;
