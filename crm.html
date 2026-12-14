@@ -750,6 +750,13 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 #view-reports .fin04-card-actions button{border:1px solid #29465c;background:#0b2234;color:#bdeaff;border-radius:8px;padding:6px 9px;font-size:10px}
 @media(max-width:900px){#view-reports .fin04-form{grid-template-columns:repeat(2,minmax(0,1fr))}#view-reports .fin04-wide{grid-column:span 2}}
 @media(max-width:600px){#view-reports .fin04-form,#view-reports .fin04-summary,#view-reports .fin04-grid{grid-template-columns:1fr}#view-reports .fin04-wide{grid-column:auto}#view-reports .fin04-actions{width:100%}#view-reports .fin04-actions label{flex:1}#view-reports .fin04-actions select{width:100%}}
+
+/* NV-07.2 · selector de workspace */
+.workspace-switcher{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid rgba(80,190,230,.28);border-radius:12px;background:rgba(8,24,42,.72);color:#9fb8ca;font-size:11px}
+.workspace-switcher label{font-weight:800;letter-spacing:.08em;white-space:nowrap}
+.workspace-switcher select{max-width:210px;min-width:130px;background:#0b1d30;color:#e8f5ff;border:1px solid rgba(80,190,230,.35);border-radius:8px;padding:7px 9px;font:inherit}
+.workspace-switcher select:disabled{opacity:.75}
+@media(max-width:760px){.workspace-switcher{width:100%;justify-content:space-between;order:-1}.workspace-switcher select{flex:1;max-width:none}.top{align-items:stretch}.top .actions{flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -791,6 +798,7 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 <header class="top">
  <div class="brand"><div class="brand-logos"><img class="brand-logo-somos" src="assets/logo-somos-software.png" alt="Somos Software"><img class="brand-logo-nuvora" src="assets/logo-nuvora-crm.png" alt="NUVORA CRM Empresarial"></div><small>CRM COMERCIAL + INTELIGENCIA · B10.9</small><div class="session" id="session"></div></div>
  <div class="actions">
+  <div class="workspace-switcher" id="workspaceSwitcher"><label for="workspaceSelect">EMPRESA</label><select id="workspaceSelect" aria-label="Empresa activa" disabled><option>Cargando empresas…</option></select></div>
   <button class="btnx" id="export">Exportar CSV</button>
   <button class="btnx" id="importLocal">Importar locales</button>
   <button class="btnx primary" id="new">+ Nuevo lead</button>
@@ -1380,6 +1388,7 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
   <div class="modal-actions">
    <button class="btnx" id="saleRegisterPayment">Registrar cobro</button>
    <button class="btnx" id="saleMarkDelivered">Marcar entregada</button>
+   <button class="btnx primary" id="saleMarkPaid">Marcar pagada</button>
    <button class="btnx" data-sale-detail-close>Cerrar</button>
   </div>
  </div>
@@ -1556,11 +1565,24 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
  </div>
 </div>
 
-<script src="supabase-config.js?v=B10.11.3"></script>
+<script src="supabase-config.js?v=NV-07.2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-import { CRMStore } from './crm-data.js?v=B10.11.3';
+import { CRMStore } from './crm-data.js?v=NV-07.2';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const workspaceSelect=$('#workspaceSelect');
+function renderWorkspaceSelector(){
+ if(!workspaceSelect)return;
+ const workspaces=CRMStore.getWorkspaces();
+ workspaceSelect.innerHTML='';
+ if(!workspaces.length){workspaceSelect.innerHTML='<option value="">Sin empresas disponibles</option>';workspaceSelect.disabled=true;return;}
+ for(const w of workspaces){const o=document.createElement('option');o.value=w.workspace_id;o.textContent=`${w.workspace_name} · ${w.role_code}`;workspaceSelect.appendChild(o);}
+ workspaceSelect.value=CRMStore.getWorkspaceId()||workspaces[0].workspace_id;
+ workspaceSelect.disabled=workspaces.length<2;
+ workspaceSelect.title=workspaces.length<2?'Solo tienes acceso a una empresa':'Cambiar empresa activa';
+}
+if(workspaceSelect)workspaceSelect.addEventListener('change',async()=>{const ok=await CRMStore.selectWorkspace(workspaceSelect.value);if(ok)location.reload();});
+
 const states=['Nuevo','Contactado','Calificado','Diagnóstico','Agenda','Cotización enviada','Negociación','Ganado','Perdido','Postventa'];
 const cols=states.slice(0,9); let leads=[]; let editing=null; let socialMetrics=[]; let socialAccounts=[]; let commercialEvents=[]; let syncLogs=[]; let socialPosts=[];
 const esc=x=>String(x??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -2328,6 +2350,7 @@ async function openSaleDetail(id){
  $('#saleDetailModal').classList.add('open');
  await renderSalePaymentHistory(s.id);
  const paymentRows=await CRMStore.listSalePayments?.(s.id)||[];const recorded=paymentRows.reduce((n,x)=>n+Number(x.amount||0),0);const undocumented=Math.max(0,Number(s.paid_amount||0)-recorded);$('#saleRegisterPayment').style.display=(bal>0||undocumented>0)?'inline-block':'none';
+ $('#saleMarkPaid').style.display=pay==='Pagada'?'none':'inline-block';
  $('#saleMarkDelivered').style.display=['Entregada','Pagada','Anulada'].includes(s.status)?'none':'inline-block';
 }
 function closeSaleDetail(){$('#saleDetailModal')?.classList.remove('open')}
@@ -2340,45 +2363,37 @@ async function updateCurrentSale(patch){
 async function registerSalePayment(){
  const s=salesRowsCache.find(x=>String(x.id)===String(saleDetailId));if(!s)return;
  const form=$('#salePaymentForm');if(!form)return;
- form.reset();form.elements.amount.max=String(saleBalance(s));
+ form.reset();form.dataset.idempotencyKey=(globalThis.crypto?.randomUUID?globalThis.crypto.randomUUID():`${Date.now()}-${Math.random().toString(16).slice(2)}`);form.elements.amount.max=String(saleBalance(s));
  form.elements.amount.value=String(saleBalance(s));
  const now=new Date();form.elements.payment_date.value=now.toISOString().slice(0,10);
  form.elements.payment_time.value=now.toTimeString().slice(0,5);
- form.elements.amount.max=String(saleBalance(s));form.elements.amount.value=String(saleBalance(s));$('#salePaymentContext').textContent=`Venta ${s.sale_number} · Saldo pendiente ${saleMoney(saleBalance(s))}. Solo se pueden registrar nuevos cobros hasta el monto del saldo pendiente.`;
+ const known=await CRMStore.listSalePayments?.(s.id)||[];const documented=known.reduce((n,x)=>n+Number(x.amount||0),0);const unrecorded=Math.max(0,Number(s.paid_amount||0)-documented);form.elements.amount.max=String(Math.max(saleBalance(s),unrecorded));form.elements.amount.value=String(unrecorded>0?unrecorded:saleBalance(s));$('#salePaymentContext').textContent=`Venta ${s.sale_number} · Saldo pendiente ${saleMoney(saleBalance(s))}. Si registras un importe que ya está incluido en “Pagado”, se documentará como cobro histórico sin sumarlo otra vez.`;
  $('#salePaymentModal').classList.add('open');
 }
 function closeSalePaymentModal(){$('#salePaymentModal')?.classList.remove('open')}
 async function saveSalePayment(e){
  e.preventDefault();const s=salesRowsCache.find(x=>String(x.id)===String(saleDetailId));if(!s)return;
- const form=e.currentTarget,f=form.elements,submit=form.querySelector('button[type="submit"]');
- const amount=Number(f.amount.value||0),balance=saleBalance(s);
+ const f=e.currentTarget.elements,amount=Number(f.amount.value||0),balance=saleBalance(s);
  if(!Number.isFinite(amount)||amount<=0){alert('Ingresa un importe válido mayor que cero.');return}
  if(amount>balance){alert(`El cobro supera el saldo pendiente de ${saleMoney(balance)}.`);return}
  const localDate=f.payment_date.value,localTime=f.payment_time.value;
  if(!localDate||!localTime){alert('Indica la fecha y hora efectiva del cobro.');return}
  const paidAt=new Date(`${localDate}T${localTime}:00`).toISOString();
- const payment={amount,payment_method:f.payment_method.value,payment_date:paidAt,reference:f.reference.value.trim()||null,receipt_number:f.receipt_number.value.trim()||null,notes:f.notes.value.trim()||null};
- const signature=JSON.stringify(payment);
- if(form.dataset.paymentSignature!==signature){
-  form.dataset.paymentSignature=signature;
-  form.dataset.paymentIdempotencyKey=window.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
- }
- payment.idempotency_key=form.dataset.paymentIdempotencyKey;
- if(submit)submit.disabled=true;
- let result=null;
- try{result=await CRMStore.registerSalePayment?.(s.id,payment)}
- catch(err){console.warn('Registro de cobro:',err)}
- if(!result){if(submit)submit.disabled=false;alert('No se pudo confirmar el cobro. Puedes reintentar sin cambiar los datos: se reutilizará la misma clave para evitar duplicados.');return}
- const paymentId=typeof result==='string'?result:(result.id||result.payment_id||result.data?.id||result.data?.payment_id);
+ const result=await CRMStore.registerSalePayment?.(s.id,{
+  amount,payment_method:f.payment_method.value,payment_date:paidAt,
+  reference:f.reference.value.trim()||null,receipt_number:f.receipt_number.value.trim()||null,
+  notes:f.notes.value.trim()||null,idempotency_key:$('#salePaymentForm')?.dataset.idempotencyKey||null
+ });
+ if(!result){alert('No se pudo registrar el cobro. Verifica que hayas ejecutado la migración NV-03.1 en Supabase.');return}
  const file=f.receipt_file?.files?.[0];
  if(file){
+  const paymentId=(typeof result==='string'?result:null)||result.id||result.payment_id||result.data?.id||result.data?.payment_id;
   if(!paymentId){alert('El cobro quedó registrado, pero el servidor no devolvió el ID del movimiento; no se pudo asociar el archivo.');}
   else{
    try{await CRMStore.uploadSalePaymentReceipt(file,s.id,paymentId)}
    catch(err){alert(`El cobro quedó registrado, pero no se pudo adjuntar el comprobante: ${err?.message||'error de almacenamiento'}`)}
   }
  }
- delete form.dataset.paymentSignature;delete form.dataset.paymentIdempotencyKey;
  closeSalePaymentModal();salesRowsCache=await listSales();renderSales();
  if(salePaymentReturnToEdit){salePaymentReturnToEdit=false;await openSaleModal(s.id)}
  else await openSaleDetail(s.id);
@@ -2395,7 +2410,7 @@ async function renderSalePaymentHistory(saleId){
  host.innerHTML=rows.map(p=>`<div class="sale-detail-card" style="margin-bottom:8px"><span>${saleDate(p.payment_date)} · ${esc((p.payment_date||'').slice(11,16)||'')}</span><b>${saleMoney(p.amount)} · ${esc(p.payment_method||'—')}</b><div class="module-note">Referencia: ${esc(p.reference||'—')} · Comprobante: ${esc(p.receipt_number||'—')}</div>${p.notes?`<div class="module-note">${esc(p.notes)}</div>`:''}${p.receipt_path?`<button type="button" class="btnx" data-open-payment-receipt="${esc(p.id)}">Ver / descargar comprobante</button>`:''}</div>`).join('');
 }
 async function markSaleDelivered(){await updateCurrentSale({status:'Entregada'})}
-async function markSalePaid(){return registerSalePayment()}
+async function markSalePaid(){const s=salesRowsCache.find(x=>String(x.id)===String(saleDetailId));if(!s)return;await updateCurrentSale({status:'Pagada',paid_amount:Number(s.total||0),payment_status:'Pagada'})}
 async function convertQuoteToSale(id){
  const q=quoteRowsCache.find(x=>String(x.id)===String(id));if(!q)return;
  if(q.status!=='Aceptada'){alert('Solo una cotización Aceptada puede convertirse en venta.');return}
@@ -2979,7 +2994,12 @@ if($('#activitySearch')) $('#activitySearch').oninput=renderActivities;
 if($('#catalogNew'))$('#catalogNew').onclick=()=>openCatalogModal();if($('#catalogRefresh'))$('#catalogRefresh').onclick=renderCatalog;if($('#catalogSearch'))$('#catalogSearch').oninput=renderCatalog;if($('#catalogType'))$('#catalogType').onchange=renderCatalog;if($('#catalogState'))$('#catalogState').onchange=renderCatalog;if($('#catalogCategory'))$('#catalogCategory').onchange=renderCatalog;if($('#catalogForm'))$('#catalogForm').onsubmit=saveCatalog;$$('[data-catalog-close]').forEach(x=>x.onclick=closeCatalogModal);if($('#quoteCatalogAdd'))$('#quoteCatalogAdd').onclick=addCatalogItemToQuote;
 if($('#quoteRefresh'))$('#quoteRefresh').onclick=renderQuotes;if($('#quoteSearch'))$('#quoteSearch').oninput=renderQuotes;if($('#quoteStatus'))$('#quoteStatus').onchange=renderQuotes;if($('#quoteNew'))$('#quoteNew').onclick=()=>openQuoteModal();if($('#quoteAddItem'))$('#quoteAddItem').onclick=()=>{quoteItems.push({name:'',qty:1,price:0,description:''});renderQuoteItems();renderQuoteSummary()};if($('#quoteForm'))$('#quoteForm').onsubmit=saveQuote;$$('[data-quote-close]').forEach(x=>x.onclick=closeQuoteModal);$$('[data-quote-detail-close]').forEach(x=>x.onclick=closeQuoteDetail);if($('#quotePrint'))$('#quotePrint').onclick=printQuote;if($('#quoteWhatsApp'))$('#quoteWhatsApp').onclick=()=>{const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(q&&q.customer_phone)window.open(`https://wa.me/${String(q.customer_phone).replace(/\D/g,'')}?text=${encodeURIComponent(quoteMessage(q))}`,'_blank');else alert('La cotización no tiene teléfono/WhatsApp.');};if($('#quoteEmail'))$('#quoteEmail').onclick=()=>{const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(q&&q.customer_email)window.location.href=`mailto:${q.customer_email}?subject=${encodeURIComponent('Cotización '+q.quote_number+' · Somos Software')}&body=${encodeURIComponent(quoteMessage(q))}`;else alert('La cotización no tiene correo.');};if($('#quoteAccept'))$('#quoteAccept').onclick=acceptQuote;if($('#quoteConvertSale'))$('#quoteConvertSale').onclick=()=>convertQuoteToSale(quoteDetailId);
 
-if($('#salesRefresh'))$('#salesRefresh').onclick=async()=>{salesRowsCache=await listSales();renderSales()};if($('#salesSearch'))$('#salesSearch').oninput=renderSales;if($('#salesStatus'))$('#salesStatus').onchange=renderSales;if($('#salesPayment'))$('#salesPayment').onchange=renderSales;if($('#saleNew'))$('#saleNew').onclick=()=>openSaleModal();if($('#saleForm'))$('#saleForm').onsubmit=saveSale;$$('[data-sale-close]').forEach(x=>x.onclick=closeSaleModal);$$('[data-sale-detail-close]').forEach(x=>x.onclick=closeSaleDetail);if($('#saleRegisterPayment'))$('#saleRegisterPayment').onclick=registerSalePayment;if($('#saleEditRegisterPayment'))$('#saleEditRegisterPayment').onclick=()=>{salePaymentReturnToEdit=true;registerSalePayment()};if($('#salePaymentForm'))$('#salePaymentForm').onsubmit=saveSalePayment;document.addEventListener('click',e=>{const b=e.target.closest('[data-open-payment-receipt]');if(b)openSalePaymentReceipt(b.dataset.openPaymentReceipt)});$$('[data-payment-close]').forEach(x=>x.onclick=closeSalePaymentModal);if($('#saleMarkDelivered'))$('#saleMarkDelivered').onclick=markSaleDelivered;
+if($('#salesRefresh'))$('#salesRefresh').onclick=async()=>{salesRowsCache=await listSales();renderSales()};if($('#salesSearch'))$('#salesSearch').oninput=renderSales;if($('#salesStatus'))$('#salesStatus').onchange=renderSales;if($('#salesPayment'))$('#salesPayment').onchange=renderSales;if($('#saleNew'))$('#saleNew').onclick=()=>openSaleModal();if($('#saleForm'))$('#saleForm').onsubmit=saveSale;$$('[data-sale-close]').forEach(x=>x.onclick=closeSaleModal);$$('[data-sale-detail-close]').forEach(x=>x.onclick=closeSaleDetail);if($('#saleRegisterPayment'))$('#saleRegisterPayment').onclick=registerSalePayment;if($('#saleEditRegisterPayment'))$('#saleEditRegisterPayment').onclick=()=>{salePaymentReturnToEdit=true;registerSalePayment()};if($('#salePaymentForm')){
+ $('#salePaymentForm').onsubmit=saveSalePayment;
+ const rotatePaymentKey=e=>{if(e.target?.name!=='receipt_file')e.currentTarget.dataset.idempotencyKey=(globalThis.crypto?.randomUUID?globalThis.crypto.randomUUID():`${Date.now()}-${Math.random().toString(16).slice(2)}`)};
+ $('#salePaymentForm').addEventListener('input',rotatePaymentKey);
+ $('#salePaymentForm').addEventListener('change',rotatePaymentKey);
+}document.addEventListener('click',e=>{const b=e.target.closest('[data-open-payment-receipt]');if(b)openSalePaymentReceipt(b.dataset.openPaymentReceipt)});$$('[data-payment-close]').forEach(x=>x.onclick=closeSalePaymentModal);if($('#saleMarkDelivered'))$('#saleMarkDelivered').onclick=markSaleDelivered;if($('#saleMarkPaid'))$('#saleMarkPaid').onclick=markSalePaid;
 
 if($('#documentNew'))$('#documentNew').onclick=()=>openDocumentModal();if($('#documentFromSale'))$('#documentFromSale').onclick=()=>openDocumentModal('',true);if($('#documentSaleSource'))$('#documentSaleSource').onchange=e=>setDocumentSaleFields(e.target.value);if($('#documentForm'))$('#documentForm').onsubmit=saveDocument;$$('[data-document-close]').forEach(x=>x.onclick=closeDocumentModal);if($('#documentsRefresh'))$('#documentsRefresh').onclick=renderDocuments;if($('#documentSearch'))$('#documentSearch').oninput=renderDocuments;if($('#documentDirection'))$('#documentDirection').onchange=renderDocuments;if($('#documentType'))$('#documentType').onchange=renderDocuments;
 if($('#expenseCategoryNew'))$('#expenseCategoryNew').onclick=()=>{const form=$('#expenseCategoryForm');if(form){form.hidden=!form.hidden;if(!form.hidden)form.elements.name.focus()}};
@@ -3110,7 +3130,7 @@ async function waLoadConversationList(){
    if(!g.name||g.name===phone){if(m.contact_name)g.name=m.contact_name;}
    if(new Date(m.message_timestamp||0)>new Date(g.latest.message_timestamp||0))g.latest=m;
   }
-  const {data:contacts,error:contactsError}=await client.from('contacts').select('name,phone').limit(5000);
+  const {data:contacts,error:contactsError}=await client.from('contacts').select('name,phone').eq('workspace_id',CRMStore.getWorkspaceId()).limit(5000);
   if(contactsError)console.warn('No se pudieron cargar nombres de contactos:',contactsError.message);
   const names=new Map((contacts||[]).map(c=>[waCleanPhone(c.phone),c.name]).filter(x=>x[0]));
   waConversationCache=Array.from(groups.values()).map(g=>{
@@ -3348,7 +3368,7 @@ if($('#calFilterPlatform'))$('#calFilterPlatform').onchange=renderCalendar;if($(
 renderWaContacts();
 waLoadConversationList();
 
-CRMStore.onStateChange=({authenticated,email,mode})=>{$('#logout').style.display=authenticated?'inline-block':'none';$('#session').innerHTML=authenticated?`<span>Sesión:</span> <b>${esc(email||'usuario')}</b>`:`<span>Modo:</span> <b>${mode==='supabase'?'Supabase':'local'}</b>`;if(authenticated){$('#loginError').classList.remove('show');$('#modeNote').textContent='Sesión activa. CRM + inteligencia comercial disponibles.';startRealtime().catch(console.warn);waCheckReception(false).catch(console.warn);waLoadConversationList().catch(console.warn)}else if(mode==='supabase')$('#modeNote').textContent='Supabase conectado. Inicia sesión o crea una cuenta.';else $('#modeNote').textContent='No se pudo conectar con Supabase.'};
+CRMStore.onStateChange=({authenticated,email,mode})=>{renderWorkspaceSelector();$('#logout').style.display=authenticated?'inline-block':'none';$('#session').innerHTML=authenticated?`<span>Sesión:</span> <b>${esc(email||'usuario')}</b>`:`<span>Modo:</span> <b>${mode==='supabase'?'Supabase':'local'}</b>`;if(authenticated){$('#loginError').classList.remove('show');$('#modeNote').textContent='Sesión activa. CRM + inteligencia comercial disponibles.';startRealtime().catch(console.warn);waCheckReception(false).catch(console.warn);waLoadConversationList().catch(console.warn)}else if(mode==='supabase')$('#modeNote').textContent='Supabase conectado. Inicia sesión o crea una cuenta.';else $('#modeNote').textContent='No se pudo conectar con Supabase.'};
 function showAuthError(message){const el=$('#loginError');el.textContent=message;el.classList.add('show')}function clearAuthError(){const el=$('#loginError');el.textContent='';el.classList.remove('show')}
 $('#loginForm').onsubmit=async e=>{e.preventDefault();clearAuthError();const d=Object.fromEntries(new FormData(e.currentTarget).entries());const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Validando…';try{const r=await CRMStore.login(d.email.trim(),d.password);if(!r.ok){let msg=r.error||'No fue posible iniciar sesión.';if(/email not confirmed|email_not_confirmed/i.test(msg))msg='El correo todavía no está confirmado. Revisa tu correo y confirma la cuenta antes de iniciar sesión.';if(/invalid login credentials/i.test(msg))msg='Correo o contraseña incorrectos. Si acabas de crear la cuenta, confirma primero el correo.';showAuthError(msg)}else{$('#login').classList.remove('open');await load()}}catch(err){showAuthError(err?.message||'Error inesperado al iniciar sesión.')}finally{btn.disabled=false;btn.textContent='Iniciar sesión'}};
 document.getElementById('createAccount').addEventListener('click',ev=>{ev.preventDefault();const email=$('#loginForm input[name=email]').value.trim();const password=$('#loginForm input[name=password]').value;$('#signupEmail').value=email;$('#signupPassword').value=password;$('#signupPassword2').value='';$('#signupError').classList.remove('show');$('#signupError').textContent='';$('#signupNote').textContent='Supabase conectado. Completa los datos para crear tu cuenta.';const panel=$('#signup');panel.style.setProperty('display','grid','important');panel.classList.add('open')});
@@ -3357,7 +3377,7 @@ $('#signupForm').onsubmit=async e=>{e.preventDefault();const email=$('#signupEma
 $('#resetPassword').onclick=async()=>{clearAuthError();const email=$('#loginForm input[name=email]').value.trim();if(!email){showAuthError('Escribe primero tu correo para recuperar la contraseña.');return}try{const client=window.__SOMOS_SUPABASE_CLIENT__;if(!client){showAuthError('El motor de Supabase todavía no está disponible.');return}const{error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.href.split('#')[0]});if(error)showAuthError(error.message);else showAuthError('Te enviamos un enlace para restablecer la contraseña. Revisa tu correo y spam.')}catch(err){showAuthError(err?.message||'No fue posible solicitar la recuperación.')}};
 async function load(){const remote=await CRMStore.list();leads=(remote?.length?remote:localLeads()).map(normalize);render();if(CRMStore.authenticated){await renderSocial();await renderExecutive();await renderAttribution();quoteRowsCache=await listQuotes();salesRowsCache=await listSales();if(document.getElementById('view-sales')?.classList.contains('active'))renderSales()}}
 let realtimeChannel=null;async function startRealtime(){if(!CRMStore.authenticated||realtimeChannel)return;realtimeChannel=await CRMStore.subscribeRealtime?.(async({table})=>{if(table==='contacts'||table==='contact_activities')await renderContacts();if(table==='whatsapp_messages'){await waLoadConversationList();if(waSelectedPhone)await waLoadConversation(waSelectedPhone)}if(table==='social_publication_calendar')await renderCalendar();if(table==='social_posts'||table==='social_metrics')await renderSocial();if(table==='crm_quotes'&&document.getElementById('view-quotes')?.classList.contains('active'))await renderQuotes();if(table==='crm_catalog'&&document.getElementById('view-catalog')?.classList.contains('active'))await renderCatalog();if(table==='crm_sales'&&document.getElementById('view-sales')?.classList.contains('active')){salesRowsCache=await listSales();renderSales()}});}
-try{await CRMStore.init();if(CRMStore.authenticated){$('#login').classList.remove('open');$('#signup').style.display='none'}else{$('#login').classList.add('open');$('#signup').style.display='none'}if(!CRMStore.requiresLogin)showAuthError('No se pudo conectar con Supabase. Revisa la URL, la publishable key y la conexión a Internet.')}catch(initErr){console.error(initErr);$('#login').classList.add('open');showAuthError('No se pudo inicializar Supabase: '+(initErr?.message||'error desconocido'))}await load();
+try{await CRMStore.init();renderWorkspaceSelector();if(CRMStore.authenticated){$('#login').classList.remove('open');$('#signup').style.display='none'}else{$('#login').classList.add('open');$('#signup').style.display='none'}if(!CRMStore.requiresLogin)showAuthError('No se pudo conectar con Supabase. Revisa la URL, la publishable key y la conexión a Internet.')}catch(initErr){console.error(initErr);$('#login').classList.add('open');showAuthError('No se pudo inicializar Supabase: '+(initErr?.message||'error desconocido'))}await load();
 if(CRMStore.authenticated){await startRealtime();await waCheckReception(false);await waLoadConversationList()}else{waSetReception('Inicia sesión para diagnosticar la recepción de WhatsApp')}
 </script>
 </body></html>

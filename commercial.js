@@ -2,10 +2,10 @@
       // B9.4: if Supabase is configured, also centralize the lead. Local storage remains the fallback.
       try{
         const cfg=window.SOMOS_SUPABASE||{};
-        if(cfg.enabled&&cfg.url&&cfg.anonKey&&!cfg.anonKey.includes("YOUR_")){
+        if(cfg.enabled&&cfg.url&&cfg.anonKey&&cfg.workspaceId&&!cfg.anonKey.includes("YOUR_")){
           const mod=await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
           const client=mod.createClient(cfg.url,cfg.anonKey);
-          const payload={...lead,external_id:lead.id,state:lead.state||lead.status||"Nuevo",next_date:lead.next_date||lead.next_action_date||null}; delete payload.id; delete payload.status; delete payload.next_action_date;
+          const payload={...lead,workspace_id:cfg.workspaceId,external_id:lead.id,state:lead.state||lead.status||"Nuevo",next_date:lead.next_date||lead.next_action_date||null}; delete payload.id; delete payload.status; delete payload.next_action_date;
           const {error}=await client.from("leads").insert(payload);
           if(!error)localStorage.setItem("somos_leads_pending",JSON.stringify(arr.filter(x=>x.id!==lead.id)));
           else console.warn("CRM central no disponible; se conserva lead local.",error);

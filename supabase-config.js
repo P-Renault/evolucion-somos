@@ -4,5 +4,7 @@
 window.SOMOS_SUPABASE = Object.freeze({
   enabled: true,
   url: "https://yhfwuipuhavhngubmxxm.supabase.co",
-  anonKey: "sb_publishable_kkfUzY8Qb5-C_y90hf1CYw_toGAiMgR"
+  anonKey: "sb_publishable_kkfUzY8Qb5-C_y90hf1CYw_toGAiMgR",
+  // Identificador público del workspace propietario de este formulario.
+  workspaceId: "677b0b3c-5fb2-4309-adb4-be7d50b3faae"
 });

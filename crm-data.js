@@ -8,6 +8,20 @@ let authUser = null;
 let authReady = false;
 let socialWorkspaceId = null;
 let socialWorkspacePromise = null;
+let crmWorkspaces = [];
+let crmWorkspaceId = null;
+const crmWorkspaceStorageKey = 'nuvora_crm_active_workspace';
+async function loadCrmWorkspaces(){
+ if(!sb||!authUser){crmWorkspaces=[];crmWorkspaceId=null;return[];}
+ const {data,error}=await sb.rpc('crm_list_my_workspaces');
+ if(error){console.error('CRM workspaces:',error);crmWorkspaces=[];crmWorkspaceId=null;return[];}
+ crmWorkspaces=Array.isArray(data)?data:[];
+ let saved=null;try{saved=localStorage.getItem(crmWorkspaceStorageKey)}catch(e){}
+ crmWorkspaceId=crmWorkspaces.some(w=>w.workspace_id===saved)?saved:(crmWorkspaces[0]?.workspace_id||null);
+ try{if(crmWorkspaceId)localStorage.setItem(crmWorkspaceStorageKey,crmWorkspaceId);else localStorage.removeItem(crmWorkspaceStorageKey)}catch(e){}
+ return crmWorkspaces;
+}
+function currentCrmWorkspaceId(){return crmWorkspaceId;}
 async function ensureSocialWorkspace(){
  if(!sb||!authUser)return null;
  if(socialWorkspaceId)return socialWorkspaceId;
@@ -21,7 +35,7 @@ async function ensureSocialWorkspace(){
  try{return await socialWorkspacePromise;}finally{socialWorkspacePromise=null;}
 }
 const listeners = new Set();
-function notify(){const state={authenticated:!!authUser,email:authUser?.email||'',mode:sb?'supabase':'local'};listeners.forEach(fn=>{try{fn(state)}catch(e){console.error('CRMStore listener:',e)}})}
+function notify(){const state={authenticated:!!authUser,email:authUser?.email||'',mode:sb?'supabase':'local',workspaceId:crmWorkspaceId,workspaces:crmWorkspaces};listeners.forEach(fn=>{try{fn(state)}catch(e){console.error('CRMStore listener:',e)}})}
 function makePersistentStorage(){return{getItem(k){try{return localStorage.getItem(k)}catch(e){return null}},setItem(k,v){try{localStorage.setItem(k,v)}catch(e){}},removeItem(k){try{localStorage.removeItem(k)}catch(e){}}}}
 async function initSupabase(){
  if(!cfg.enabled||!cfg.url||!cfg.anonKey||cfg.anonKey.includes('YOUR_'))return false;
@@ -31,12 +45,15 @@ async function initSupabase(){
   sb=createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:makePersistentStorage()}});
   window.__SOMOS_SUPABASE_CLIENT__=sb;
   const {data,error}=await sb.auth.getSession();if(error)throw error;authUser=data?.session?.user||null;
-  sb.auth.onAuthStateChange((_event,session)=>{authUser=session?.user||null;socialWorkspaceId=null;socialWorkspacePromise=null;notify()});authReady=true;notify();return true;
+  sb.auth.onAuthStateChange(async(_event,session)=>{authUser=session?.user||null;socialWorkspaceId=null;socialWorkspacePromise=null;crmWorkspaces=[];crmWorkspaceId=null;if(authUser)await loadCrmWorkspaces();notify()});authReady=true;if(authUser)await loadCrmWorkspaces();notify();return true;
  }catch(e){console.error('Supabase init error:',e);sb=null;authReady=false;notify();return false}
 }
 export const CRMStore={
- async init(){await initSupabase();if(sb&&authUser)await ensureSocialWorkspace();notify();return!!sb},
+ async init(){await initSupabase();if(sb&&authUser){await ensureSocialWorkspace();await loadCrmWorkspaces();}notify();return!!sb},
  async getSocialWorkspace(){return await ensureSocialWorkspace();},
+ getWorkspaces(){return crmWorkspaces.slice()},
+ getWorkspaceId(){return crmWorkspaceId},
+ async selectWorkspace(id){if(!crmWorkspaces.some(w=>w.workspace_id===id))return false;crmWorkspaceId=id;try{localStorage.setItem(crmWorkspaceStorageKey,id)}catch(e){}notify();return true},
  async startInstagramOAuth(){
   if(!sb||!authUser)return{ok:false,error:'Debes iniciar sesión en el CRM.'};
   const workspaceId=await ensureSocialWorkspace();
@@ -72,26 +89,26 @@ export const CRMStore={
    return{ok:data?.ok!==false,connections,error:data?.error||data?.message||null};
   }catch(e){return{ok:false,error:e?.message||String(e),connections:[]}}
  },
- async login(email,password){if(!sb)return{ok:false,error:'Supabase no está disponible. Recarga la página e inténtalo nuevamente.'};const{data,error}=await sb.auth.signInWithPassword({email,password});if(error)return{ok:false,error:error.message,code:error.code||'',status:error.status||0};authUser=data?.user||null;notify();return{ok:true}},
- async signUp(email,password){if(!sb)return{ok:false,error:'Supabase no está disponible. Recarga la página e inténtalo nuevamente.'};const redirectTo=window.location.href.split('#')[0];const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:redirectTo}});if(error)return{ok:false,error:error.message,code:error.code||'',status:error.status||0};authUser=data?.session?.user||null;notify();return{ok:true,confirmed:!!data?.session,user:data?.user||null,emailConfirmationRequired:!data?.session&&!!data?.user,confirmationSentAt:data?.user?.confirmation_sent_at||null}},
- async logout(){if(sb){const{error}=await sb.auth.signOut({scope:'local'});if(error)console.warn('Supabase signOut:',error)}authUser=null;notify()},
- async list(){if(!sb||!authUser)return[];const{data,error}=await sb.from('leads').select('*').order('created_at',{ascending:false});if(error){console.error('Supabase leads:',error);return[]}return data||[]},
- async upsert(lead){if(!sb||!authUser)return null;const payload={...lead,external_id:lead.external_id||lead.id,state:lead.state||lead.status||'Nuevo',next_date:lead.next_date||lead.next_action_date||null};delete payload.id;delete payload.status;delete payload.next_action_date;const{data,error}=await sb.from('leads').upsert(payload,{onConflict:'external_id'}).select().single();if(error){console.error(error);alert('No fue posible guardar en Supabase: '+error.message);return null}return data},
- async updateLead(id,patch){if(!sb||!authUser||!id)return null;const {data,error}=await sb.from('leads').update(patch).eq('id',id).select().single();if(error){console.warn('leads update:',error);return null}return data},
- async importMany(items){if(!sb||!authUser)return false;const payload=items.map(x=>{const y={...x,external_id:x.external_id||x.id,state:x.state||x.status||'Nuevo',next_date:x.next_date||x.next_action_date||null};delete y.id;delete y.status;delete y.next_action_date;return y});const{error}=await sb.from('leads').upsert(payload,{onConflict:'external_id'});if(error){console.error(error);return false}return true},
+ async login(email,password){if(!sb)return{ok:false,error:'Supabase no está disponible. Recarga la página e inténtalo nuevamente.'};const{data,error}=await sb.auth.signInWithPassword({email,password});if(error)return{ok:false,error:error.message,code:error.code||'',status:error.status||0};authUser=data?.user||null;await loadCrmWorkspaces();if(!crmWorkspaces.length){await ensureSocialWorkspace();await loadCrmWorkspaces();}notify();return{ok:true}},
+ async signUp(email,password){if(!sb)return{ok:false,error:'Supabase no está disponible. Recarga la página e inténtalo nuevamente.'};const redirectTo=window.location.href.split('#')[0];const{data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:redirectTo}});if(error)return{ok:false,error:error.message,code:error.code||'',status:error.status||0};authUser=data?.session?.user||null;if(authUser){await loadCrmWorkspaces();if(!crmWorkspaces.length){await ensureSocialWorkspace();await loadCrmWorkspaces();}}notify();return{ok:true,confirmed:!!data?.session,user:data?.user||null,emailConfirmationRequired:!data?.session&&!!data?.user,confirmationSentAt:data?.user?.confirmation_sent_at||null}},
+ async logout(){if(sb){const{error}=await sb.auth.signOut({scope:'local'});if(error)console.warn('Supabase signOut:',error)}authUser=null;crmWorkspaces=[];crmWorkspaceId=null;notify()},
+ async list(){if(!sb||!authUser||!crmWorkspaceId)return[];const{data,error}=await sb.from('leads').select('*').eq('workspace_id',crmWorkspaceId).order('created_at',{ascending:false});if(error){console.error('Supabase leads:',error);return[]}return data||[]},
+ async upsert(lead){if(!sb||!authUser||!crmWorkspaceId)return null;const payload={...lead,workspace_id:crmWorkspaceId,external_id:lead.external_id||lead.id,state:lead.state||lead.status||'Nuevo',next_date:lead.next_date||lead.next_action_date||null};delete payload.id;delete payload.status;delete payload.next_action_date;const{data,error}=await sb.from('leads').upsert(payload,{onConflict:'workspace_id,external_id'}).select().single();if(error){console.error(error);alert('No fue posible guardar en Supabase: '+error.message);return null}return data},
+ async updateLead(id,patch){if(!sb||!authUser||!crmWorkspaceId||!id)return null;const {data,error}=await sb.from('leads').update({...patch,workspace_id:crmWorkspaceId}).eq('workspace_id',crmWorkspaceId).eq('id',id).select().single();if(error){console.warn('leads update:',error);return null}return data},
+ async importMany(items){if(!sb||!authUser||!crmWorkspaceId)return false;const payload=items.map(x=>{const y={...x,workspace_id:crmWorkspaceId,external_id:x.external_id||x.id,state:x.state||x.status||'Nuevo',next_date:x.next_date||x.next_action_date||null};delete y.id;delete y.status;delete y.next_action_date;return y});const{error}=await sb.from('leads').upsert(payload,{onConflict:'workspace_id,external_id'});if(error){console.error(error);return false}return true},
  async saveLeadIntelligence(rows){if(!sb||!authUser||!rows?.length)return false;const payload=rows.map(x=>({...x,calculated_at:new Date().toISOString()}));const{error}=await sb.from('lead_intelligence').upsert(payload,{onConflict:'lead_id'});if(error){console.warn('lead_intelligence:',error);return false}return true},
  async listLeadIntelligence(){if(!sb||!authUser)return[];const{data,error}=await sb.from('lead_intelligence').select('*');if(error){console.warn('lead_intelligence:',error);return[]}return data||[]},
  async listSocialAccounts(){if(!sb||!authUser)return[];const{data,error}=await sb.from('social_accounts').select('*').order('platform');if(error){console.warn('social_accounts:',error);return[]}return data||[]},
  async listSocialMetrics(days=90){if(!sb||!authUser)return[];const from=new Date(Date.now()-days*86400000).toISOString().slice(0,10);const{data,error}=await sb.from('social_metrics').select('*').gte('metric_date',from).order('metric_date',{ascending:true});if(error){console.warn('social_metrics:',error);return[]}return data||[]},
  async saveSocialMetric(metric){if(!sb||!authUser)return false;const{error}=await sb.from('social_metrics').upsert(metric,{onConflict:'platform,account_id,metric_date'});if(error){console.warn('social_metrics:',error);return false}return true},
- async listEvents(days=90){if(!sb||!authUser)return[];const from=new Date(Date.now()-days*86400000).toISOString();const{data,error}=await sb.from('commercial_events').select('*').gte('created_at',from).order('created_at',{ascending:false});if(error){console.warn('commercial_events:',error);return[]}return data||[]},
+ async listEvents(days=90){if(!sb||!authUser||!crmWorkspaceId)return[];const from=new Date(Date.now()-days*86400000).toISOString();const{data,error}=await sb.from('commercial_events').select('*').eq('workspace_id',crmWorkspaceId).gte('created_at',from).order('created_at',{ascending:false});if(error){console.warn('commercial_events:',error);return[]}return data||[]},
  async listSocialSyncLogs(limit=20){if(!sb||!authUser)return[];const{data,error}=await sb.from('social_sync_logs').select('*').order('started_at',{ascending:false}).limit(limit);if(error){console.warn('social_sync_logs:',error);return[]}return data||[]},
 
  async listSocialPosts(limit=50){if(!sb||!authUser)return[];const{data,error}=await sb.from('social_posts').select('*').order('published_at',{ascending:false}).limit(limit);if(error){console.warn('social_posts:',error);return[]}return data||[]},
- async listContacts(query=''){if(!sb||!authUser)return[];let q=sb.from('contacts').select('*').order('updated_at',{ascending:false});if(query){const x=query.replace(/[,()]/g,' ');q=q.or(`name.ilike.%${x}%,phone.ilike.%${x}%,email.ilike.%${x}%,business.ilike.%${x}%`)}const{data,error}=await q.limit(200);if(error){console.warn('contacts:',error);return[]}return data||[]},
- async saveContact(contact){if(!sb||!authUser)return null;const payload={...contact};delete payload.id;const{data,error}=await sb.from('contacts').upsert(payload,{onConflict:'phone'}).select().single();if(error){console.warn('contacts save:',error);return null}return data},
- async updateContact(id,patch){if(!sb||!authUser||!id)return null;const{data,error}=await sb.from('contacts').update(patch).eq('id',id).select().single();if(error){console.warn('contacts update:',error);return null}return data},
- async deleteContact(id){if(!sb||!authUser||!id)return false;const{error}=await sb.from('contacts').delete().eq('id',id);if(error){console.warn('contacts delete:',error);return false}return true},
+ async listContacts(query=''){if(!sb||!authUser||!crmWorkspaceId)return[];let q=sb.from('contacts').select('*').eq('workspace_id',crmWorkspaceId).order('updated_at',{ascending:false});if(query){const x=query.replace(/[,()]/g,' ');q=q.or(`name.ilike.%${x}%,phone.ilike.%${x}%,email.ilike.%${x}%,business.ilike.%${x}%`)}const{data,error}=await q.limit(200);if(error){console.warn('contacts:',error);return[]}return data||[]},
+ async saveContact(contact){if(!sb||!authUser||!crmWorkspaceId)return null;const payload={...contact,workspace_id:crmWorkspaceId};delete payload.id;const{data,error}=await sb.from('contacts').upsert(payload,{onConflict:'workspace_id,phone'}).select().single();if(error){console.warn('contacts save:',error);return null}return data},
+ async updateContact(id,patch){if(!sb||!authUser||!crmWorkspaceId||!id)return null;const{data,error}=await sb.from('contacts').update({...patch,workspace_id:crmWorkspaceId}).eq('workspace_id',crmWorkspaceId).eq('id',id).select().single();if(error){console.warn('contacts update:',error);return null}return data},
+ async deleteContact(id){if(!sb||!authUser||!crmWorkspaceId||!id)return false;const{error}=await sb.from('contacts').delete().eq('workspace_id',crmWorkspaceId).eq('id',id);if(error){console.warn('contacts delete:',error);return false}return true},
  async listContactActivities(contactId){if(!sb||!authUser||!contactId)return[];const{data,error}=await sb.from('contact_activities').select('*').eq('contact_id',contactId).order('activity_at',{ascending:false}).limit(100);if(error){console.warn('contact_activities:',error);return[]}return data||[]},
  async saveContactActivity(activity){if(!sb||!authUser)return null;const payload={...activity};delete payload.id;const{data,error}=await sb.from('contact_activities').insert(payload).select().single();if(error){console.warn('contact_activities save:',error);return null}return data},
  async listPublicationCalendar(month){if(!sb||!authUser)return[];const org=await ensureSocialWorkspace();if(!org)return[];const start=`${month}-01`;const d=new Date(`${month}-01T00:00:00`);d.setMonth(d.getMonth()+1);const end=d.toISOString().slice(0,10);const{data,error}=await sb.from('social_publication_calendar').select('*').eq('organization_id',org).gte('scheduled_at',start).lt('scheduled_at',end).order('scheduled_at',{ascending:true});if(error){console.warn('social_publication_calendar:',error);return[]}return data||[]},
@@ -142,9 +159,9 @@ export const CRMStore={
  async updatePublication(id,patch){if(!sb||!authUser||!id)return null;const org=await ensureSocialWorkspace();if(!org)return null;const safePatch={...patch};delete safePatch.organization_id;const{data,error}=await sb.from('social_publication_calendar').update(safePatch).eq('id',id).eq('organization_id',org).select().single();if(error){console.warn('publication calendar update:',error);return null}return data},
  async deletePublication(id){if(!sb||!authUser||!id)return false;const org=await ensureSocialWorkspace();if(!org)return false;const{error}=await sb.from('social_publication_calendar').delete().eq('id',id).eq('organization_id',org);if(error){console.warn('publication calendar delete:',error);return false}return true},
  async listContactsRange(days=3650){
-  if(!sb||!authUser)return[];
+  if(!sb||!authUser||!crmWorkspaceId)return[];
   const from=new Date(Date.now()-days*86400000).toISOString();
-  const {data,error}=await sb.from('contacts').select('*').gte('created_at',from).order('created_at',{ascending:true}).limit(1000);
+  const {data,error}=await sb.from('contacts').select('*').eq('workspace_id',crmWorkspaceId).gte('created_at',from).order('created_at',{ascending:true}).limit(1000);
   if(error){console.warn('contacts range:',error);return[]} return data||[];
  },
  async listContactActivitiesRange(days=365){
@@ -154,9 +171,9 @@ export const CRMStore={
   if(error){console.warn('contact_activities range:',error);return[]} return data||[];
  },
  async listLeadActivitiesRange(days=365){
-  if(!sb||!authUser)return[];
+  if(!sb||!authUser||!crmWorkspaceId)return[];
   const from=new Date(Date.now()-days*86400000).toISOString();
-  const {data,error}=await sb.from('lead_activities').select('*').gte('created_at',from).order('created_at',{ascending:true}).limit(2000);
+  const {data,error}=await sb.from('lead_activities').select('*').eq('workspace_id',crmWorkspaceId).gte('created_at',from).order('created_at',{ascending:true}).limit(2000);
   if(error){console.warn('lead_activities range:',error);return[]} return data||[];
  },
  async listWhatsAppMessagesRange(days=365){
@@ -199,7 +216,8 @@ export const CRMStore={
   if(!sb||!authUser||!customer?.customer_name)return null;
   const phone=String(customer.customer_phone||'').replace(/\D/g,'');
   const email=String(customer.customer_email||'').trim().toLowerCase();
-  let q=sb.from('contacts').select('*').limit(1000);
+  if(!crmWorkspaceId)return null;
+  let q=sb.from('contacts').select('*').eq('workspace_id',crmWorkspaceId).limit(1000);
   if(phone)q=q.not('phone','is',null);
   else if(email)q=q.not('email','is',null);
   else return null;
@@ -207,66 +225,66 @@ export const CRMStore={
   if(error){console.warn('commercial contact lookup:',error);return null;}
   const rows=data||[];
   let match=phone?rows.find(x=>String(x.phone||'').replace(/\D/g,'')===phone):rows.find(x=>String(x.email||'').trim().toLowerCase()===email);
-  const patch={name:String(customer.customer_name).trim(),business:customer.customer_business||null,email:customer.customer_email||null,phone:customer.customer_phone||null,contact_type:'Cliente',lead_id:customer.lead_id||null,source:'CRM comercial'};
+  const patch={workspace_id:crmWorkspaceId,name:String(customer.customer_name).trim(),business:customer.customer_business||null,email:customer.customer_email||null,phone:customer.customer_phone||null,contact_type:'Cliente',lead_id:customer.lead_id||null,source:'CRM comercial'};
   if(match){
    const update={};
    for(const k of ['name','business','email','phone','lead_id'])if((!match[k]||k==='lead_id')&&patch[k])update[k]=patch[k];
-   if(Object.keys(update).length){const{data:updated,error:updateError}=await sb.from('contacts').update(update).eq('id',match.id).select().single();if(updateError)console.warn('commercial contact update:',updateError);else match=updated||match;}
+   if(Object.keys(update).length){const{data:updated,error:updateError}=await sb.from('contacts').update(update).eq('workspace_id',crmWorkspaceId).eq('id',match.id).select().single();if(updateError)console.warn('commercial contact update:',updateError);else match=updated||match;}
    return match.id;
   }
   let result;
-  if(phone){const{data:created,error:createError}=await sb.from('contacts').upsert(patch,{onConflict:'phone'}).select().single();if(createError){console.warn('commercial contact create:',createError);return null;}result=created;}
+  if(phone){const{data:created,error:createError}=await sb.from('contacts').upsert(patch,{onConflict:'workspace_id,phone'}).select().single();if(createError){console.warn('commercial contact create:',createError);return null;}result=created;}
   else {const{data:created,error:createError}=await sb.from('contacts').insert(patch).select().single();if(createError){console.warn('commercial contact create:',createError);return null;}result=created;}
   return result?.id||null;
  },
  async listCatalog(){if(!sb||!authUser)return[];const{data,error}=await sb.from('crm_catalog').select('*').order('name',{ascending:true});if(error){console.warn('crm_catalog:',error);return[]}return data||[]},
  async saveCatalog(item){if(!sb||!authUser)return null;const payload={...item,created_by:authUser.id};delete payload.id;const{data,error}=await sb.from('crm_catalog').insert(payload).select().single();if(error){console.warn('crm_catalog save:',error);return null}return data},
  async updateCatalog(id,patch){if(!sb||!authUser||!id)return null;const payload={...patch,updated_at:new Date().toISOString()};delete payload.id;const{data,error}=await sb.from('crm_catalog').update(payload).eq('id',id).select().single();if(error){console.warn('crm_catalog update:',error);return null}return data},
- async listQuotes(){if(!sb||!authUser)return[];const{data,error}=await sb.from('crm_quotes').select('*').order('created_at',{ascending:false});if(error){console.warn('crm_quotes:',error);return[]};return data||[]},
- async getQuote(id){if(!sb||!authUser||!id)return null;const{data,error}=await sb.from('crm_quotes').select('*').eq('id',id).single();if(error){console.warn('crm_quote get:',error);return null};return data},
- async saveQuote(quote){if(!sb||!authUser)return null;const contact_id=quote.contact_id||await this.resolveCommercialContact(quote);const payload={...quote,contact_id,created_by:authUser.id};delete payload.id;const{data,error}=await sb.from('crm_quotes').insert(payload).select().single();if(error){console.warn('crm_quote save:',error);return null};return data},
- async updateQuote(id,patch){if(!sb||!authUser||!id)return null;const payload={...patch,updated_at:new Date().toISOString()};delete payload.id;const{data,error}=await sb.from('crm_quotes').update(payload).eq('id',id).select().single();if(error){console.warn('crm_quote update:',error);return null};return data},
- async deleteQuote(id){if(!sb||!authUser||!id)return false;const{error}=await sb.from('crm_quotes').delete().eq('id',id).eq('created_by',authUser.id);if(error){console.warn('crm_quote delete:',error);return false}return true},
+ async listQuotes(){if(!sb||!authUser||!crmWorkspaceId)return[];const{data,error}=await sb.from('crm_quotes').select('*').eq('workspace_id',crmWorkspaceId).order('created_at',{ascending:false});if(error){console.warn('crm_quotes:',error);return[]};return data||[]},
+ async getQuote(id){if(!sb||!authUser||!crmWorkspaceId||!id)return null;const{data,error}=await sb.from('crm_quotes').select('*').eq('workspace_id',crmWorkspaceId).eq('id',id).single();if(error){console.warn('crm_quote get:',error);return null};return data},
+ async saveQuote(quote){if(!sb||!authUser||!crmWorkspaceId)return null;const contact_id=quote.contact_id||await this.resolveCommercialContact(quote);const payload={...quote,workspace_id:crmWorkspaceId,contact_id,created_by:authUser.id};delete payload.id;const{data,error}=await sb.from('crm_quotes').insert(payload).select().single();if(error){console.warn('crm_quote save:',error);return null};return data},
+ async updateQuote(id,patch){if(!sb||!authUser||!crmWorkspaceId||!id)return null;const payload={...patch,workspace_id:crmWorkspaceId,updated_at:new Date().toISOString()};delete payload.id;const{data,error}=await sb.from('crm_quotes').update(payload).eq('workspace_id',crmWorkspaceId).eq('id',id).select().single();if(error){console.warn('crm_quote update:',error);return null};return data},
+ async deleteQuote(id){if(!sb||!authUser||!crmWorkspaceId||!id)return false;const{error}=await sb.from('crm_quotes').delete().eq('workspace_id',crmWorkspaceId).eq('id',id);if(error){console.warn('crm_quote delete:',error);return false}return true},
 
  async listSales(days=3650){
-  if(!sb||!authUser)return[];
+  if(!sb||!authUser||!crmWorkspaceId)return[];
   const from=new Date(Date.now()-days*86400000).toISOString();
-  const{data,error}=await sb.from('crm_sales').select('*').gte('sale_date',from.slice(0,10)).order('sale_date',{ascending:false});
+  const{data,error}=await sb.from('crm_sales').select('*').eq('workspace_id',crmWorkspaceId).gte('sale_date',from.slice(0,10)).order('sale_date',{ascending:false});
   if(error){console.warn('crm_sales:',error);return[]}
   return data||[];
  },
  async getSale(id){
-  if(!sb||!authUser||!id)return null;
-  const{data,error}=await sb.from('crm_sales').select('*').eq('id',id).single();
+  if(!sb||!authUser||!crmWorkspaceId||!id)return null;
+  const{data,error}=await sb.from('crm_sales').select('*').eq('workspace_id',crmWorkspaceId).eq('id',id).single();
   if(error){console.warn('crm_sale get:',error);return null}
   return data;
  },
  async saveSale(sale){
-  if(!sb||!authUser)return null;
+  if(!sb||!authUser||!crmWorkspaceId)return null;
   const contact_id=sale.contact_id||await this.resolveCommercialContact(sale);
-  const payload={...sale,contact_id,created_by:authUser.id};
+  const payload={...sale,workspace_id:crmWorkspaceId,contact_id,created_by:authUser.id};
   delete payload.id;
   const{data,error}=await sb.from('crm_sales').insert(payload).select().single();
   if(error){console.warn('crm_sale save:',error);return null}
   return data;
  },
  async updateSale(id,patch){
-  if(!sb||!authUser||!id)return null;
-  const payload={...patch,updated_at:new Date().toISOString()};
+  if(!sb||!authUser||!crmWorkspaceId||!id)return null;
+  const payload={...patch,workspace_id:crmWorkspaceId,updated_at:new Date().toISOString()};
   delete payload.id;
-  const{data,error}=await sb.from('crm_sales').update(payload).eq('id',id).select().single();
+  const{data,error}=await sb.from('crm_sales').update(payload).eq('workspace_id',crmWorkspaceId).eq('id',id).select().single();
   if(error){console.warn('crm_sale update:',error);return null}
   return data;
  },
  async listDocuments(){
-  if(!sb||!authUser)return[];
-  const{data,error}=await sb.from('crm_documents').select('*').order('issue_date',{ascending:false});
+  if(!sb||!authUser||!crmWorkspaceId)return[];
+  const{data,error}=await sb.from('crm_documents').select('*').eq('workspace_id',crmWorkspaceId).order('issue_date',{ascending:false});
   if(error){console.warn('crm_documents list:',error);return[]}return data||[];
  },
  async saveDocument(document){
-  if(!sb||!authUser)throw new Error('No hay una sesión autenticada de Supabase. Cierra sesión e ingresa nuevamente.');
+  if(!sb||!authUser||!crmWorkspaceId)throw new Error('No hay una sesión autenticada de Supabase. Cierra sesión e ingresa nuevamente.');
   // Compatibilidad con el esquema documental previo de NUVORA.
-  const payload={...document,created_by:authUser.id};
+  const payload={...document,workspace_id:crmWorkspaceId,created_by:authUser.id};
   payload.title=String(document.title||`${document.document_type||'Documento'}${document.folio?` N° ${document.folio}`:''}`).slice(0,240);
   payload.document_date=document.issue_date||document.document_date||new Date().toISOString().slice(0,10);
   delete payload.id;
@@ -279,12 +297,12 @@ export const CRMStore={
   return data;
  },
  async updateDocument(id,patch){
-  if(!sb||!authUser||!id)return null;
-  const payload={...patch,updated_at:new Date().toISOString()};
+  if(!sb||!authUser||!crmWorkspaceId||!id)return null;
+  const payload={...patch,workspace_id:crmWorkspaceId,updated_at:new Date().toISOString()};
   if(patch.document_type||patch.folio)payload.title=String(patch.title||`${patch.document_type||'Documento'}${patch.folio?` N° ${patch.folio}`:''}`).slice(0,240);
   if(patch.issue_date)payload.document_date=patch.issue_date;
   delete payload.id;
-  const{data,error}=await sb.from('crm_documents').update(payload).eq('id',id).select().single();
+  const{data,error}=await sb.from('crm_documents').update(payload).eq('workspace_id',crmWorkspaceId).eq('id',id).select().single();
   if(error){
    console.error('NV-05.3 crm_documents UPDATE failed',error);
    const diagnostic=[error.code&&`Código: ${error.code}`,error.message&&`Mensaje: ${error.message}`,error.details&&`Detalle: ${error.details}`,error.hint&&`Sugerencia: ${error.hint}`].filter(Boolean).join('\n');
@@ -293,8 +311,8 @@ export const CRMStore={
   return data;
  },
  async deleteDocument(id){
-  if(!sb||!authUser||!id)return false;
-  const{error}=await sb.from('crm_documents').delete().eq('id',id);
+  if(!sb||!authUser||!crmWorkspaceId||!id)return false;
+  const{error}=await sb.from('crm_documents').delete().eq('workspace_id',crmWorkspaceId).eq('id',id);
   if(error){console.warn('crm_documents delete:',error);return false}return true;
  },
  async uploadDocumentFile(file,documentId){
@@ -306,12 +324,12 @@ export const CRMStore={
   const path=`${authUser.id}/${documentId}/${Date.now()}.${ext}`;
   const{error:upErr}=await sb.storage.from('crm-document-files').upload(path,file,{upsert:false,contentType:file.type||'application/xml'});
   if(upErr)throw upErr;
-  const{error}=await sb.from('crm_documents').update({file_path:path}).eq('id',documentId);
+  const{error}=await sb.from('crm_documents').update({file_path:path}).eq('workspace_id',crmWorkspaceId).eq('id',documentId);
   if(error)throw error;return path;
  },
  async getDocumentFileUrl(documentId){
   if(!sb||!authUser||!documentId)return null;
-  const{data:row,error:rowErr}=await sb.from('crm_documents').select('file_path').eq('id',documentId).single();
+  const{data:row,error:rowErr}=await sb.from('crm_documents').select('file_path').eq('workspace_id',crmWorkspaceId).eq('id',documentId).single();
   if(rowErr||!row?.file_path)return null;
   const{data,error}=await sb.storage.from('crm-document-files').createSignedUrl(row.file_path,300);
   if(error){console.warn('crm document file:',error);return null}return data?.signedUrl||null;
@@ -377,8 +395,8 @@ export const CRMStore={
   if(error){console.warn('crm delete recurring expense:',error);return false}return !error;
  },
  async listSalePaymentsRange(fromDate,toDate){
-  if(!sb||!authUser)return[];
-  let query=sb.from('crm_sale_payments').select('*').order('payment_date',{ascending:true});
+  if(!sb||!authUser||!crmWorkspaceId)return[];
+  let query=sb.from('crm_sale_payments').select('*').eq('workspace_id',crmWorkspaceId).order('payment_date',{ascending:true});
   if(fromDate)query=query.gte('payment_date',`${fromDate}T00:00:00`);
   if(toDate)query=query.lte('payment_date',`${toDate}T23:59:59.999`);
   const{data,error}=await query;
@@ -411,32 +429,31 @@ export const CRMStore={
   if(error){console.warn('crm expense budget archive:',error);return false}return true;
  },
  async listSalePayments(saleId){
-  if(!sb||!authUser||!saleId)return[];
-  const{data,error}=await sb.from('crm_sale_payments').select('*').eq('sale_id',saleId).order('payment_date',{ascending:false});
+  if(!sb||!authUser||!crmWorkspaceId||!saleId)return[];
+  const{data,error}=await sb.from('crm_sale_payments').select('*').eq('workspace_id',crmWorkspaceId).eq('sale_id',saleId).order('payment_date',{ascending:false});
   if(error){console.warn('crm_sale_payments list:',error);return[]}return data||[];
  },
  async registerSalePayment(saleId,payment){
-  if(!sb||!authUser||!saleId)return null;
-  const idempotencyKey=payment.idempotency_key;
-  if(!idempotencyKey)throw new Error('Falta la clave de idempotencia del cobro.');
+  if(!sb||!authUser||!crmWorkspaceId||!saleId)return null;
+  const idempotencyKey=payment.idempotency_key||((globalThis.crypto?.randomUUID)?globalThis.crypto.randomUUID():`${Date.now()}-${Math.random().toString(16).slice(2)}-${authUser.id}`);
   const{data,error}=await sb.rpc('crm_register_sale_payment',{p_sale_id:saleId,p_amount:payment.amount,p_payment_method:payment.payment_method,p_payment_date:payment.payment_date,p_idempotency_key:idempotencyKey,p_reference:payment.reference,p_receipt_number:payment.receipt_number,p_notes:payment.notes});
   if(error){console.warn('crm_register_sale_payment:',error);return null}return data;
  },
  async uploadSalePaymentReceipt(file,saleId,paymentId){
-  if(!sb||!authUser||!file||!saleId||!paymentId)return null;
+  if(!sb||!authUser||!crmWorkspaceId||!file||!saleId||!paymentId)return null;
   const allowed=['application/pdf','image/jpeg','image/png'];
   if(!allowed.includes(file.type)||file.size>10*1024*1024)throw new Error('Formato no permitido o archivo superior a 10 MB.');
   const ext=file.type==='application/pdf'?'pdf':file.type==='image/png'?'png':'jpg';
   const path=`${authUser.id}/${saleId}/${paymentId}-${Date.now()}.${ext}`;
   const{error:uploadError}=await sb.storage.from('crm-payment-receipts').upload(path,file,{upsert:false,contentType:file.type});
   if(uploadError)throw uploadError;
-  const{data,error:updateError}=await sb.rpc('crm_set_sale_payment_receipt',{p_payment_id:paymentId,p_receipt_path:path});
-  if(updateError||data!==true){console.warn('No se pudo asociar el comprobante:',updateError);throw updateError||new Error('El servidor no autorizó asociar el comprobante.');}
+  const{error:updateError}=await sb.rpc('crm_set_sale_payment_receipt',{p_payment_id:paymentId,p_receipt_path:path});
+  if(updateError){console.warn('No se pudo asociar el comprobante:',updateError);throw updateError;}
   return path;
  },
  async getSalePaymentReceiptUrl(paymentId){
-  if(!sb||!authUser||!paymentId)return null;
-  const{data:row,error:rowError}=await sb.from('crm_sale_payments').select('receipt_path').eq('id',paymentId).single();
+  if(!sb||!authUser||!crmWorkspaceId||!paymentId)return null;
+  const{data:row,error:rowError}=await sb.from('crm_sale_payments').select('receipt_path').eq('workspace_id',crmWorkspaceId).eq('id',paymentId).single();
   if(rowError||!row?.receipt_path)return null;
   const{data,error}=await sb.storage.from('crm-payment-receipts').createSignedUrl(row.receipt_path,300);
   if(error){console.warn('Comprobante:',error);return null;}return data?.signedUrl||null;
