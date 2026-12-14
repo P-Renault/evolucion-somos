@@ -1137,18 +1137,25 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
   <div class="fin03-footnote" id="fin03Footnote">Los cobros se calculan desde el registro de pagos; los gastos de caja consideran únicamente movimientos marcados como Pagado. No equivale a utilidad contable.</div>
  </section>
 
- <section class="intel-panel fin05-panel" id="fin05CashflowPanel">
-  <div class="fin05-head">
-   <div><div class="module-kicker">FIN-05 · TESORERÍA</div><h3>Flujo de caja</h3><p>Controla el dinero efectivamente recibido y pagado, junto con los compromisos de egreso próximos con fecha de vencimiento.</p></div>
-   <div class="fin05-controls"><label>MES DE ANÁLISIS<input type="month" id="fin05Month"></label><button class="btnx" id="fin05Refresh" type="button">Actualizar</button><button class="btnx primary" id="fin05Export" type="button">Exportar CSV</button></div>
+ <section class="intel-panel fin03-report-panel fin05-native-panel" id="fin05CashflowPanel">
+  <div class="fin03-head">
+   <div><div class="module-kicker">FIN-05 · TESORERÍA</div><h3>Flujo de caja</h3><p class="module-note">Entradas y salidas efectivas, saldo disponible y compromisos próximos.</p></div>
+   <div class="fin03-controls">
+    <label>PERÍODO<select id="fin05Month"><option value="">Cargando período…</option></select></label>
+    <button class="btnx" id="fin05Refresh" type="button">Actualizar</button>
+    <button class="btnx primary" id="fin05Export" type="button">Exportar CSV</button>
+   </div>
   </div>
-  <div class="fin05-opening"><label>SALDO INICIAL DISPONIBLE (CLP)<input type="number" min="0" step="1" id="fin05Opening" placeholder="Ej. 500000"></label><button class="btnx primary" type="button" id="fin05SaveOpening">Guardar saldo inicial</button><span class="fin05-note" id="fin05OpeningStatus">Configura el saldo real con el que comienza el período.</span></div>
-  <div class="fin05-kpis" id="fin05Kpis"><div class="fin03-empty">Cargando flujo de caja…</div></div>
-  <div class="fin05-layout">
-   <section class="fin05-sub"><h4>Movimientos reales y compromisos próximos</h4><div style="overflow:auto"><table class="fin05-table"><thead><tr><th>FECHA</th><th>CONCEPTO</th><th>TIPO</th><th>ESTADO</th><th>MONTO</th></tr></thead><tbody id="fin05Rows"></tbody></table></div></section>
-   <section class="fin05-sub"><h4>Resumen de tesorería</h4><div id="fin05Summary"></div></section>
+  <div class="fin03-subpanel fin05-opening-panel">
+   <div class="fin03-subhead"><h4>Saldo inicial disponible</h4><span>CLP · configuración de tesorería</span></div>
+   <div class="fin05-opening-controls"><label for="fin05Opening">SALDO INICIAL (CLP)</label><input type="number" min="0" step="1" id="fin05Opening" placeholder="Ej. 500000"><button class="btnx primary" type="button" id="fin05SaveOpening">Guardar saldo inicial</button><span id="fin05OpeningStatus">Ingresa el saldo real al inicio del período.</span></div>
   </div>
-  <p class="fin05-note" id="fin05Footnote">Los ingresos se calculan desde crm_sale_payments y los egresos pagados desde crm_expenses. Los gastos pendientes solo se proyectan cuando tienen fecha de vencimiento futura. No se estiman cobros futuros de ventas sin fecha de cobro comprometida.</p>
+  <div class="fin03-kpis" id="fin05Kpis"><div class="fin03-empty">Cargando indicadores de tesorería…</div></div>
+  <div class="fin03-grid fin05-grid">
+   <section class="fin03-subpanel fin03-span2"><div class="fin03-subhead"><h4>Movimientos reales y compromisos próximos</h4><span>Detalle del período y vencimientos</span></div><div class="fin03-table-wrap"><table class="intel-table"><thead><tr><th>Fecha</th><th>Concepto</th><th>Tipo</th><th>Estado</th><th>Monto</th></tr></thead><tbody id="fin05Rows"></tbody></table></div></section>
+   <section class="fin03-subpanel"><div class="fin03-subhead"><h4>Resumen de tesorería</h4><span>CLP</span></div><div id="fin05Summary"></div></section>
+  </div>
+  <div class="fin03-footnote" id="fin05Footnote">Los ingresos se calculan desde crm_sale_payments y los egresos pagados desde crm_expenses. Los gastos pendientes solo se proyectan cuando tienen fecha de vencimiento futura.</div>
  </section>
  <section class="intel-panel fin04-budget-panel" id="fin04BudgetPanel">
   <div class="fin04-head"><div><div class="module-kicker">FIN-04 · CONTROL PRESUPUESTARIO</div><h3>Presupuestos empresariales</h3><p class="module-note">Define límites por categoría y compara el presupuesto con los gastos registrados en el período.</p></div>
@@ -1960,14 +1967,14 @@ async function renderFIN05(){
   ['Compromisos próximos',fin05Money(obligations),'Gastos pendientes con vencimiento en 30 días','negative'],
   ['Saldo tras compromisos',fin05Money(projected),'Proyección conservadora a 30 días',projected>=0?'positive':'negative'],
   ['Movimientos',String(rows.length),'Registros considerados','']
- ].map(([label,value,sub,cls])=>`<article class="fin05-kpi ${cls}"><span>${esc(label)}</span><b>${esc(value)}</b><small>${esc(sub)}</small></article>`).join('');
- $('#fin05Rows').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.label)}</td><td>${esc(r.type)}</td><td><span class="fin05-chip">${esc(r.status)}</span></td><td class="${r.kind==='in'?'fin05-in':'fin05-out'}">${r.amount<0?'−':'+'}${fin05Money(Math.abs(r.amount))}</td></tr>`).join(''):'<tr><td colspan="5">No hay movimientos reales ni compromisos próximos para mostrar.</td></tr>';
+ ].map(([label,value,sub,cls])=>`<article class="fin03-kpi ${cls}"><span>${esc(label)}</span><b>${esc(value)}</b><small>${esc(sub)}</small></article>`).join('');
+ $('#fin05Rows').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.label)}</td><td>${esc(r.type)}</td><td><span class="fin03-pill">${esc(r.status)}</span></td><td class="${r.kind==='in'?'fin05-in':'fin05-out'}">${r.amount<0?'−':'+'}${fin05Money(Math.abs(r.amount))}</td></tr>`).join(''):'<tr><td colspan="5">No hay movimientos reales ni compromisos próximos para mostrar.</td></tr>';
  $('#fin05Summary').innerHTML=`<div class="fin03-status-row"><span>Entradas reales</span><b class="fin05-in">${fin05Money(income)}</b></div><div class="fin03-status-row"><span>Salidas pagadas</span><b class="fin05-out">${fin05Money(outflow)}</b></div><div class="fin03-status-row"><span>Flujo neto</span><b>${fin05Money(net)}</b></div><div class="fin03-status-row"><span>Saldo final</span><b>${fin05Money(closing)}</b></div><div class="fin03-status-row"><span>Compromisos 30 días</span><b>${fin05Money(obligations)}</b></div><div class="fin03-status-row"><span>Saldo proyectado</span><b>${fin05Money(projected)}</b></div>`;
  $('#fin05Footnote').textContent=`Período ${start} a ${end}. Entradas: pagos registrados en crm_sale_payments por fecha de pago. Salidas reales: gastos con estado Pagado y fecha dentro del mes. La proyección descuenta gastos Pendientes con vencimiento entre ${today} y ${nextKey}; no incluye cobros futuros estimados ni compromisos sin fecha de vencimiento.`;
  const inp=$('#fin05Opening');if(inp&&document.activeElement!==inp)inp.value=String(opening);
 }
 function initFIN05(){
- const month=$('#fin05Month');if(month&&!month.dataset.ready){month.value=new Date().toISOString().slice(0,7);month.dataset.ready='1';month.onchange=renderFIN05}
+ const month=$('#fin05Month');if(month&&!month.dataset.ready){const now=new Date();month.innerHTML=Array.from({length:12},(_,i)=>{const d=new Date(now.getFullYear(),now.getMonth()-i,1),v=d.toISOString().slice(0,7);return `<option value="${v}">${d.toLocaleDateString('es-CL',{month:'long',year:'numeric'})}</option>`}).join('');month.value=now.toISOString().slice(0,7);month.dataset.ready='1';month.onchange=renderFIN05}
  const refresh=$('#fin05Refresh');if(refresh&&!refresh.dataset.ready){refresh.dataset.ready='1';refresh.onclick=renderFIN05}
  const save=$('#fin05SaveOpening');if(save&&!save.dataset.ready){save.dataset.ready='1';save.onclick=async()=>{const amount=Number($('#fin05Opening')?.value);if(!Number.isFinite(amount)||amount<0){alert('Ingresa un saldo inicial válido, igual o superior a cero.');return}const ok=await CRMStore.saveCashflowOpeningBalance(amount);if(!ok){alert('No se pudo guardar el saldo. Verifica que ejecutaste la migración FIN-05 en Supabase.');return}$('#fin05OpeningStatus').textContent='Saldo inicial guardado correctamente.';await renderFIN05()}}
  const exp=$('#fin05Export');if(exp&&!exp.dataset.ready){exp.dataset.ready='1';exp.onclick=()=>{const s=fin05Snapshot,cell=v=>`"${String(v??'').replace(/"/g,'""')}"`,lines=[['NUVORA · FIN-05 Flujo de caja'],['Período',s.start,s.end],['Saldo inicial',s.opening],['Entradas reales',s.income],['Salidas pagadas',s.outflow],['Flujo neto',s.net],['Saldo final',s.closing],['Compromisos próximos',s.obligations],['Saldo proyectado',s.projected],[],['Fecha','Concepto','Tipo','Estado','Monto'],...s.rows.map(r=>[r.date,r.label,r.type,r.status,r.amount])];const blob=new Blob(['\ufeff'+lines.map(r=>r.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`nuvora-flujo-caja-${s.month}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}}
@@ -2473,6 +2480,32 @@ function printQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quote
  #view-reports #fin05CashflowPanel .fin05-opening .fin05-note{font-size:10px!important}
  #view-reports #fin05CashflowPanel .fin05-sub:first-child{overflow:hidden!important}
  #view-reports #fin05CashflowPanel .fin05-table{min-width:560px!important}
+}
+
+/* FIN-05 integrado al sistema de componentes FIN-03 */
+#view-reports #fin05CashflowPanel{margin:14px 0 18px}
+#view-reports #fin05CashflowPanel .module-note{max-width:560px;color:#8ba4b7;font-size:11px;line-height:1.5}
+#view-reports #fin05CashflowPanel .fin05-opening-panel{margin:0 0 12px;padding:12px 13px}
+#view-reports #fin05CashflowPanel .fin05-opening-controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#view-reports #fin05CashflowPanel .fin05-opening-controls label{font-size:8px;font-weight:800;letter-spacing:.1em;color:#829caf}
+#view-reports #fin05CashflowPanel .fin05-opening-controls input{width:180px;max-width:100%;min-height:38px;padding:8px 11px;border:1px solid #29465c;border-radius:9px;background:#091a29;color:#e6f4ff;color-scheme:dark;font-size:11px}
+#view-reports #fin05CashflowPanel .fin05-opening-controls span{flex:1 1 180px;color:#7892a6;font-size:9px;line-height:1.45}
+#view-reports #fin05CashflowPanel .fin05-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#view-reports #fin05CashflowPanel .fin05-grid .fin03-span2{grid-column:span 2}
+#view-reports #fin05CashflowPanel .fin05-grid .intel-table{min-width:560px}
+#view-reports #fin05CashflowPanel #fin05Rows td{font-size:10px}
+#view-reports #fin05CashflowPanel .fin05-in{color:#59d6a1!important;font-weight:800}
+#view-reports #fin05CashflowPanel .fin05-out{color:#ff9b91!important;font-weight:800}
+@media(max-width:900px){#view-reports #fin05CashflowPanel .fin05-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+ #view-reports #fin05CashflowPanel .fin03-head{display:flex;flex-direction:column;gap:12px}
+ #view-reports #fin05CashflowPanel .fin03-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;width:100%}
+ #view-reports #fin05CashflowPanel .fin03-controls label{grid-column:1/-1}
+ #view-reports #fin05CashflowPanel .fin03-controls select{width:100%;min-width:0}
+ #view-reports #fin05CashflowPanel .fin05-opening-controls{display:grid;grid-template-columns:minmax(0,1fr)}
+ #view-reports #fin05CashflowPanel .fin05-opening-controls input,#view-reports #fin05CashflowPanel .fin05-opening-controls button{width:100%}
+ #view-reports #fin05CashflowPanel .fin05-grid{grid-template-columns:minmax(0,1fr)}
+ #view-reports #fin05CashflowPanel .fin05-grid .fin03-span2{grid-column:auto}
 }
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;if(q.status==='Aceptada'){alert('Esta cotización ya está aceptada.');return}const saved=await CRMStore.updateQuote?.(q.id,{status:'Aceptada'});if(!saved){alert('No fue posible actualizar la cotización.');return}if(q.lead_id){const l=leads.find(x=>String(x.id)===String(q.lead_id));if(l){const patch={state:'Ganado',value:q.total,next_action:'Activar postventa',next_date:null};if(CRMStore.authenticated){const updated=await CRMStore.updateLead?.(l.id,patch);if(!updated){alert('La cotización quedó aceptada, pero no se pudo actualizar el lead asociado. Revisa permisos o conexión y vuelve a sincronizar el lead.');}}else{Object.assign(l,patch);saveLocal()}}}closeQuoteDetail();await renderQuotes();await load()}
