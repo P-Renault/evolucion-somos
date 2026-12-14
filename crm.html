@@ -777,6 +777,73 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 #view-reports .nv06-pill.is-danger{color:#ff9c9c;background:rgba(163,53,62,.14);border-color:rgba(215,91,99,.2)}
 @media(max-width:700px){#view-reports .nv06-report-panel{padding:12px;border-radius:15px}#view-reports .nv06-report-panel .fin03-head{display:block}#view-reports .nv06-architecture-state{margin-top:8px}#view-reports .nv06-journey{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#view-reports .nv06-stage{min-height:108px;padding:11px}#view-reports .nv06-status-legend{display:block}#view-reports .nv06-status-legend>div:first-child{margin-bottom:8px}#view-reports .nv06-legend-pills{justify-content:flex-start}}
 
+
+
+/* NV-06 FINAL · igualar composición visual de las tarjetas FIN-06 Rentabilidad */
+#view-reports #nv06CommercialArchitecture{
+  margin:18px 0 22px!important;
+  padding:clamp(16px,2.2vw,24px)!important;
+  border:1px solid rgba(77,151,190,.24)!important;
+  border-radius:20px!important;
+  background:linear-gradient(145deg,#0b1d2d 0%,#071522 72%,#091b2b 100%)!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.20),inset 0 1px rgba(180,225,250,.035)!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-architecture-head{
+  display:block!important; margin:0 0 18px!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-architecture-head .module-kicker{
+  color:#55c8ec!important;font-size:9px!important;font-weight:850!important;letter-spacing:.16em!important;text-transform:uppercase!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-architecture-head h2{
+  margin:6px 0 7px!important;color:#eaf6ff!important;font-size:clamp(20px,2vw,25px)!important;font-weight:800!important;line-height:1.2!important;letter-spacing:-.03em!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-architecture-head p{
+  margin:0!important;max-width:720px!important;color:#d2e0eb!important;font-size:clamp(13px,1.4vw,16px)!important;line-height:1.55!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-architecture-state{
+  display:inline-flex!important;margin-top:12px!important;padding:6px 10px!important;border:1px solid rgba(45,193,221,.25)!important;border-radius:999px!important;background:rgba(10,126,153,.12)!important;color:#63d6eb!important;font-size:9px!important;font-weight:850!important;letter-spacing:.1em!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-journey{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;align-items:stretch!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-stage{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:8px!important;
+  width:100%!important;min-width:0!important;min-height:0!important;padding:20px!important;text-align:left!important;
+  border:1px solid rgba(77,151,190,.24)!important;border-radius:17px!important;
+  background:linear-gradient(145deg,#0d2233 0%,#0b1d2b 100%)!important;
+  box-shadow:inset 0 1px rgba(180,225,250,.025)!important;color:#eaf6ff!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-stage:hover{
+  border-color:rgba(85,200,236,.48)!important;background:linear-gradient(145deg,#102a3d 0%,#0b1d2b 100%)!important;transform:translateY(-1px);
+}
+#view-reports #nv06CommercialArchitecture .nv06-stage-index{
+  display:block!important;color:#7fa0b5!important;font-size:10px!important;font-weight:800!important;letter-spacing:.14em!important;line-height:1.3!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-stage b{
+  display:block!important;color:#eaf6ff!important;font-size:clamp(17px,1.7vw,21px)!important;font-weight:800!important;line-height:1.25!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-stage small{
+  display:block!important;color:#8fa8b9!important;font-size:12px!important;line-height:1.5!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-stage em{
+  display:block!important;margin:3px 0 0!important;color:#a9c4d4!important;font-size:12px!important;font-style:normal!important;line-height:1.55!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-status-legend{
+  display:block!important;margin-top:14px!important;padding:16px!important;border:1px solid rgba(77,151,190,.2)!important;border-radius:16px!important;background:rgba(5,15,25,.42)!important;
+}
+#view-reports #nv06CommercialArchitecture .nv06-status-legend>div:first-child{display:flex!important;flex-direction:column!important;gap:6px!important;margin:0 0 12px!important;min-width:0!important}
+#view-reports #nv06CommercialArchitecture .nv06-status-legend b{color:#eaf6ff!important;font-size:13px!important;font-weight:800!important}
+#view-reports #nv06CommercialArchitecture .nv06-status-legend span{color:#8fa8b9!important;font-size:11px!important;line-height:1.55!important}
+#view-reports #nv06CommercialArchitecture .nv06-legend-pills{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;gap:7px!important}
+#view-reports #nv06CommercialArchitecture .nv06-pill{padding:6px 9px!important;border-radius:999px!important;font-size:10px!important;font-weight:750!important;line-height:1.35!important}
+@media(max-width:700px){
+  #view-reports #nv06CommercialArchitecture{padding:14px!important;border-radius:17px!important}
+  #view-reports #nv06CommercialArchitecture .nv06-stage{padding:16px!important;border-radius:15px!important}
+  #view-reports #nv06CommercialArchitecture .nv06-stage b{font-size:17px!important}
+  #view-reports #nv06CommercialArchitecture .nv06-stage small,
+  #view-reports #nv06CommercialArchitecture .nv06-stage em{font-size:11px!important}
+}
+
 </style>
 </head>
 <body>
