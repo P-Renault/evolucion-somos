@@ -2431,6 +2431,49 @@ function printQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quote
 #view-reports .fin05-note{margin:12px 0 0;color:#829daf;font-size:10px;line-height:1.5}
 @media(max-width:850px){#view-reports .fin05-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#view-reports .fin05-layout{grid-template-columns:1fr}}
 @media(max-width:520px){#view-reports .fin05-kpis{gap:7px}#view-reports .fin05-kpi{padding:10px}#view-reports .fin05-kpi b{font-size:16px}#view-reports .fin05-opening input{width:100%}#view-reports .fin05-opening{align-items:stretch}#view-reports .fin05-table{font-size:10px}}
+
+/* FIN-05 · Integración visual premium y responsive */
+#view-reports #fin05CashflowPanel{font-size:13px!important;line-height:1.45!important;overflow:hidden}
+#view-reports #fin05CashflowPanel *{box-sizing:border-box}
+#view-reports #fin05CashflowPanel .fin05-head{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:start!important;gap:14px!important}
+#view-reports #fin05CashflowPanel .module-kicker{font-size:9px!important;line-height:1.3!important;letter-spacing:.16em!important;color:#58b9d7!important;font-weight:800!important}
+#view-reports #fin05CashflowPanel h3{font-size:19px!important;line-height:1.25!important;font-weight:800!important;margin:5px 0 6px!important;color:#edf7fc!important}
+#view-reports #fin05CashflowPanel p{font-size:12px!important;line-height:1.55!important;color:#8faabd!important;margin:0!important;max-width:620px}
+#view-reports #fin05CashflowPanel .fin05-controls{display:flex!important;align-items:end!important;gap:8px!important;flex-wrap:wrap!important}
+#view-reports #fin05CashflowPanel .fin05-controls label,
+#view-reports #fin05CashflowPanel .fin05-opening label{display:flex!important;flex-direction:column!important;gap:5px!important;font-size:9px!important;line-height:1.3!important;letter-spacing:.1em!important;color:#8caabd!important;font-weight:800!important}
+#view-reports #fin05CashflowPanel input{height:38px!important;min-height:38px!important;width:auto!important;min-width:145px!important;max-width:100%!important;padding:0 10px!important;border:1px solid rgba(108,165,192,.28)!important;border-radius:9px!important;background:#071522!important;color:#e9f5fb!important;font-size:12px!important;line-height:1.2!important}
+#view-reports #fin05CashflowPanel .fin05-opening input{width:190px!important}
+#view-reports #fin05CashflowPanel button{min-height:38px!important;height:38px!important;padding:0 13px!important;border-radius:9px!important;font-size:11px!important;line-height:1!important;font-weight:750!important;white-space:nowrap!important}
+#view-reports #fin05CashflowPanel .fin05-opening{display:flex!important;align-items:end!important;gap:10px!important;flex-wrap:wrap!important;padding:12px!important;margin:0 0 13px!important;border:1px solid rgba(82,155,190,.18)!important;border-radius:12px!important;background:rgba(3,15,25,.4)!important}
+#view-reports #fin05CashflowPanel .fin05-opening .fin05-note{flex:1 1 180px!important;font-size:10px!important;line-height:1.45!important;color:#7f9bad!important}
+#view-reports #fin05CashflowPanel .fin05-kpis{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:9px!important;margin:0 0 13px!important}
+#view-reports #fin05CashflowPanel .fin05-kpi{padding:12px!important;min-width:0!important;border:1px solid rgba(88,154,185,.2)!important;border-radius:11px!important;background:linear-gradient(145deg,rgba(12,35,51,.9),rgba(5,19,30,.9))!important}
+#view-reports #fin05CashflowPanel .fin05-kpi span{font-size:9px!important;line-height:1.35!important;letter-spacing:.08em!important;color:#8ba9bb!important;font-weight:800!important}
+#view-reports #fin05CashflowPanel .fin05-kpi b{font-size:clamp(15px,1.7vw,21px)!important;line-height:1.25!important;margin:7px 0 3px!important;color:#eff8fc!important}
+#view-reports #fin05CashflowPanel .fin05-kpi small{font-size:9px!important;line-height:1.4!important;color:#819daf!important}
+#view-reports #fin05CashflowPanel .fin05-layout{display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(230px,.65fr)!important;gap:11px!important}
+#view-reports #fin05CashflowPanel .fin05-sub{min-width:0!important;padding:13px!important;border:1px solid rgba(88,154,185,.2)!important;border-radius:12px!important;background:rgba(4,17,28,.48)!important}
+#view-reports #fin05CashflowPanel .fin05-sub h4{font-size:12px!important;line-height:1.35!important;font-weight:800!important;color:#e4f1f8!important;margin:0 0 10px!important}
+#view-reports #fin05CashflowPanel .fin05-table{width:100%!important;border-collapse:collapse!important;font-size:10px!important}
+#view-reports #fin05CashflowPanel .fin05-table th{font-size:8px!important;line-height:1.3!important;letter-spacing:.08em!important;color:#83a5b9!important;font-weight:800!important}
+#view-reports #fin05CashflowPanel .fin05-table td{font-size:10px!important;line-height:1.4!important;color:#d2e2eb!important}
+#view-reports #fin05CashflowPanel .fin05-table th,#view-reports #fin05CashflowPanel .fin05-table td{padding:8px 6px!important;border-bottom:1px solid rgba(130,169,190,.12)!important}
+#view-reports #fin05CashflowPanel .fin05-note{font-size:10px!important;line-height:1.5!important;color:#829daf!important;margin-top:10px!important}
+@media(max-width:760px){
+ #view-reports #fin05CashflowPanel .fin05-head{grid-template-columns:1fr!important}
+ #view-reports #fin05CashflowPanel .fin05-controls{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:end!important}
+ #view-reports #fin05CashflowPanel .fin05-controls label{grid-column:1/-1!important}
+ #view-reports #fin05CashflowPanel .fin05-controls input{width:100%!important}
+ #view-reports #fin05CashflowPanel .fin05-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #view-reports #fin05CashflowPanel .fin05-layout{grid-template-columns:1fr!important}
+ #view-reports #fin05CashflowPanel .fin05-opening{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+ #view-reports #fin05CashflowPanel .fin05-opening input{width:100%!important}
+ #view-reports #fin05CashflowPanel .fin05-opening button{width:100%!important}
+ #view-reports #fin05CashflowPanel .fin05-opening .fin05-note{font-size:10px!important}
+ #view-reports #fin05CashflowPanel .fin05-sub:first-child{overflow:hidden!important}
+ #view-reports #fin05CashflowPanel .fin05-table{min-width:560px!important}
+}
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;if(q.status==='Aceptada'){alert('Esta cotización ya está aceptada.');return}const saved=await CRMStore.updateQuote?.(q.id,{status:'Aceptada'});if(!saved){alert('No fue posible actualizar la cotización.');return}if(q.lead_id){const l=leads.find(x=>String(x.id)===String(q.lead_id));if(l){const patch={state:'Ganado',value:q.total,next_action:'Activar postventa',next_date:null};if(CRMStore.authenticated){const updated=await CRMStore.updateLead?.(l.id,patch);if(!updated){alert('La cotización quedó aceptada, pero no se pudo actualizar el lead asociado. Revisa permisos o conexión y vuelve a sincronizar el lead.');}}else{Object.assign(l,patch);saveLocal()}}}closeQuoteDetail();await renderQuotes();await load()}
 let expenseRowsCache=[],expenseEditingId=null;
