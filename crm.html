@@ -750,100 +750,6 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 #view-reports .fin04-card-actions button{border:1px solid #29465c;background:#0b2234;color:#bdeaff;border-radius:8px;padding:6px 9px;font-size:10px}
 @media(max-width:900px){#view-reports .fin04-form{grid-template-columns:repeat(2,minmax(0,1fr))}#view-reports .fin04-wide{grid-column:span 2}}
 @media(max-width:600px){#view-reports .fin04-form,#view-reports .fin04-summary,#view-reports .fin04-grid{grid-template-columns:1fr}#view-reports .fin04-wide{grid-column:auto}#view-reports .fin04-actions{width:100%}#view-reports .fin04-actions label{flex:1}#view-reports .fin04-actions select{width:100%}}
-
-/* NV-06 dentro de Reportes: mismo sistema visual de FIN-03 */
-#view-reports .nv06-report-panel{margin:14px 0 18px;padding:clamp(14px,2vw,22px);border:1px solid rgba(77,151,190,.24);border-radius:18px;background:linear-gradient(145deg,#0b1d2d 0%,#071522 72%,#091b2b 100%);box-shadow:0 14px 34px rgba(0,0,0,.2),inset 0 1px rgba(180,225,250,.035);}
-#view-reports .nv06-report-panel .fin03-head{margin-bottom:14px}
-#view-reports .nv06-report-panel .fin03-head h3{margin:5px 0 4px;color:#eaf6ff;font-size:clamp(17px,1.5vw,21px);letter-spacing:-.03em}
-#view-reports .nv06-report-panel .fin03-head .module-kicker{color:#55c8ec;font-size:9px;font-weight:850;letter-spacing:.16em}
-#view-reports .nv06-report-panel .module-note{color:#829caf;font-size:10px;line-height:1.5}
-#view-reports .nv06-architecture-state{display:inline-flex;align-items:center;flex:0 0 auto;padding:6px 9px;border:1px solid rgba(45,193,221,.25);border-radius:999px;background:rgba(10,126,153,.12);color:#63d6eb;font-size:8px;font-weight:900;letter-spacing:.1em}
-#view-reports .nv06-journey{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-#view-reports .nv06-stage{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;min-height:112px;padding:14px;text-align:left;border:1px solid rgba(87,146,179,.2);border-radius:12px;background:linear-gradient(145deg,#0c2234,#091725);color:#eaf6ff;cursor:pointer}
-#view-reports .nv06-stage:hover{border-color:rgba(53,203,230,.5);background:#102839}
-#view-reports .nv06-stage-index{color:#55c8ec;font-size:9px;font-weight:850;letter-spacing:.12em}
-#view-reports .nv06-stage b{color:#eef8ff;font-size:15px;line-height:1.25}
-#view-reports .nv06-stage small{color:#8ca7ba;font-size:9px;line-height:1.4}
-#view-reports .nv06-stage em{margin-top:auto;color:#9cc5d6;font-size:9px;line-height:1.45;font-style:normal}
-#view-reports .nv06-status-legend{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-top:10px;padding:12px;border:1px solid rgba(87,146,179,.16);border-radius:12px;background:rgba(5,15,25,.52)}
-#view-reports .nv06-status-legend>div:first-child{display:flex;flex-direction:column;gap:4px;min-width:160px}
-#view-reports .nv06-status-legend b{font-size:10px;color:#dcecf7}
-#view-reports .nv06-status-legend span{font-size:9px;line-height:1.45;color:#829caf}
-#view-reports .nv06-legend-pills{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
-#view-reports .nv06-pill{display:inline-flex;padding:4px 7px;border-radius:999px;border:1px solid rgba(111,133,151,.18);font-size:8px;font-weight:800;line-height:1.3;color:#a6b5c2;background:rgba(111,133,151,.12)}
-#view-reports .nv06-pill.is-open{color:#8bdcf0;background:rgba(13,130,159,.14);border-color:rgba(54,184,213,.2)}
-#view-reports .nv06-pill.is-progress{color:#f4ce83;background:rgba(164,117,30,.14);border-color:rgba(213,166,76,.2)}
-#view-reports .nv06-pill.is-success{color:#75dfb2;background:rgba(29,143,99,.14);border-color:rgba(75,196,145,.2)}
-#view-reports .nv06-pill.is-danger{color:#ff9c9c;background:rgba(163,53,62,.14);border-color:rgba(215,91,99,.2)}
-@media(max-width:700px){#view-reports .nv06-report-panel{padding:12px;border-radius:15px}#view-reports .nv06-report-panel .fin03-head{display:block}#view-reports .nv06-architecture-state{margin-top:8px}#view-reports .nv06-journey{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#view-reports .nv06-stage{min-height:108px;padding:11px}#view-reports .nv06-status-legend{display:block}#view-reports .nv06-status-legend>div:first-child{margin-bottom:8px}#view-reports .nv06-legend-pills{justify-content:flex-start}}
-
-
-
-/* NV-06 FINAL · igualar composición visual de las tarjetas FIN-06 Rentabilidad */
-#view-reports #nv06CommercialArchitecture{
-  margin:18px 0 22px!important;
-  padding:clamp(16px,2.2vw,24px)!important;
-  border:1px solid rgba(77,151,190,.24)!important;
-  border-radius:20px!important;
-  background:linear-gradient(145deg,#0b1d2d 0%,#071522 72%,#091b2b 100%)!important;
-  box-shadow:0 14px 34px rgba(0,0,0,.20),inset 0 1px rgba(180,225,250,.035)!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-architecture-head{
-  display:block!important; margin:0 0 18px!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-architecture-head .module-kicker{
-  color:#55c8ec!important;font-size:9px!important;font-weight:850!important;letter-spacing:.16em!important;text-transform:uppercase!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-architecture-head h2{
-  margin:6px 0 7px!important;color:#eaf6ff!important;font-size:clamp(20px,2vw,25px)!important;font-weight:800!important;line-height:1.2!important;letter-spacing:-.03em!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-architecture-head p{
-  margin:0!important;max-width:720px!important;color:#d2e0eb!important;font-size:clamp(13px,1.4vw,16px)!important;line-height:1.55!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-architecture-state{
-  display:inline-flex!important;margin-top:12px!important;padding:6px 10px!important;border:1px solid rgba(45,193,221,.25)!important;border-radius:999px!important;background:rgba(10,126,153,.12)!important;color:#63d6eb!important;font-size:9px!important;font-weight:850!important;letter-spacing:.1em!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-journey{
-  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;align-items:stretch!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-stage{
-  display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:8px!important;
-  width:100%!important;min-width:0!important;min-height:0!important;padding:20px!important;text-align:left!important;
-  border:1px solid rgba(77,151,190,.24)!important;border-radius:17px!important;
-  background:linear-gradient(145deg,#0d2233 0%,#0b1d2b 100%)!important;
-  box-shadow:inset 0 1px rgba(180,225,250,.025)!important;color:#eaf6ff!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-stage:hover{
-  border-color:rgba(85,200,236,.48)!important;background:linear-gradient(145deg,#102a3d 0%,#0b1d2b 100%)!important;transform:translateY(-1px);
-}
-#view-reports #nv06CommercialArchitecture .nv06-stage-index{
-  display:block!important;color:#7fa0b5!important;font-size:10px!important;font-weight:800!important;letter-spacing:.14em!important;line-height:1.3!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-stage b{
-  display:block!important;color:#eaf6ff!important;font-size:clamp(17px,1.7vw,21px)!important;font-weight:800!important;line-height:1.25!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-stage small{
-  display:block!important;color:#8fa8b9!important;font-size:12px!important;line-height:1.5!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-stage em{
-  display:block!important;margin:3px 0 0!important;color:#a9c4d4!important;font-size:12px!important;font-style:normal!important;line-height:1.55!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-status-legend{
-  display:block!important;margin-top:14px!important;padding:16px!important;border:1px solid rgba(77,151,190,.2)!important;border-radius:16px!important;background:rgba(5,15,25,.42)!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-status-legend>div:first-child{display:flex!important;flex-direction:column!important;gap:6px!important;margin:0 0 12px!important;min-width:0!important}
-#view-reports #nv06CommercialArchitecture .nv06-status-legend b{color:#eaf6ff!important;font-size:13px!important;font-weight:800!important}
-#view-reports #nv06CommercialArchitecture .nv06-status-legend span{color:#8fa8b9!important;font-size:11px!important;line-height:1.55!important}
-#view-reports #nv06CommercialArchitecture .nv06-legend-pills{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;gap:7px!important}
-#view-reports #nv06CommercialArchitecture .nv06-pill{padding:6px 9px!important;border-radius:999px!important;font-size:10px!important;font-weight:750!important;line-height:1.35!important}
-@media(max-width:700px){
-  #view-reports #nv06CommercialArchitecture{padding:14px!important;border-radius:17px!important}
-  #view-reports #nv06CommercialArchitecture .nv06-stage{padding:16px!important;border-radius:15px!important}
-  #view-reports #nv06CommercialArchitecture .nv06-stage b{font-size:17px!important}
-  #view-reports #nv06CommercialArchitecture .nv06-stage small,
-  #view-reports #nv06CommercialArchitecture .nv06-stage em{font-size:11px!important}
-}
-
 </style>
 </head>
 <body>
@@ -1015,7 +921,6 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 </section>
 
 <section class="view active" id="view-commercial">
- </section>
  <section class="kpis" id="kpis"></section>
  <div class="toolbar">
   <input id="q" placeholder="Buscar lead, empresa, contacto...">
@@ -1255,47 +1160,12 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
    <div class="fin04-actions"><label>PERÍODO<select id="fin06Month"><option value="">Selecciona período</option></select></label><button class="btnx" id="fin06Refresh" type="button">Actualizar</button><button class="btnx primary" id="fin06Export" type="button">Exportar CSV</button></div>
   </div>
   <div class="fin04-summary fin06-kpis" id="fin06Kpis"><div class="fin03-empty">Cargando análisis de rentabilidad…</div></div>
-  <div class="fin04-grid fin06-grid">
-   <section class="fin04-card fin06-analysis-card"><div class="fin04-card-head fin06-card-head"><div><h4>Composición del resultado</h4><span>CLP · período seleccionado</span></div></div><div id="fin06ResultBreakdown" class="fin06-metric-grid"></div></section>
-   <section class="fin04-card fin06-analysis-card"><div class="fin04-card-head fin06-card-head"><div><h4>Gastos por clasificación</h4><span>Costos y gastos registrados</span></div></div><div id="fin06ExpenseBreakdown" class="fin06-expense-grid"></div></section>
-   <section class="fin04-card fin06-span2 fin06-sales-card"><div class="fin04-card-head fin06-card-head"><div><h4>Ventas del período</h4><span>Ingresos comerciales registrados</span></div></div><div id="fin06SalesRows" class="fin06-sales-list" aria-live="polite"></div></section>
+  <div class="fin06-detail-stack">
+   <section class="fin06-detail-section"><div class="fin04-card-head"><h4>Composición del resultado</h4><span>CLP · período seleccionado</span></div><div id="fin06ResultBreakdown" class="fin06-detail-cards"></div></section>
+   <section class="fin06-detail-section"><div class="fin04-card-head"><h4>Gastos por clasificación</h4><span>Costos y gastos registrados</span></div><div id="fin06ExpenseBreakdown" class="fin06-detail-cards"></div></section>
+   <section class="fin06-detail-section"><div class="fin04-card-head"><h4>Ventas del período</h4><span>Ingresos comerciales registrados</span></div><div id="fin06SalesRows" class="fin06-sales-list"></div></section>
   </div>
   <div class="fin03-footnote" id="fin06Footnote">La rentabilidad se calcula con el total de ventas registradas menos los gastos registrados por fecha. Los gastos vinculados a una venta mediante related_sale_id se identifican como costos directos. Si no existen costos vinculados, el margen bruto no se puede determinar con precisión.</div>
- </section>
- <section class="intel-panel fin04-budget-panel fin06-profit-panel nv06-commercial-architecture" id="nv06CommercialArchitecture">
-  <div class="fin04-head nv06-commercial-head">
-   <div>
-    <div class="module-kicker">NV-06 · ARQUITECTURA COMERCIAL</div>
-    <h3>Modelo comercial unificado</h3>
-    <div class="fin04-description">Un solo recorrido para gestionar la relación con cada cliente, desde la captación hasta la postventa.</div>
-   </div>
-   <div class="nv06-architecture-state">TRAZABILIDAD COMERCIAL</div>
-  </div>
-  <div class="fin04-summary nv06-stage-grid">
-   <button type="button" class="fin04-summary-card nv06-stage-card" data-nv06-target="commercial">
-    <small>01 · CAPTACIÓN</small><b>Prospectos y leads</b><small>Etapa de entrada de nuevas oportunidades comerciales.</small><span class="nv06-stage-status">Nuevo · Contactado · Calificado</span>
-   </button>
-   <button type="button" class="fin04-summary-card nv06-stage-card" data-nv06-target="contacts">
-    <small>02 · RELACIÓN</small><b>Contactos y clientes</b><small>Organización y seguimiento de las relaciones comerciales.</small><span class="nv06-stage-status">Prospecto · Cliente</span>
-   </button>
-   <button type="button" class="fin04-summary-card nv06-stage-card" data-nv06-target="quotes">
-    <small>03 · PROPUESTA</small><b>Cotizaciones</b><small>Preparación, envío y aceptación de propuestas.</small><span class="nv06-stage-status">Borrador · Enviada · Aceptada</span>
-   </button>
-   <button type="button" class="fin04-summary-card nv06-stage-card" data-nv06-target="sales">
-    <small>04 · CIERRE</small><b>Ventas</b><small>Formalización y cumplimiento de las operaciones.</small><span class="nv06-stage-status">Confirmada · En proceso · Entregada</span>
-   </button>
-   <button type="button" class="fin04-summary-card nv06-stage-card" data-nv06-target="sales">
-    <small>05 · RECAUDACIÓN</small><b>Cobros y saldos</b><small>Control de pagos recibidos y montos pendientes.</small><span class="nv06-stage-status">Pendiente · Parcial · Pagada</span>
-   </button>
-   <button type="button" class="fin04-summary-card nv06-stage-card" data-nv06-target="documents">
-    <small>06 · POSTVENTA</small><b>Documentos y continuidad</b><small>Gestión documental y continuidad de la relación con el cliente.</small><span class="nv06-stage-status">Emitido · Anulado</span>
-   </button>
-  </div>
-  <section class="fin04-card nv06-status-card">
-   <div class="fin04-card-head"><h4>Estados normalizados por dominio</h4><span>Etiquetas visuales unificadas</span></div>
-   <p>La etiqueta visual se estandariza sin sobrescribir los valores históricos almacenados.</p>
-   <div class="nv06-legend-pills"><i class="nv06-pill is-open">Abierto / En gestión</i><i class="nv06-pill is-progress">En proceso</i><i class="nv06-pill is-success">Aceptado / Ganado / Pagado</i><i class="nv06-pill is-danger">Perdido / Rechazado / Anulado</i><i class="nv06-pill is-muted">Borrador / Vencido</i></div>
-  </section>
  </section>
  <section class="intel-panel fin04-budget-panel" id="fin04BudgetPanel">
   <div class="fin04-head"><div><div class="module-kicker">FIN-04 · CONTROL PRESUPUESTARIO</div><h3>Presupuestos empresariales</h3><p class="module-note">Define límites por categoría y compara el presupuesto con los gastos registrados en el período.</p></div>
@@ -2152,11 +2022,18 @@ async function renderFIN06(){
  card('Gastos totales',fin06Money(totalCosts),`${periodExpenses.length} gastos registrados`),
  card('Ventas analizadas',String(periodSales.length),'Excluye ventas anuladas/canceladas')
  ].join('');
- const resultRows=[['Ventas',revenue,'fin06-positive'],['Costos directos',-direct,'fin06-negative'],['Resultado bruto',gross,''],['Gastos operacionales',-operating,'fin06-negative'],['Resultado operacional',operatingResult,operatingResult>=0?'fin06-positive':'fin06-negative']];
- $('#fin06ResultBreakdown').innerHTML=`<div class="fin06-metric-tile"><span>Ventas</span><strong>${fin06Money(revenue)}</strong></div><div class="fin06-metric-tile"><span>Costos directos</span><strong>${fin06Money(direct)}</strong></div><div class="fin06-metric-tile"><span>Resultado bruto</span><strong>${fin06Money(gross)}</strong></div><div class="fin06-metric-tile"><span>Gastos operacionales</span><strong>− ${fin06Money(operating)}</strong></div><div class="fin06-metric-tile fin06-featured"><span>Resultado operacional</span><strong>${fin06Money(operatingResult)}</strong></div><div class="fin06-metric-tile"><span>Margen operacional</span><strong>${margin===null?'No disponible':`${margin.toFixed(1).replace('.',',')}%`}</strong></div>`;
+ const detailCard=(label,value,sub,cls='')=>`<article class="fin04-summary-card fin06-detail-card ${cls}"><small>${esc(label)}</small><b>${esc(value)}</b><small>${esc(sub)}</small></article>`;
+ $('#fin06ResultBreakdown').innerHTML=[
+  detailCard('Ventas',fin06Money(revenue),'Ingresos comerciales del período','fin06-positive'),
+  detailCard('Costos directos',fin06Money(direct),'Gastos vinculados a ventas','fin06-negative'),
+  detailCard('Resultado bruto',fin06Money(gross),'Ventas menos costos directos'),
+  detailCard('Gastos operacionales',fin06Money(operating),'Gastos no vinculados a una venta','fin06-negative'),
+  detailCard('Resultado operacional',fin06Money(operatingResult),'Ventas menos todos los gastos',operatingResult>=0?'fin06-positive':'fin06-negative'),
+  detailCard('Margen operacional',margin===null?'No disponible':`${margin.toFixed(1).replace('.',',')}%`,'Resultado operacional / ventas')
+ ].join('');
  const maxCat=Math.max(1,...Object.values(categories));
- $('#fin06ExpenseBreakdown').innerHTML=Object.entries(categories).sort((a,b)=>b[1]-a[1]).map(([name,value])=>`<article class="fin06-expense-tile"><span>${esc(name)}</span><strong>${fin06Money(value)}</strong><div class="fin06-bar"><i style="width:${Math.min(100,value/maxCat*100)}%"></i></div></article>`).join('')||'<div class="fin03-empty">No hay gastos registrados en este período.</div>';
- $('#fin06SalesRows').innerHTML=rows.length?rows.map(r=>`<article class="fin06-sale-row"><div class="fin06-sale-top"><span class="fin06-sale-date">${esc(r.date)}</span><span class="fin06-sale-status">${esc(r.status)}</span></div><div class="fin06-sale-number">${esc(String(r.number).slice(0,32))}</div><div class="fin06-sale-details"><div class="fin06-sale-field"><span>Cliente</span><strong>${esc(r.label||'Sin cliente')}</strong></div><div class="fin06-sale-field"><span>Total</span><strong>${fin06Money(r.total)}</strong></div><div class="fin06-sale-field"><span>Costos asociados</span><strong>${fin06Money(r.cost)}</strong></div><div class="fin06-sale-field fin06-sale-result"><span>Resultado</span><strong class="${r.result>=0?'fin06-positive':'fin06-negative'}">${fin06Money(r.result)}</strong></div></div></article>`).join(''):'<div class="fin06-sales-empty">No hay ventas registradas en el período.</div>';
+ $('#fin06ExpenseBreakdown').innerHTML=Object.entries(categories).sort((a,b)=>b[1]-a[1]).map(([name,value])=>`<article class="fin04-summary-card fin06-detail-card fin06-expense-detail"><small>${esc(name)}</small><b>${fin06Money(value)}</b><small>Gasto registrado por clasificación</small><div class="fin06-bar"><i style="width:${Math.min(100,value/maxCat*100)}%"></i></div></article>`).join('')||'<div class="fin03-empty">No hay gastos registrados en este período.</div>';
+ $('#fin06SalesRows').innerHTML=rows.length?rows.map(r=>`<article class="fin04-summary-card fin06-sale-detail"><div class="fin06-sale-head"><small>${esc(r.date)} · ${esc(r.status)}</small><small>${esc(String(r.number).slice(0,32))}</small></div><b class="fin06-sale-total">${fin06Money(r.total)}</b><small class="fin06-sale-client">CLIENTE · ${esc(r.label)}</small><div class="fin06-sale-metrics"><div><small>Costos asociados</small><strong>${fin06Money(r.cost)}</strong></div><div><small>Resultado</small><strong class="${r.result>=0?'fin06-positive':'fin06-negative'}">${fin06Money(r.result)}</strong></div></div></article>`).join(''):'<div class="fin03-empty">No hay ventas registradas en el período.</div>';
  $('#fin06Footnote').textContent=`Período ${start} a ${end}. Se consideran ventas por total registrado y gastos por fecha de gasto, incluyendo gastos pendientes y pagados, excluyendo anulados/cancelados. Solo los gastos con related_sale_id se consideran costos directos vinculados. El resultado operacional es una aproximación de gestión: no incluye costos de producto no registrados como gastos, impuestos ni ajustes contables.`;
 }
 function initFIN06(){
@@ -2304,7 +2181,7 @@ const saleDate=x=>x?new Date(`${String(x).slice(0,10)}T12:00:00`).toLocaleDateSt
 function saleNumber(){const d=new Date();return `VEN-${d.toISOString().slice(0,10).replaceAll('-','')}-${String(Math.floor(Math.random()*1000000)).padStart(6,'0')}`}
 function saleBalance(x){return Math.max(0,Number(x?.total||0)-Number(x?.paid_amount||0))}
 function salePaymentStatus(x){const b=saleBalance(x),p=Number(x?.paid_amount||0),t=Number(x?.total||0);if(t>0&&b<=0)return'Pagada';if(p>0)return'Parcial';return'Pendiente'}
-function saleStatusClass(x){return nv06StatusBadge('sale',x||'Confirmada','sale-status')}
+function saleStatusClass(x){return `<span class="sale-status">${esc(x||'Confirmada')}</span>`}
 async function listSales(){return await CRMStore.listSales?.(3650)||[]}
 function renderSales(){
  const q=($('#salesSearch')?.value||'').toLowerCase().trim(),st=$('#salesStatus')?.value||'',ps=$('#salesPayment')?.value||'';
@@ -2570,22 +2447,7 @@ function quoteNumber(){const d=new Date();return `COT-${d.toISOString().slice(0,
 function quoteCalc(){const sub=quoteItems.reduce((a,x)=>a+(Math.max(0,Number(x.qty)||0)*Math.max(0,Number(x.price)||0)),0);const rawDiscount=Number($('#quoteForm [name=discount]')?.value||0);const discount=Math.min(sub,Math.max(0,Number.isFinite(rawDiscount)?rawDiscount:0));const taxable=Math.max(0,sub-discount);const rawRate=Number($('#quoteForm [name=tax_rate]')?.value||19);const rate=Math.min(100,Math.max(0,Number.isFinite(rawRate)?rawRate:19));const tax=Math.round(taxable*rate/100);return{subtotal:sub,discount,taxable,tax,rate,total:taxable+tax}}
 function renderQuoteItems(){const el=$('#quoteItems');if(!el)return;el.innerHTML=quoteItems.map((x,i)=>`<div class="quote-item" data-qi="${i}"><input data-qfield="name" placeholder="Servicio / producto" value="${esc(x.name)}"><input data-qfield="qty" type="number" min="1" step="1" value="${Number(x.qty||1)}"><input data-qfield="price" type="number" min="0" step="1" value="${Number(x.price||0)}"><input data-qfield="description" placeholder="Detalle" value="${esc(x.description||'')}"><button class="remove-item" type="button" data-remove-item="${i}">×</button></div>`).join('')||'<div class="module-note">Agrega al menos un producto o servicio.</div>';el.querySelectorAll('[data-qfield]').forEach(inp=>inp.oninput=()=>{const i=Number(inp.closest('[data-qi]').dataset.qi);quoteItems[i][inp.dataset.qfield]=inp.dataset.qfield==='qty'||inp.dataset.qfield==='price'?Number(inp.value||0):inp.value;renderQuoteSummary()});el.querySelectorAll('[data-remove-item]').forEach(b=>b.onclick=()=>{quoteItems.splice(Number(b.dataset.removeItem),1);renderQuoteItems();renderQuoteSummary()})}
 function renderQuoteSummary(){const x=quoteCalc();$('#quoteSummary').innerHTML=`<div class="quote-summary-grid"><div><span>Subtotal</span><b>${quoteMoney(x.subtotal)}</b></div><div><span>Descuento</span><b>-${quoteMoney(x.discount)}</b></div><div><span>Neto</span><b>${quoteMoney(x.taxable)}</b></div><div><span>IVA ${x.rate}%</span><b>${quoteMoney(x.tax)}</b></div><div><span>Total</span><b>${quoteMoney(x.total)}</b></div></div>`}
-function nv06StatusKind(domain,status){
- const s=String(status||'').trim().toLocaleLowerCase('es');
- const map={
-  lead:{'nuevo':'open','contactado':'progress','calificado':'progress','diagnóstico':'progress','agenda':'progress','cotización enviada':'progress','negociación':'progress','ganado':'success','perdido':'danger','postventa':'success'},
-  quote:{'borrador':'muted','emitida':'open','enviada':'open','aceptada':'success','rechazada':'danger','vencida':'muted'},
-  sale:{'confirmada':'open','en proceso':'progress','entregada':'success','pagada':'success','anulada':'danger'},
-  payment:{'pendiente':'open','parcial':'progress','pagada':'success'},
-  document:{'borrador':'muted','emitido':'success','anulado':'danger','recibido':'open'}
- };
- return map[domain]?.[s]||'muted';
-}
-function nv06StatusBadge(domain,status,extra=''){
- const label=String(status||'Sin estado');
- return `<span class="nv06-status-badge is-${nv06StatusKind(domain,label)} ${extra}">${esc(label)}</span>`;
-}
-function quoteStatusClass(status){return nv06StatusBadge('quote',status)}
+function quoteStatusClass(status){return `<span class="tag">${esc(status||'Borrador')}</span>`}
 async function listQuotes(){return await CRMStore.listQuotes?.()||[]}
 async function renderQuotes(){quoteRowsCache=await listQuotes();const q=($('#quoteSearch')?.value||'').toLowerCase().trim(),st=$('#quoteStatus')?.value||'';let rows=quoteRowsCache.filter(x=>(!st||x.status===st)&&(!q||[x.quote_number,x.customer_name,x.customer_business,x.customer_email].join(' ').toLowerCase().includes(q)));const counts={all:quoteRowsCache.length,open:quoteRowsCache.filter(x=>!['Aceptada','Rechazada','Vencida'].includes(x.status)).length,accepted:quoteRowsCache.filter(x=>x.status==='Aceptada').length,total:quoteRowsCache.filter(x=>x.status!=='Rechazada').reduce((a,x)=>a+Number(x.total||0),0),pending:quoteRowsCache.filter(x=>['Emitida','Enviada'].includes(x.status)).reduce((a,x)=>a+Number(x.total||0),0)};$('#quoteKpis').innerHTML=[[counts.all,'COTIZACIONES'],[counts.open,'ABIERTAS'],[counts.accepted,'ACEPTADAS'],[quoteMoney(counts.total),'VALOR EMITIDO'],[quoteMoney(counts.pending),'PENDIENTE DE CIERRE']].map(x=>`<div class="quote-kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');$('#quoteRows').innerHTML=rows.map(x=>`<tr><td><b>${esc(x.quote_number)}</b></td><td><b>${esc(x.customer_name)}</b><br><span style="color:#718095">${esc(x.customer_business||x.customer_email||'')}</span></td><td>${quoteDate(x.issue_date)}</td><td>${quoteDate(x.valid_until)}</td><td>${quoteStatusClass(x.status)}</td><td><b>${quoteMoney(x.total)}</b></td><td><div class="quote-actions"><button class="btnx" data-qview="${esc(x.id)}">Ver</button><button class="btnx" data-qedit="${esc(x.id)}">Editar</button>${x.status==='Borrador'?`<button class="btnx" data-qdelete="${esc(x.id)}">Eliminar</button>`:''} </div></td></tr>`).join('')||'<tr><td colspan="7">No hay cotizaciones con estos filtros.</td></tr>';$('#quoteCards').innerHTML=rows.map(x=>`<article class="quote-card"><div class="quote-card-top"><div><span class="quote-card-label">N° de cotización</span><div class="quote-card-value quote-card-number">${esc(x.quote_number||'—')}</div></div><div><span class="quote-card-label">Estado</span><div>${quoteStatusClass(x.status)}</div></div></div><div class="quote-card-customer">${esc(x.customer_name||'Cliente sin nombre')}</div><div class="quote-card-business">${esc(x.customer_business||x.customer_email||'')}</div><div class="quote-card-grid"><div><span class="quote-card-label">Fecha de emisión</span><div class="quote-card-value">${quoteDate(x.issue_date)}</div></div><div><span class="quote-card-label">Vigencia</span><div class="quote-card-value">${quoteDate(x.valid_until)}</div></div><div><span class="quote-card-label">Total cotizado</span><div class="quote-card-total">${quoteMoney(x.total)}</div></div><div><span class="quote-card-label">Ítems</span><div class="quote-card-value">${Array.isArray(x.items)?x.items.length:0} productos/servicios</div></div></div><div class="quote-card-divider"></div><span class="quote-card-label">Acciones</span><div class="quote-card-actions"><button class="btnx" data-qview="${esc(x.id)}">Ver</button><button class="btnx" data-qedit="${esc(x.id)}">Editar</button>${x.status==='Borrador'?`<button class="btnx" data-qdelete="${esc(x.id)}">Eliminar</button>`:''}</div></article>`).join('')||'<div class="module-note">No hay cotizaciones con estos filtros.</div>';document.querySelectorAll('#quoteRows [data-qview],#quoteCards [data-qview]').forEach(b=>b.onclick=()=>openQuoteDetail(b.dataset.qview));document.querySelectorAll('#quoteRows [data-qedit],#quoteCards [data-qedit]').forEach(b=>b.onclick=()=>openQuoteModal(b.dataset.qedit));document.querySelectorAll('#quoteRows [data-qdelete],#quoteCards [data-qdelete]').forEach(b=>b.onclick=async()=>{const q=quoteRowsCache.find(x=>String(x.id)===String(b.dataset.qdelete));if(!q||q.status!=='Borrador')return;if(!confirm('¿Eliminar esta cotización en borrador? Esta acción no se puede deshacer.'))return;const ok=await CRMStore.deleteQuote?.(q.id);if(!ok){alert('No fue posible eliminar la cotización.');return}await renderQuotes()});}
 function fillQuoteLeads(selected=''){const el=$('#quoteLead');if(!el)return;el.innerHTML='<option value="">Sin lead asociado</option>'+leads.map(l=>`<option value="${esc(l.id)}" ${String(l.id)===String(selected)?'selected':''}>${esc(l.name)}${l.business?' · '+esc(l.business):''}</option>`).join('')}
@@ -2887,331 +2749,45 @@ html,body{max-width:100%;overflow-x:hidden}
  #view-reports .fin06-grid .fin06-span2{grid-column:auto!important}
 }
 
-/* FIN-06: componentes internos alineados al lenguaje visual FIN-04 */
-#view-reports #fin06ProfitPanel .fin06-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
-#view-reports #fin06ProfitPanel .fin06-grid .fin04-card{display:block!important;min-width:0!important;padding:14px!important;border:1px solid rgba(87,146,179,.2)!important;border-radius:13px!important;background:rgba(5,15,25,.55)!important}
-#view-reports #fin06ProfitPanel .fin06-grid .fin06-card-head{display:block!important;margin:0 0 12px!important;padding:0 0 10px!important;border-bottom:1px solid rgba(87,146,179,.14)!important}
-#view-reports #fin06ProfitPanel .fin06-grid .fin06-card-head>div{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:4px!important;width:100%!important;min-width:0!important}
-#view-reports #fin06ProfitPanel .fin06-grid .fin06-card-head h4{display:block!important;margin:0!important;font-size:13px!important;line-height:1.35!important;font-weight:800!important;color:#eaf6ff!important}
-#view-reports #fin06ProfitPanel .fin06-grid .fin06-card-head span{display:block!important;margin:0!important;font-size:9px!important;line-height:1.45!important;color:#829caf!important;white-space:normal!important}
-#view-reports #fin06ProfitPanel .fin06-breakdown-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important}
-#view-reports #fin06ProfitPanel .fin06-breakdown-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:12px!important;padding:10px 0!important;border-bottom:1px solid rgba(87,146,179,.12)!important}
-#view-reports #fin06ProfitPanel .fin06-breakdown-row:last-child{border-bottom:0!important}
-#view-reports #fin06ProfitPanel .fin06-breakdown-row span{display:block!important;min-width:0!important;color:#a9bdcb!important;font-size:11px!important;line-height:1.4!important;overflow-wrap:anywhere!important}
-#view-reports #fin06ProfitPanel .fin06-breakdown-row b{display:block!important;min-width:94px!important;text-align:right!important;color:#eaf6ff!important;font-size:11px!important;line-height:1.3!important;font-weight:800!important;white-space:nowrap!important}
-#view-reports #fin06ProfitPanel .fin06-breakdown-row b.fin06-positive{color:#59d6a1!important}
-#view-reports #fin06ProfitPanel .fin06-breakdown-row b.fin06-negative{color:#ff9b91!important}
-#view-reports #fin06ProfitPanel .fin06-margin-line{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:10px!important;margin-top:10px!important;padding:11px 12px!important;border:1px solid rgba(61,166,201,.18)!important;border-radius:10px!important;background:rgba(8,37,53,.62)!important}
-#view-reports #fin06ProfitPanel .fin06-margin-line span{font-size:10px!important;color:#9bb4c5!important}
-#view-reports #fin06ProfitPanel .fin06-margin-line b{font-size:14px!important;color:#69d4ef!important;white-space:nowrap!important}
-#view-reports #fin06ProfitPanel .fin06-category{margin:0 0 13px!important}
-#view-reports #fin06ProfitPanel .fin06-category-line{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:10px!important;align-items:start!important}
-#view-reports #fin06ProfitPanel .fin06-category-line span{font-size:11px!important;line-height:1.4!important;color:#a9bdcb!important;overflow-wrap:anywhere!important}
-#view-reports #fin06ProfitPanel .fin06-category-line b{font-size:11px!important;line-height:1.3!important;color:#eaf6ff!important;white-space:nowrap!important}
-#view-reports #fin06ProfitPanel .fin06-bar{height:6px!important;margin:8px 0 0!important;border-radius:10px!important;background:#142b3c!important;overflow:hidden!important}
-#view-reports #fin06ProfitPanel .fin06-bar i{display:block!important;height:100%!important;border-radius:10px!important;background:linear-gradient(90deg,#087fa5,#43d4ee)!important}
-#view-reports #fin06ProfitPanel .fin06-grid .fin04-table-wrap{display:block!important;width:100%!important;max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch!important}
-#view-reports #fin06ProfitPanel .fin06-grid .intel-table{width:100%!important;min-width:680px!important;border-collapse:collapse!important}
-#view-reports #fin06ProfitPanel .fin06-grid .intel-table th{font-size:8px!important;letter-spacing:.08em!important;color:#829caf!important}
-#view-reports #fin06ProfitPanel .fin06-grid .intel-table td{font-size:10px!important;line-height:1.45!important}
-@media(max-width:760px){
- #view-reports #fin06ProfitPanel .fin06-grid{grid-template-columns:minmax(0,1fr)!important}
- #view-reports #fin06ProfitPanel .fin06-grid .fin06-span2{grid-column:auto!important}
- #view-reports #fin06ProfitPanel .fin06-breakdown-row{column-gap:8px!important}
- #view-reports #fin06ProfitPanel .fin06-breakdown-row b{min-width:104px!important}
+/* FIN-06 · Detalle de rentabilidad con la misma estructura de tarjetas KPI */
+#view-reports #fin06ProfitPanel .fin06-detail-stack{display:flex!important;flex-direction:column!important;gap:16px!important;margin-top:14px!important;min-width:0!important}
+#view-reports #fin06ProfitPanel .fin06-detail-section{display:flex!important;flex-direction:column!important;gap:9px!important;min-width:0!important}
+#view-reports #fin06ProfitPanel .fin06-detail-section>.fin04-card-head{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:4px!important;margin:0 0 2px!important;padding:0 2px!important}
+#view-reports #fin06ProfitPanel .fin06-detail-section>.fin04-card-head h4{margin:0!important;color:#eaf6ff!important;font-size:13px!important;font-weight:800!important;line-height:1.35!important}
+#view-reports #fin06ProfitPanel .fin06-detail-section>.fin04-card-head span{color:#7892a6!important;font-size:9px!important;line-height:1.4!important}
+#view-reports #fin06ProfitPanel .fin06-detail-cards,
+#view-reports #fin06ProfitPanel .fin06-sales-list{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px!important;width:100%!important;min-width:0!important}
+#view-reports #fin06ProfitPanel .fin06-detail-card,
+#view-reports #fin06ProfitPanel .fin06-sale-detail{
+ display:flex!important;flex-direction:column!important;justify-content:space-between!important;align-items:stretch!important;
+ width:100%!important;min-width:0!important;min-height:104px!important;box-sizing:border-box!important;
+ padding:14px 16px!important;border:1px solid rgba(87,146,179,.2)!important;border-radius:12px!important;background:#0c2234!important;
 }
-
-/* FIN-06 · corrección definitiva: composición financiera y tabla móvil */
-#view-reports #fin06ProfitPanel{width:100%!important;max-width:100%!important;min-width:0!important;overflow:hidden!important;box-sizing:border-box!important}
-#view-reports #fin06ProfitPanel .fin06-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;width:100%!important;min-width:0!important}
-#view-reports #fin06ProfitPanel .fin06-grid>.fin04-card{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;overflow:hidden!important;padding:14px!important;border-radius:13px!important}
-#view-reports #fin06ProfitPanel .fin06-grid>.fin06-span2{grid-column:1/-1!important}
-#view-reports #fin06ProfitPanel .fin06-grid .fin06-card-head{display:block!important;width:100%!important;margin:0 0 12px!important;padding:0 0 10px!important;border-bottom:1px solid rgba(87,146,179,.14)!important}
-#view-reports #fin06ProfitPanel .fin06-grid .fin06-card-head>div{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:4px!important;width:100%!important;min-width:0!important}
-#view-reports #fin06ProfitPanel .fin06-grid .fin06-card-head h4{display:block!important;margin:0!important;font-size:13px!important;line-height:1.35!important;font-weight:800!important;color:#eaf6ff!important}
-#view-reports #fin06ProfitPanel .fin06-grid .fin06-card-head span{display:block!important;margin:0!important;font-size:9px!important;line-height:1.45!important;color:#829caf!important;white-space:normal!important}
-#view-reports #fin06ProfitPanel #fin06ResultBreakdown{display:block!important;width:100%!important;min-width:0!important}
-#view-reports #fin06ProfitPanel .fin06-breakdown-list{display:flex!important;flex-direction:column!important;gap:0!important;width:100%!important;min-width:0!important}
-#view-reports #fin06ProfitPanel .fin06-breakdown-row{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:100%!important;min-width:0!important;padding:11px 0!important;border-bottom:1px solid rgba(87,146,179,.14)!important;box-sizing:border-box!important}
-#view-reports #fin06ProfitPanel .fin06-breakdown-label{display:block!important;flex:1 1 auto!important;min-width:0!important;margin:0!important;color:#a9bdcb!important;font-size:11px!important;line-height:1.45!important;white-space:normal!important;overflow-wrap:anywhere!important}
-#view-reports #fin06ProfitPanel .fin06-breakdown-value{display:block!important;flex:0 0 auto!important;min-width:112px!important;margin:0!important;text-align:right!important;color:#eaf6ff!important;font-size:12px!important;line-height:1.35!important;font-weight:800!important;white-space:nowrap!important;font-variant-numeric:tabular-nums!important}
-#view-reports #fin06ProfitPanel .fin06-breakdown-value.fin06-positive{color:#59d6a1!important}
-#view-reports #fin06ProfitPanel .fin06-breakdown-value.fin06-negative{color:#ff9b91!important}
-#view-reports #fin06ProfitPanel .fin06-margin-line{display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:center!important;gap:12px!important;width:100%!important;min-width:0!important;margin-top:12px!important;padding:12px!important;border:1px solid rgba(61,166,201,.2)!important;border-radius:10px!important;background:rgba(8,37,53,.62)!important;box-sizing:border-box!important}
-#view-reports #fin06ProfitPanel .fin06-margin-line span{font-size:10px!important;color:#9bb4c5!important}
-#view-reports #fin06ProfitPanel .fin06-margin-line strong{font-size:15px!important;color:#69d4ef!important;white-space:nowrap!important}
-#view-reports #fin06ProfitPanel .fin06-category-line{display:flex!important;justify-content:space-between!important;align-items:flex-start!important;gap:12px!important;width:100%!important;min-width:0!important}
-#view-reports #fin06ProfitPanel .fin06-category-line span{flex:1 1 auto!important;min-width:0!important;font-size:11px!important;line-height:1.45!important;overflow-wrap:anywhere!important}
-#view-reports #fin06ProfitPanel .fin06-category-line b{flex:0 0 auto!important;white-space:nowrap!important;font-size:11px!important}
-#view-reports #fin06ProfitPanel .fin06-sales-viewport{display:block!important;position:relative!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;contain:inline-size!important;box-sizing:border-box!important}
-#view-reports #fin06ProfitPanel .fin06-sales-table{display:table!important;width:max-content!important;min-width:720px!important;max-width:none!important;table-layout:auto!important;border-collapse:collapse!important}
-#view-reports #fin06ProfitPanel .fin06-sales-table th,#view-reports #fin06ProfitPanel .fin06-sales-table td{white-space:nowrap!important;padding:9px 10px!important;font-size:10px!important}
-@media(max-width:760px){
- #view-reports #fin06ProfitPanel .fin06-grid{grid-template-columns:minmax(0,1fr)!important}
- #view-reports #fin06ProfitPanel .fin06-grid>.fin04-card,
- #view-reports #fin06ProfitPanel .fin06-grid>.fin06-span2{grid-column:1!important;width:100%!important;max-width:100%!important}
- #view-reports #fin06ProfitPanel .fin06-breakdown-row{gap:8px!important;padding:10px 0!important}
- #view-reports #fin06ProfitPanel .fin06-breakdown-label{font-size:11px!important}
- #view-reports #fin06ProfitPanel .fin06-breakdown-value{min-width:108px!important;font-size:11px!important}
- #view-reports #fin06ProfitPanel .fin06-sales-viewport{width:100%!important;max-width:100%!important;overflow-x:auto!important}
- #view-reports #fin06ProfitPanel .fin06-sales-table{min-width:720px!important}
-}
-
-/* FIN-06 · dashboard-style responsive metric tiles and strict mobile containment */
-#view-reports,#view-reports.view,#view-reports.view.active{display:block!important;position:relative!important;width:100%!important;max-width:100%!important;min-width:0!important;flex:0 0 100%!important;box-sizing:border-box!important;margin-inline:0!important}
-#view-reports .report-toolbar,#view-reports .fin03-report-panel,#view-reports .fin04-budget-panel,#view-reports .fin05-consistent-panel,#view-reports .fin06-profit-panel{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
-#view-reports #fin06ProfitPanel{overflow:hidden!important}
-#view-reports #fin06ProfitPanel .fin06-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;width:100%!important;max-width:100%!important;min-width:0!important}
-#view-reports #fin06ProfitPanel .fin06-grid>.fin04-card{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;overflow:hidden!important}
-#view-reports #fin06ProfitPanel .fin06-grid>.fin06-span2{grid-column:1/-1!important}
-#view-reports #fin06ProfitPanel .fin06-card-head{display:block!important;width:100%!important;margin:0 0 12px!important}
-#view-reports #fin06ProfitPanel .fin06-card-head>div{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:4px!important;width:100%!important;min-width:0!important}
-#view-reports #fin06ProfitPanel .fin06-card-head h4{margin:0!important;font-size:13px!important;line-height:1.35!important;font-weight:800!important;color:#eaf6ff!important}
-#view-reports #fin06ProfitPanel .fin06-card-head span{display:block!important;margin:0!important;font-size:9px!important;line-height:1.45!important;color:#829caf!important}
-#view-reports #fin06ProfitPanel .fin06-metric-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;width:100%!important;min-width:0!important}
-#view-reports #fin06ProfitPanel .fin06-metric-tile,#view-reports #fin06ProfitPanel .fin06-expense-tile{display:flex!important;flex-direction:column!important;justify-content:space-between!important;gap:8px!important;min-width:0!important;min-height:82px!important;padding:12px!important;box-sizing:border-box!important;border:1px solid rgba(92,143,174,.18)!important;border-radius:13px!important;background:linear-gradient(145deg,rgba(14,36,52,.96),rgba(7,19,30,.98))!important}
-#view-reports #fin06ProfitPanel .fin06-metric-tile span,#view-reports #fin06ProfitPanel .fin06-expense-tile span{display:block!important;margin:0!important;color:#8fa8b9!important;font-size:8px!important;line-height:1.4!important;letter-spacing:.08em!important;text-transform:uppercase!important;overflow-wrap:anywhere!important}
-#view-reports #fin06ProfitPanel .fin06-metric-tile strong,#view-reports #fin06ProfitPanel .fin06-expense-tile strong{display:block!important;margin:0!important;color:#edf8ff!important;font-size:clamp(14px,3.5vw,18px)!important;line-height:1.25!important;font-weight:850!important;letter-spacing:-.02em!important;overflow-wrap:anywhere!important}
-#view-reports #fin06ProfitPanel .fin06-metric-tile.fin06-featured{border-color:rgba(31,190,224,.38)!important;background:linear-gradient(145deg,rgba(8,66,83,.72),rgba(7,26,39,.98))!important}
-#view-reports #fin06ProfitPanel .fin06-metric-tile.fin06-featured strong{color:#5edaf0!important}
-#view-reports #fin06ProfitPanel .fin06-expense-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;width:100%!important;min-width:0!important}
-#view-reports #fin06ProfitPanel .fin06-expense-tile{min-height:74px!important}
-#view-reports #fin06ProfitPanel .fin06-bar{width:100%!important;height:5px!important;margin:0!important;border-radius:10px!important;background:#173044!important;overflow:hidden!important}
-#view-reports #fin06ProfitPanel .fin06-bar i{display:block!important;height:100%!important;border-radius:10px!important;background:linear-gradient(90deg,#0788ae,#4bd7ee)!important}
-#view-reports #fin06ProfitPanel .fin06-sales-viewport{display:block!important;position:relative!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain!important;-webkit-overflow-scrolling:touch!important;box-sizing:border-box!important;contain:inline-size!important}
-#view-reports #fin06ProfitPanel .fin06-sales-table{display:table!important;width:720px!important;min-width:720px!important;max-width:none!important;table-layout:auto!important}
-#view-reports #fin06ProfitPanel .fin06-sales-table th,#view-reports #fin06ProfitPanel .fin06-sales-table td{white-space:nowrap!important}
-@media(max-width:760px){
- #view-reports{width:100%!important;max-width:100%!important;min-width:0!important}
- #view-reports .fin06-profit-panel{width:100%!important;max-width:100%!important;margin-inline:0!important;padding:14px!important}
- #view-reports #fin06ProfitPanel .fin06-grid{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
- #view-reports #fin06ProfitPanel .fin06-grid>.fin06-span2{grid-column:1!important}
- #view-reports #fin06ProfitPanel .fin06-metric-grid,#view-reports #fin06ProfitPanel .fin06-expense-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
- #view-reports #fin06ProfitPanel .fin06-metric-tile{min-height:88px!important;padding:11px!important}
- #view-reports #fin06ProfitPanel .fin06-metric-tile strong,#view-reports #fin06ProfitPanel .fin06-expense-tile strong{font-size:15px!important}
- #view-reports #fin06ProfitPanel .fin06-sales-viewport{width:100%!important;max-width:100%!important;min-width:0!important}
-}
-
-/* FIN-06 · filas de ventas en tarjetas fluidas para móvil, sin tabla desbordada */
-#view-reports #fin06ProfitPanel .fin06-sales-card{
- width:100%!important;max-width:100%!important;min-width:0!important;
- overflow:hidden!important;box-sizing:border-box!important;
-}
-#view-reports #fin06ProfitPanel .fin06-sales-list{
- display:grid!important;grid-template-columns:minmax(0,1fr)!important;
- gap:9px!important;width:100%!important;max-width:100%!important;min-width:0!important;
-}
-#view-reports #fin06ProfitPanel .fin06-sale-row{
- display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
- box-sizing:border-box!important;padding:12px!important;
- border:1px solid rgba(92,143,174,.2)!important;border-radius:13px!important;
- background:linear-gradient(145deg,rgba(13,34,49,.96),rgba(6,18,29,.98))!important;
- overflow:hidden!important;
-}
-#view-reports #fin06ProfitPanel .fin06-sale-top{
- display:flex!important;align-items:center!important;justify-content:space-between!important;
- gap:8px!important;flex-wrap:wrap!important;margin-bottom:8px!important;
-}
-#view-reports #fin06ProfitPanel .fin06-sale-date{
- color:#8fa8b9!important;font-size:10px!important;font-weight:700!important;
-}
-#view-reports #fin06ProfitPanel .fin06-sale-status{
- display:inline-flex!important;align-items:center!important;max-width:100%!important;
- padding:4px 8px!important;border-radius:999px!important;
- color:#8ee6f4!important;background:rgba(16,139,169,.14)!important;
- border:1px solid rgba(52,190,218,.22)!important;font-size:9px!important;font-weight:800!important;
- overflow-wrap:anywhere!important;
-}
-#view-reports #fin06ProfitPanel .fin06-sale-number{
- color:#eaf6ff!important;font-size:11px!important;font-weight:800!important;
- line-height:1.4!important;overflow-wrap:anywhere!important;margin-bottom:10px!important;
-}
-#view-reports #fin06ProfitPanel .fin06-sale-details{
- display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
- gap:8px!important;width:100%!important;min-width:0!important;
-}
-#view-reports #fin06ProfitPanel .fin06-sale-field{
- display:flex!important;flex-direction:column!important;align-items:flex-start!important;
- justify-content:space-between!important;gap:5px!important;min-width:0!important;
- padding:9px!important;border-radius:9px!important;
- background:rgba(3,13,22,.48)!important;border:1px solid rgba(92,143,174,.12)!important;
- box-sizing:border-box!important;
-}
-#view-reports #fin06ProfitPanel .fin06-sale-field span{
- color:#829caf!important;font-size:8px!important;line-height:1.35!important;
- letter-spacing:.06em!important;text-transform:uppercase!important;overflow-wrap:anywhere!important;
-}
-#view-reports #fin06ProfitPanel .fin06-sale-field strong{
- display:block!important;max-width:100%!important;min-width:0!important;
- color:#eaf6ff!important;font-size:12px!important;font-weight:800!important;
- line-height:1.35!important;overflow-wrap:anywhere!important;font-variant-numeric:tabular-nums!important;
-}
-#view-reports #fin06ProfitPanel .fin06-sale-field.fin06-sale-result{
- border-color:rgba(36,183,213,.25)!important;background:rgba(5,48,63,.35)!important;
-}
-#view-reports #fin06ProfitPanel .fin06-sale-field strong.fin06-positive{color:#59d6a1!important}
-#view-reports #fin06ProfitPanel .fin06-sale-field strong.fin06-negative{color:#ff9b91!important}
-#view-reports #fin06ProfitPanel .fin06-sales-empty{
- width:100%!important;box-sizing:border-box!important;padding:16px!important;text-align:center!important;
- color:#829caf!important;font-size:11px!important;border:1px dashed rgba(92,143,174,.25)!important;border-radius:12px!important;
-}
-@media(max-width:760px){
- #view-reports #fin06ProfitPanel .fin06-sales-card{padding:12px!important}
- #view-reports #fin06ProfitPanel .fin06-sale-row{padding:10px!important}
- #view-reports #fin06ProfitPanel .fin06-sale-details{grid-template-columns:repeat(2,minmax(0,1fr))!important}
- #view-reports #fin06ProfitPanel .fin06-sale-field strong{font-size:11px!important}
-}
-
-/* NV-06 · Modelo comercial unificado · lenguaje visual premium */
-#view-reports .nv06-commercial-architecture{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:0 0 14px;padding:16px;border:1px solid rgba(73,151,184,.28);border-radius:18px;background:radial-gradient(ellipse at 10% 0%,rgba(12,105,137,.18),transparent 48%),linear-gradient(145deg,#0b1d2b,#07121e 78%);box-shadow:0 12px 28px rgba(0,0,0,.16);overflow:hidden}
-#view-reports .nv06-architecture-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:14px}
-#view-reports .nv06-architecture-head h2{margin:4px 0 5px;font-size:clamp(17px,2vw,22px);line-height:1.2;color:#eaf6ff;letter-spacing:-.025em}
-#view-reports .nv06-architecture-head p{margin:0;max-width:680px;color:#91a8b8;font-size:11px;line-height:1.55}
-#view-reports .nv06-architecture-state{flex:0 0 auto;padding:6px 9px;border:1px solid rgba(45,193,221,.25);border-radius:999px;background:rgba(10,126,153,.12);color:#63d6eb;font-size:8px;font-weight:900;letter-spacing:.1em}
-#view-reports .nv06-journey{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:stretch}
-#view-reports .nv06-stage{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;min-height:112px;padding:11px;text-align:left;border:1px solid rgba(103,153,179,.2);border-radius:13px;background:linear-gradient(150deg,rgba(15,39,56,.95),rgba(7,19,30,.98));color:#eaf6ff;cursor:pointer;transition:border-color .18s,transform .18s}
-#view-reports .nv06-stage:hover{border-color:rgba(53,203,230,.55);transform:translateY(-1px)}
-#view-reports .nv06-stage-index{font-size:8px;font-weight:900;letter-spacing:.12em;color:#48c9e4}
-#view-reports .nv06-stage b{font-size:12px;line-height:1.25}
-#view-reports .nv06-stage small{font-size:9px;line-height:1.35;color:#a3b8c7}
-#view-reports .nv06-stage em{margin-top:auto;font-size:8px;line-height:1.45;font-style:normal;color:#62c8df}
-#view-reports .nv06-status-legend{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:11px 12px;border:1px solid rgba(91,145,172,.16);border-radius:12px;background:rgba(3,13,22,.42)}
-#view-reports .nv06-status-legend>div:first-child{display:flex;flex-direction:column;gap:3px;min-width:180px}
-#view-reports .nv06-status-legend b{font-size:10px;color:#dcebf4}
-#view-reports .nv06-status-legend span{font-size:8px;line-height:1.45;color:#829caf}
-#view-reports .nv06-legend-pills{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
-#view-reports .nv06-pill,#view-reports .nv06-status-badge{display:inline-flex;align-items:center;max-width:100%;padding:4px 8px;border-radius:999px;border:1px solid transparent;font-size:8px;font-weight:800;line-height:1.3;white-space:normal}
-#view-commercial .is-open{color:#8bdcf0!important;background:rgba(13,130,159,.14)!important;border-color:rgba(54,184,213,.2)!important}
-#view-commercial .is-progress{color:#f4ce83!important;background:rgba(164,117,30,.14)!important;border-color:rgba(213,166,76,.2)!important}
-#view-commercial .is-success{color:#75dfb2!important;background:rgba(29,143,99,.14)!important;border-color:rgba(75,196,145,.2)!important}
-#view-commercial .is-danger{color:#ff9c9c!important;background:rgba(163,53,62,.14)!important;border-color:rgba(215,91,99,.2)!important}
-#view-commercial .is-muted{color:#a6b5c2!important;background:rgba(111,133,151,.12)!important;border-color:rgba(111,133,151,.18)!important}
-#view-quotes .nv06-status-badge,#view-sales .nv06-status-badge{vertical-align:middle}
-@media(max-width:1100px){#view-reports .nv06-journey{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:650px){
- #view-reports .nv06-commercial-architecture{padding:13px;border-radius:16px}
- #view-reports .nv06-architecture-head{display:block}
- #view-reports .nv06-architecture-state{display:inline-flex;margin-top:9px}
- #view-reports .nv06-journey{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- #view-reports .nv06-stage{min-height:104px;padding:10px}
- #view-reports .nv06-status-legend{display:block}
- #view-reports .nv06-status-legend>div:first-child{margin-bottom:9px}
- #view-reports .nv06-legend-pills{justify-content:flex-start}
-}
-/* NV-06 · Tarjetas alineadas al patrón visual de Finanzas (referencia móvil) */
-#view-reports .nv06-journey{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
-#view-reports .nv06-stage{width:100%;min-height:0!important;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:10px!important;padding:20px!important;text-align:left;border:1px solid rgba(103,153,179,.22)!important;border-radius:19px!important;background:#0d2231!important;color:#eaf4fb!important;box-shadow:0 5px 14px rgba(0,0,0,.10);}
-#view-reports .nv06-stage:hover{background:#102839!important;border-color:rgba(103,183,211,.34)!important;transform:none!important}
-#view-reports .nv06-stage-index{font-size:12px!important;font-weight:500!important;letter-spacing:.10em!important;color:#91a9b8!important;text-transform:uppercase}
-#view-reports .nv06-stage b{font-size:24px!important;line-height:1.25!important;font-weight:750!important;letter-spacing:-.02em;color:#edf6fc!important}
-#view-reports .nv06-stage small{font-size:12px!important;line-height:1.5!important;letter-spacing:.075em!important;text-transform:uppercase;color:#91a9b8!important}
-#view-reports .nv06-stage em{margin-top:0!important;font-size:11px!important;line-height:1.5!important;letter-spacing:.06em!important;text-transform:uppercase;color:#91a9b8!important;font-style:normal}
-#view-reports .nv06-commercial-architecture{padding:18px!important;border-radius:20px!important;background:#081a28!important;border-color:rgba(103,153,179,.2)!important;box-shadow:none!important}
-#view-reports .nv06-status-legend{background:#0d2231!important;border-color:rgba(103,153,179,.2)!important;border-radius:16px!important;padding:16px!important}
-@media(max-width:650px){#view-reports .nv06-commercial-architecture{padding:12px!important}#view-reports .nv06-stage{padding:19px!important;border-radius:18px!important}#view-reports .nv06-stage b{font-size:23px!important}}
-
-/* NV-06 · Rediseño premium alineado con FIN-03 Reportes */
-#view-reports #nv06CommercialArchitecture{
- width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:16px 0 20px;padding:clamp(15px,2vw,22px);
- border:1px solid rgba(77,151,190,.24);border-radius:18px;
- background:linear-gradient(145deg,#0b1d2d 0%,#071522 72%,#091b2b 100%);
- box-shadow:0 14px 34px rgba(0,0,0,.20),inset 0 1px rgba(180,225,250,.035);overflow:hidden
-}
-#view-reports #nv06CommercialArchitecture .nv06-architecture-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
-#view-reports #nv06CommercialArchitecture .module-kicker{color:#55c8ec;font-size:9px;font-weight:850;letter-spacing:.16em}
-#view-reports #nv06CommercialArchitecture .nv06-architecture-head h2{margin:5px 0 5px;color:#eaf6ff;font-size:clamp(18px,1.7vw,22px);line-height:1.2;letter-spacing:-.03em}
-#view-reports #nv06CommercialArchitecture .nv06-architecture-head p{margin:0;max-width:680px;color:#91a8b8;font-size:11px;line-height:1.55}
-#view-reports #nv06CommercialArchitecture .nv06-architecture-state{display:inline-flex;align-items:center;flex:0 0 auto;padding:6px 9px;border:1px solid rgba(45,193,221,.25);border-radius:999px;background:rgba(10,126,153,.12);color:#63d6eb;font-size:8px;font-weight:900;letter-spacing:.1em}
-#view-reports #nv06CommercialArchitecture .nv06-journey{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch}
-#view-reports #nv06CommercialArchitecture .nv06-stage{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;min-height:126px;padding:15px;text-align:left;border:1px solid rgba(87,146,179,.20);border-radius:13px;background:linear-gradient(145deg,#0c2234,#091725);color:#eaf6ff;cursor:pointer;transition:border-color .18s,background .18s,transform .18s;box-shadow:inset 0 1px rgba(180,225,250,.025)}
-#view-reports #nv06CommercialArchitecture .nv06-stage:hover{border-color:rgba(53,203,230,.48);background:linear-gradient(145deg,#102b40,#0a1b2a);transform:translateY(-1px)}
-#view-reports #nv06CommercialArchitecture .nv06-stage-index{color:#55c8ec;font-size:9px;font-weight:850;letter-spacing:.12em}
-#view-reports #nv06CommercialArchitecture .nv06-stage b{color:#eef8ff;font-size:15px;font-weight:800;line-height:1.25;letter-spacing:-.02em}
-#view-reports #nv06CommercialArchitecture .nv06-stage small{color:#8ca7ba;font-size:9px;line-height:1.4}
-#view-reports #nv06CommercialArchitecture .nv06-stage em{margin-top:auto;color:#9cc5d6;font-size:9px;line-height:1.45;font-style:normal}
-#view-reports #nv06CommercialArchitecture .nv06-status-legend{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-top:12px;padding:13px;border:1px solid rgba(87,146,179,.16);border-radius:12px;background:rgba(5,15,25,.52)}
-#view-reports #nv06CommercialArchitecture .nv06-status-legend>div:first-child{display:flex;flex-direction:column;gap:4px;min-width:160px}
-#view-reports #nv06CommercialArchitecture .nv06-status-legend b{font-size:10px;color:#dcecf7}
-#view-reports #nv06CommercialArchitecture .nv06-status-legend span{font-size:9px;line-height:1.45;color:#829caf}
-#view-reports #nv06CommercialArchitecture .nv06-legend-pills{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
-#view-reports #nv06CommercialArchitecture .nv06-pill{display:inline-flex;padding:4px 7px;border-radius:999px;border:1px solid rgba(111,133,151,.18);font-size:8px;font-weight:800;line-height:1.3;color:#a6b5c2;background:rgba(111,133,151,.12)}
-#view-reports #nv06CommercialArchitecture .nv06-pill.is-open{color:#8bdcf0;background:rgba(13,130,159,.14);border-color:rgba(54,184,213,.2)}
-#view-reports #nv06CommercialArchitecture .nv06-pill.is-progress{color:#f4ce83;background:rgba(164,117,30,.14);border-color:rgba(213,166,76,.2)}
-#view-reports #nv06CommercialArchitecture .nv06-pill.is-success{color:#75dfb2;background:rgba(29,143,99,.14);border-color:rgba(75,196,145,.2)}
-#view-reports #nv06CommercialArchitecture .nv06-pill.is-danger{color:#ff9c9c;background:rgba(163,53,62,.14);border-color:rgba(215,91,99,.2)}
-@media(max-width:760px){
- #view-reports #nv06CommercialArchitecture{padding:13px;border-radius:15px}
- #view-reports #nv06CommercialArchitecture .nv06-architecture-head{display:block}
- #view-reports #nv06CommercialArchitecture .nv06-architecture-state{margin-top:9px}
- #view-reports #nv06CommercialArchitecture .nv06-journey{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- #view-reports #nv06CommercialArchitecture .nv06-stage{min-height:116px;padding:12px}
- #view-reports #nv06CommercialArchitecture .nv06-stage b{font-size:14px}
- #view-reports #nv06CommercialArchitecture .nv06-status-legend{display:block}
- #view-reports #nv06CommercialArchitecture .nv06-status-legend>div:first-child{margin-bottom:9px}
- #view-reports #nv06CommercialArchitecture .nv06-legend-pills{justify-content:flex-start}
-}
-@media(max-width:380px){#view-reports #nv06CommercialArchitecture .nv06-journey{grid-template-columns:1fr}#view-reports #nv06CommercialArchitecture .nv06-stage{min-height:104px}}
-
-
-/* NV-06 · reconstrucción de composición con el patrón exacto de FIN-06 Rentabilidad */
-#view-reports #nv06CommercialArchitecture{
- width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;
- margin:14px 0 18px!important;padding:clamp(14px,2vw,22px)!important;
- border:1px solid rgba(77,151,190,.24)!important;border-radius:18px!important;
- background:linear-gradient(145deg,#0b1d2d,#071522 72%,#091b2b)!important;
- box-shadow:0 14px 34px rgba(0,0,0,.2)!important;overflow:hidden!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-commercial-head{display:flex!important;justify-content:space-between!important;align-items:flex-start!important;gap:14px!important;flex-wrap:wrap!important;margin:0 0 14px!important}
-#view-reports #nv06CommercialArchitecture .module-kicker{color:#55c8ec!important;font-size:9px!important;font-weight:850!important;letter-spacing:.16em!important;text-transform:uppercase!important}
-#view-reports #nv06CommercialArchitecture .nv06-commercial-head h3{margin:6px 0 7px!important;color:#eaf6ff!important;font-size:clamp(20px,2vw,25px)!important;font-weight:800!important;line-height:1.2!important;letter-spacing:-.03em!important}
-#view-reports #nv06CommercialArchitecture .fin04-description{max-width:720px!important;color:#d2e0eb!important;font-size:clamp(13px,1.4vw,16px)!important;line-height:1.55!important}
-#view-reports #nv06CommercialArchitecture .nv06-architecture-state{display:inline-flex!important;margin-top:2px!important;padding:6px 10px!important;border:1px solid rgba(45,193,221,.25)!important;border-radius:999px!important;background:rgba(10,126,153,.12)!important;color:#63d6eb!important;font-size:9px!important;font-weight:850!important;letter-spacing:.1em!important}
-#view-reports #nv06CommercialArchitecture .nv06-stage-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;margin:12px 0!important}
-#view-reports #nv06CommercialArchitecture .nv06-stage-card{
- appearance:none!important;-webkit-appearance:none!important;display:flex!important;flex-direction:column!important;
- align-items:flex-start!important;justify-content:flex-start!important;gap:7px!important;
- width:100%!important;min-width:0!important;min-height:142px!important;box-sizing:border-box!important;
- padding:16px!important;text-align:left!important;cursor:pointer!important;
- border:1px solid rgba(87,146,179,.2)!important;border-radius:12px!important;
- background:#0c2234!important;color:#eef8ff!important;box-shadow:none!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-stage-card:hover,
-#view-reports #nv06CommercialArchitecture .nv06-stage-card:focus-visible{
- border-color:rgba(85,200,236,.55)!important;background:#102a3d!important;outline:none!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-stage-card small:first-child{
- color:#8ca7ba!important;font-size:9px!important;font-weight:800!important;text-transform:uppercase!important;letter-spacing:.1em!important;line-height:1.4!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-stage-card b{
- display:block!important;margin:1px 0!important;color:#eef8ff!important;font-size:19px!important;font-weight:800!important;line-height:1.25!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-stage-card small:nth-of-type(2){
- color:#8ca7ba!important;font-size:11px!important;line-height:1.5!important;text-transform:none!important;letter-spacing:0!important;font-weight:400!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-stage-status{
- display:block!important;margin-top:auto!important;padding-top:7px!important;color:#9bb8ca!important;font-size:10px!important;line-height:1.45!important;font-weight:650!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-status-card{
- margin-top:12px!important;padding:14px!important;border:1px solid rgba(87,146,179,.2)!important;border-radius:13px!important;background:rgba(5,15,25,.55)!important;
-}
-#view-reports #nv06CommercialArchitecture .nv06-status-card .fin04-card-head{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important}
-#view-reports #nv06CommercialArchitecture .nv06-status-card h4{margin:0!important;color:#eaf6ff!important;font-size:13px!important;font-weight:800!important}
-#view-reports #nv06CommercialArchitecture .nv06-status-card .fin04-card-head span{color:#8ca7ba!important;font-size:10px!important}
-#view-reports #nv06CommercialArchitecture .nv06-status-card p{margin:8px 0 12px!important;color:#8fa8b9!important;font-size:11px!important;line-height:1.55!important}
-#view-reports #nv06CommercialArchitecture .nv06-legend-pills{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;gap:7px!important}
-#view-reports #nv06CommercialArchitecture .nv06-pill{display:inline-flex!important;padding:6px 9px!important;border-radius:999px!important;border:1px solid rgba(111,133,151,.18)!important;font-size:10px!important;font-weight:750!important;line-height:1.35!important;color:#a6b5c2!important;background:rgba(111,133,151,.12)!important;font-style:normal!important}
-#view-reports #nv06CommercialArchitecture .nv06-pill.is-open{color:#8bdcf0!important;background:rgba(13,130,159,.14)!important;border-color:rgba(54,184,213,.2)!important}
-#view-reports #nv06CommercialArchitecture .nv06-pill.is-progress{color:#f4ce83!important;background:rgba(164,117,30,.14)!important;border-color:rgba(213,166,76,.2)!important}
-#view-reports #nv06CommercialArchitecture .nv06-pill.is-success{color:#75dfb2!important;background:rgba(29,143,99,.14)!important;border-color:rgba(75,196,145,.2)!important}
-#view-reports #nv06CommercialArchitecture .nv06-pill.is-danger{color:#ff9c9c!important;background:rgba(163,53,62,.14)!important;border-color:rgba(215,91,99,.2)!important}
-#view-reports #nv06CommercialArchitecture .nv06-pill.is-muted{color:#a6b5c2!important}
-@media(max-width:760px){
- #view-reports #nv06CommercialArchitecture{width:100%!important;max-width:100%!important;margin:14px 0!important;padding:14px!important}
- #view-reports #nv06CommercialArchitecture .nv06-commercial-head{display:block!important}
- #view-reports #nv06CommercialArchitecture .nv06-architecture-state{margin-top:10px!important}
- #view-reports #nv06CommercialArchitecture .nv06-stage-grid{grid-template-columns:minmax(0,1fr)!important;gap:9px!important}
- #view-reports #nv06CommercialArchitecture .nv06-stage-card{min-height:0!important;padding:14px!important}
- #view-reports #nv06CommercialArchitecture .nv06-status-card{padding:12px!important}
+#view-reports #fin06ProfitPanel .fin06-detail-card small:first-child,
+#view-reports #fin06ProfitPanel .fin06-sale-detail small{display:block!important;color:#8ca7ba!important;font-size:9px!important;font-weight:700!important;line-height:1.45!important;letter-spacing:.09em!important;text-transform:uppercase!important;overflow-wrap:anywhere!important}
+#view-reports #fin06ProfitPanel .fin06-detail-card b,
+#view-reports #fin06ProfitPanel .fin06-sale-detail .fin06-sale-total{display:block!important;margin:9px 0 6px!important;color:#eef8ff!important;font-size:clamp(18px,2vw,22px)!important;font-weight:800!important;line-height:1.2!important;letter-spacing:-.025em!important;overflow-wrap:anywhere!important}
+#view-reports #fin06ProfitPanel .fin06-detail-card small:last-child{color:#7892a6!important;font-size:9px!important;font-weight:500!important;line-height:1.45!important;letter-spacing:0!important;text-transform:none!important}
+#view-reports #fin06ProfitPanel .fin06-detail-card.fin06-positive b{color:#59d6a1!important}
+#view-reports #fin06ProfitPanel .fin06-detail-card.fin06-negative b{color:#ff9b91!important}
+#view-reports #fin06ProfitPanel .fin06-expense-detail{min-height:112px!important}
+#view-reports #fin06ProfitPanel .fin06-expense-detail .fin06-bar{height:6px!important;margin:9px 0 0!important;border-radius:8px!important;background:#142b3c!important;overflow:hidden!important}
+#view-reports #fin06ProfitPanel .fin06-expense-detail .fin06-bar i{display:block!important;height:100%!important;border-radius:8px!important;background:linear-gradient(90deg,#087fa5,#43d4ee)!important}
+#view-reports #fin06ProfitPanel .fin06-sale-head{display:flex!important;justify-content:space-between!important;align-items:flex-start!important;gap:10px!important;flex-wrap:wrap!important}
+#view-reports #fin06ProfitPanel .fin06-sale-head small:last-child{max-width:100%!important;text-align:right!important;overflow-wrap:anywhere!important}
+#view-reports #fin06ProfitPanel .fin06-sale-detail .fin06-sale-total{font-size:clamp(20px,2.2vw,24px)!important}
+#view-reports #fin06ProfitPanel .fin06-sale-client{margin:0 0 10px!important;color:#8ca7ba!important;font-size:9px!important;letter-spacing:.04em!important}
+#view-reports #fin06ProfitPanel .fin06-sale-metrics{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding-top:10px!important;border-top:1px solid rgba(100,151,183,.14)!important}
+#view-reports #fin06ProfitPanel .fin06-sale-metrics>div{display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important}
+#view-reports #fin06ProfitPanel .fin06-sale-metrics small{color:#7892a6!important;font-size:8px!important;letter-spacing:.07em!important}
+#view-reports #fin06ProfitPanel .fin06-sale-metrics strong{color:#eef8ff!important;font-size:14px!important;line-height:1.25!important;overflow-wrap:anywhere!important}
+@media(max-width:600px){
+ #view-reports #fin06ProfitPanel .fin06-detail-stack{gap:14px!important}
+ #view-reports #fin06ProfitPanel .fin06-detail-card,
+ #view-reports #fin06ProfitPanel .fin06-sale-detail{min-height:100px!important;padding:13px!important}
+ #view-reports #fin06ProfitPanel .fin06-sale-head{display:block!important}
+ #view-reports #fin06ProfitPanel .fin06-sale-head small:last-child{text-align:left!important;margin-top:4px!important}
+ #view-reports #fin06ProfitPanel .fin06-sale-metrics{gap:8px!important}
 }
 
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
@@ -3729,7 +3305,7 @@ WA_PANEL.timer=setInterval(async()=>{
 },8000);
 // El diagnóstico se ejecuta después de CRMStore.init(), cuando el cliente Supabase ya existe.
 
-document.querySelectorAll('[data-nv06-target]').forEach(el=>el.addEventListener('click',()=>activateTab(el.dataset.nv06Target))); if($('#contactNew'))$('#contactNew').onclick=()=>openContactModal();
+if($('#contactNew'))$('#contactNew').onclick=()=>openContactModal();
 if($('#contactRefresh'))$('#contactRefresh').onclick=renderContacts;
 if($('#contactDetailEdit'))$('#contactDetailEdit').onclick=()=>{const c=crmContacts.find(x=>x.id===contactDetailId);closeContactDetail();if(c)openContactModal(c)};if($('#contactDetailWhatsApp'))$('#contactDetailWhatsApp').onclick=()=>{const c=crmContacts.find(x=>x.id===contactDetailId);if(!c)return;closeContactDetail();activateTab('social');setTimeout(()=>{$('#waTo').value=contactPhone(c.phone);$('#waContactLabel').textContent=c.name;waLoadConversation()},150)};$$('[data-contact-detail-close]').forEach(x=>x.onclick=closeContactDetail);
 
