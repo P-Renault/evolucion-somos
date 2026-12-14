@@ -761,7 +761,69 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 .workflow-stage-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:12px}.workflow-stage{border:1px solid var(--crm-line);background:#091522;border-radius:12px;padding:12px;min-width:0}.workflow-stage b{display:block;font-size:12px;color:#e5f2ff}.workflow-stage small{display:block;color:var(--crm-muted);font-size:10px;margin-top:5px}.workflow-state{font-size:10px;border-radius:20px;padding:4px 8px;background:#10283a;color:#8bd8ff}.workflow-action{border:1px solid #1b7198;background:#0b2b3c;color:#bdeeff;border-radius:8px;padding:6px 9px;cursor:pointer;font-size:11px}
 
 .workflow-stage-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-top:12px}.workflow-stage{border:1px solid var(--crm-line);background:#091522;border-radius:12px;padding:12px;min-width:0}.workflow-stage b{display:block;font-size:12px;color:#e5f2ff}.workflow-stage small{display:block;color:var(--crm-muted);font-size:10px;margin-top:5px}.workflow-state{font-size:10px;border-radius:20px;padding:4px 8px;background:#10283a;color:#8bd8ff}.workflow-action{border:1px solid #1b7198;background:#0b2b3c;color:#bdeeff;border-radius:8px;padding:6px 9px;cursor:pointer;font-size:11px}
-.workorders-view .table-wrap{overflow:auto}.workorders-view textarea{min-height:90px}\n</style>
+.workorders-view .table-wrap{overflow:auto}.workorders-view textarea{min-height:90px}\n
+/* NV-07.5 · Órdenes de trabajo: presentación premium responsive */
+#view-workorders{min-width:0;overflow:hidden}
+#view-workorders .workorders-desktop-wrap{width:100%;overflow-x:auto;border:1px solid #203344;border-radius:16px;background:linear-gradient(180deg,#091722,#07111b);scrollbar-width:thin}
+#view-workorders .workorders-table{width:100%;min-width:940px;border-collapse:separate;border-spacing:0;table-layout:auto}
+#view-workorders .workorders-table thead th{position:sticky;top:0;background:#102333;color:#8ea9bc;font-size:10px;font-weight:800;letter-spacing:.11em;padding:15px 14px;text-align:left;white-space:nowrap;border-bottom:1px solid #294052}
+#view-workorders .workorders-table tbody td{padding:16px 14px;border-bottom:1px solid rgba(65,91,110,.25);font-size:13px;vertical-align:middle;color:#dce8f1;white-space:nowrap}
+#view-workorders .workorders-table tbody tr:hover{background:rgba(34,179,220,.055)}
+#view-workorders .workorders-table tbody tr:last-child td{border-bottom:0}
+#view-workorders .workorders-table td:first-child{white-space:normal;min-width:180px;max-width:240px}
+#view-workorders .workorders-table td:first-child b{display:inline-block;color:#62d4f4;font-size:11px;letter-spacing:.07em;margin-bottom:4px}
+#view-workorders .workorders-table td:nth-child(3){max-width:180px;overflow:hidden;text-overflow:ellipsis}
+#view-workorders .sales-kpi{background:linear-gradient(145deg,#0d2030,#091722);border:1px solid #20384a;box-shadow:inset 0 1px rgba(255,255,255,.025);border-radius:16px}
+#view-workorders .sales-kpi b{font-size:24px;color:#eaf7ff}
+#view-workorders .sales-kpi span{font-size:9px;letter-spacing:.12em;color:#7f9bad;font-weight:800}
+#view-workorders .wo-card{background:radial-gradient(ellipse at top right,rgba(23,143,180,.12),transparent 48%),linear-gradient(155deg,#0d1d2a,#08131e);border:1px solid #284253;border-radius:20px;padding:17px;margin:12px 0;color:#e8f2fa;box-shadow:0 12px 28px rgba(0,0,0,.22)}
+#view-workorders .wo-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#view-workorders .wo-eyebrow{font-size:9px;letter-spacing:.14em;color:#6e9bb2;font-weight:900}
+#view-workorders .wo-card h3{font-size:18px;line-height:1.25;margin:6px 0;color:#f0f8ff}
+#view-workorders .wo-card-head p{font-size:12px;color:#91aabd;margin:0;overflow-wrap:anywhere}
+#view-workorders .wo-status{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border:1px solid #315367;background:#102b3a;color:#a8e8f7;border-radius:999px;padding:7px 10px;font-size:10px;font-weight:800}
+#view-workorders .wo-status-delivered,#view-workorders .wo-status-completed{background:#102f2a;border-color:#285c4d;color:#8be0bb}
+#view-workorders .wo-status-blocked{background:#39221b;border-color:#75402e;color:#ffc09d}
+#view-workorders .wo-card-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:8px;margin:16px 0 14px}
+#view-workorders .wo-info{min-width:0;padding:11px 10px;background:rgba(4,13,22,.52);border:1px solid #203647;border-radius:12px}
+#view-workorders .wo-info span{display:block;color:#7794a8;font-size:9px;font-weight:900;letter-spacing:.1em;margin-bottom:7px}
+#view-workorders .wo-info b{display:block;color:#e5f2fa;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+#view-workorders .wo-info small{display:block;color:#607f93;font-size:9px;margin-top:3px}
+#view-workorders .wo-progress-head{display:flex;justify-content:space-between;align-items:center;margin:7px 0}
+#view-workorders .wo-progress-head span{font-size:9px;letter-spacing:.12em;font-weight:900;color:#7897aa}
+#view-workorders .wo-progress-head b{font-size:13px;color:#7bdcf4}
+#view-workorders .wo-progress{height:7px;border-radius:20px;background:#1c3040;overflow:hidden}
+#view-workorders .wo-progress i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#0c91b7,#55d7ed);box-shadow:0 0 12px rgba(49,198,229,.28)}
+#view-workorders .wo-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:15px;padding-top:13px;border-top:1px solid #1d3444}
+#view-workorders .wo-card-foot>span{font-size:10px;color:#7793a6;text-transform:capitalize}
+#view-workorders .wo-card-foot .btnx{white-space:nowrap;font-size:11px;padding:10px 13px}
+#view-workorders .module-toolbar{min-width:0}
+#view-workorders #workOrderSearch{min-width:0}
+@media(max-width:700px){
+ #view-workorders{padding-left:0;padding-right:0}
+ #view-workorders .workorders-desktop-wrap{display:none!important}
+ #view-workorders #workOrderCards{display:block!important;padding:0 12px 20px}
+ #view-workorders .wo-card{padding:15px;border-radius:17px;margin:11px 0}
+ #view-workorders .wo-card-grid{grid-template-columns:1fr 1fr;gap:7px}
+ #view-workorders .wo-info:first-child{grid-column:1/-1}
+ #view-workorders .wo-card h3{font-size:16px}
+ #view-workorders .wo-card-head{gap:7px}
+ #view-workorders .wo-status{font-size:9px;padding:6px 8px}
+ #view-workorders .wo-card-foot{align-items:flex-start;flex-direction:column}
+ #view-workorders .wo-card-foot .btnx{width:100%;justify-content:center}
+ #view-workorders .sales-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 12px}
+ #view-workorders .module-toolbar{padding-left:12px;padding-right:12px}
+ #view-workorders .module-toolbar:has(#workOrderSearch){display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.72fr);gap:9px}
+ #view-workorders .module-toolbar:has(#workOrderSearch) .field{min-width:0}
+ #view-workorders #workOrderSearch{width:100%;font-size:12px}
+ #view-workorders #workOrderStatus{width:100%;font-size:12px}
+}
+@media(min-width:701px){
+ #view-workorders .workorders-desktop-wrap{display:block}
+ #view-workorders #workOrderCards{display:none!important}
+}
+
+</style>
 </head>
 <body>
 <div class="login open" id="login">
@@ -1327,7 +1389,7 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
  </div>
  <div class="sales-kpis" id="workOrderKpis"></div>
  <div class="module-toolbar"><div class="field"><label>BUSCAR</label><input id="workOrderSearch" placeholder="N° orden, cliente, proyecto o responsable"></div><div class="field"><label>ESTADO</label><select id="workOrderStatus"><option value="">Todos los estados</option><option value="assigned">Asignada</option><option value="in_progress">En ejecución</option><option value="review">En revisión</option><option value="completed">Completada</option><option value="delivered">Entregada</option><option value="blocked">Bloqueada</option><option value="cancelled">Cancelada</option></select></div></div>
- <div class="table-wrap"><table><thead><tr><th>ORDEN / ÍTEM</th><th>CLIENTE</th><th>RESPONSABLE</th><th>INICIO</th><th>ENTREGA</th><th>ESTADO</th><th>AVANCE</th><th>ACCIÓN</th></tr></thead><tbody id="workOrderRows"><tr><td colspan="8">Cargando órdenes de trabajo…</td></tr></tbody></table></div>
+ <div class="table-wrap workorders-desktop-wrap"><table class="workorders-table"><thead><tr><th>ORDEN / ÍTEM</th><th>CLIENTE</th><th>RESPONSABLE</th><th>INICIO</th><th>ENTREGA</th><th>ESTADO</th><th>AVANCE</th><th>ACCIÓN</th></tr></thead><tbody id="workOrderRows"><tr><td colspan="8">Cargando órdenes de trabajo…</td></tr></tbody></table></div>
  <div id="workOrderCards" class="sales-cards-mobile"></div>
  <div id="workOrderEmpty" class="module-note" hidden>No hay órdenes de trabajo para los filtros seleccionados.</div>
 </section>
@@ -2250,7 +2312,16 @@ async function renderWorkOrders(){
  $('#workOrderKpis').innerHTML=[[workOrderRowsCache.length,'TOTAL'],[count('assigned'),'ASIGNADAS'],[count('in_progress'),'EN EJECUCIÓN'],[count('review'),'EN REVISIÓN'],[count('delivered'),'ENTREGADAS'],[count('blocked'),'BLOQUEADAS']].map(x=>`<div class="sales-kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
  const row=w=>{const sale=saleById.get(String(w.sale_id))||{},item=w.item_snapshot||{},member=memberById.get(String(w.assigned_to))||{};return `<tr><td><b>${esc(String(w.id).slice(0,8).toUpperCase())}</b><br>${esc(item.name||w.item_type||'Ítem')}</td><td>${esc(sale.customer_name||'—')}<br><small>${esc(sale.sale_number||'')}</small></td><td>${esc(member.display_name||member.full_name||w.assigned_to||'—')}</td><td>${workOrderDate(w.start_date)}</td><td>${workOrderDate(w.due_date)}</td><td>${workOrderStatusBadge(w.status)}</td><td><div style="min-width:90px"><b>${Number(w.progress||0)}%</b><div style="height:6px;background:#243444;border-radius:9px;overflow:hidden"><i style="display:block;width:${Math.max(0,Math.min(100,Number(w.progress||0)))}%;height:100%;background:#16a6c7"></i></div></div></td><td><button class="btnx" data-wo-open="${esc(w.id)}">Gestionar</button></td></tr>`};
  body.innerHTML=rows.map(row).join('')||'<tr><td colspan="8">No hay órdenes para estos filtros.</td></tr>';
- cards.innerHTML=rows.map(w=>{const sale=saleById.get(String(w.sale_id))||{},item=w.item_snapshot||{};return `<article class="sales-card"><b>${esc(item.name||'Orden de trabajo')}</b><p>${esc(sale.customer_name||'—')} · ${esc(sale.sale_number||'')}</p><p>${workOrderStatusBadge(w.status)} · ${Number(w.progress||0)}%</p><p>Entrega: ${workOrderDate(w.due_date)}</p><button class="btnx primary" data-wo-open="${esc(w.id)}">Gestionar orden</button></article>`}).join('');
+ cards.innerHTML=rows.map(w=>{const sale=saleById.get(String(w.sale_id))||{},item=w.item_snapshot||{},member=memberById.get(String(w.assigned_to))||{},assignee=member.display_name||member.full_name||member.name||member.role||'Responsable asignado',shortId=String(w.id).slice(0,8).toUpperCase(),progress=Math.max(0,Math.min(100,Number(w.progress||0)));return `<article class="wo-card">
+  <div class="wo-card-head"><div><span class="wo-eyebrow">ORDEN ${esc(shortId)}</span><h3>${esc(item.name||w.item_type||'Orden de trabajo')}</h3><p>${esc(sale.customer_name||'Cliente sin nombre')} <span>·</span> ${esc(sale.sale_number||'')}</p></div><span class="wo-status wo-status-${esc(w.status)}">${esc(workOrderStatusLabels[w.status]||w.status)}</span></div>
+  <div class="wo-card-grid">
+   <div class="wo-info"><span>RESPONSABLE</span><b>${esc(assignee)}</b><small>${esc(String(w.assigned_to||'').slice(0,8))}${w.assigned_to?'…':''}</small></div>
+   <div class="wo-info"><span>INICIO</span><b>${workOrderDate(w.start_date)}</b></div>
+   <div class="wo-info"><span>ENTREGA</span><b>${workOrderDate(w.due_date)}</b></div>
+  </div>
+  <div class="wo-progress-head"><span>AVANCE DE LA ORDEN</span><b>${progress}%</b></div><div class="wo-progress"><i style="width:${progress}%"></i></div>
+  <div class="wo-card-foot"><span>${esc(w.item_type||'servicio')} · Prioridad ${esc(w.priority||'normal')}</span><button class="btnx primary" data-wo-open="${esc(w.id)}">Gestionar orden <span aria-hidden="true">→</span></button></div>
+ </article>`}).join('');
  document.querySelectorAll('[data-wo-open]').forEach(b=>b.onclick=()=>openWorkOrderManager(b.dataset.woOpen));
 }
 async function openWorkOrderManager(id){
