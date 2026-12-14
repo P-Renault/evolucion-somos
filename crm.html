@@ -1163,7 +1163,7 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
   <div class="fin04-grid fin06-grid">
    <section class="fin04-card fin06-analysis-card"><div class="fin04-card-head fin06-card-head"><div><h4>Composición del resultado</h4><span>CLP · período seleccionado</span></div></div><div id="fin06ResultBreakdown" class="fin06-metric-grid"></div></section>
    <section class="fin04-card fin06-analysis-card"><div class="fin04-card-head fin06-card-head"><div><h4>Gastos por clasificación</h4><span>Costos y gastos registrados</span></div></div><div id="fin06ExpenseBreakdown" class="fin06-expense-grid"></div></section>
-   <section class="fin04-card fin06-span2"><div class="fin04-card-head fin06-card-head"><div><h4>Ventas del período</h4><span>Ingresos comerciales registrados</span></div></div><div class="fin04-table-wrap fin06-sales-viewport"><table class="intel-table fin06-sales-table"><thead><tr><th>Fecha</th><th>Venta</th><th>Cliente</th><th>Estado</th><th>Total</th><th>Costos asociados</th><th>Resultado</th></tr></thead><tbody id="fin06SalesRows"></tbody></table></div></section>
+   <section class="fin04-card fin06-span2 fin06-sales-card"><div class="fin04-card-head fin06-card-head"><div><h4>Ventas del período</h4><span>Ingresos comerciales registrados</span></div></div><div id="fin06SalesRows" class="fin06-sales-list" aria-live="polite"></div></section>
   </div>
   <div class="fin03-footnote" id="fin06Footnote">La rentabilidad se calcula con el total de ventas registradas menos los gastos registrados por fecha. Los gastos vinculados a una venta mediante related_sale_id se identifican como costos directos. Si no existen costos vinculados, el margen bruto no se puede determinar con precisión.</div>
  </section>
@@ -2026,7 +2026,7 @@ async function renderFIN06(){
  $('#fin06ResultBreakdown').innerHTML=`<div class="fin06-metric-tile"><span>Ventas</span><strong>${fin06Money(revenue)}</strong></div><div class="fin06-metric-tile"><span>Costos directos</span><strong>${fin06Money(direct)}</strong></div><div class="fin06-metric-tile"><span>Resultado bruto</span><strong>${fin06Money(gross)}</strong></div><div class="fin06-metric-tile"><span>Gastos operacionales</span><strong>− ${fin06Money(operating)}</strong></div><div class="fin06-metric-tile fin06-featured"><span>Resultado operacional</span><strong>${fin06Money(operatingResult)}</strong></div><div class="fin06-metric-tile"><span>Margen operacional</span><strong>${margin===null?'No disponible':`${margin.toFixed(1).replace('.',',')}%`}</strong></div>`;
  const maxCat=Math.max(1,...Object.values(categories));
  $('#fin06ExpenseBreakdown').innerHTML=Object.entries(categories).sort((a,b)=>b[1]-a[1]).map(([name,value])=>`<article class="fin06-expense-tile"><span>${esc(name)}</span><strong>${fin06Money(value)}</strong><div class="fin06-bar"><i style="width:${Math.min(100,value/maxCat*100)}%"></i></div></article>`).join('')||'<div class="fin03-empty">No hay gastos registrados en este período.</div>';
- $('#fin06SalesRows').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(String(r.number).slice(0,18))}</td><td>${esc(r.label)}</td><td>${esc(r.status)}</td><td>${fin06Money(r.total)}</td><td>${fin06Money(r.cost)}</td><td class="${r.result>=0?'fin06-positive':'fin06-negative'}">${fin06Money(r.result)}</td></tr>`).join(''):'<tr><td colspan="7">No hay ventas registradas en el período.</td></tr>';
+ $('#fin06SalesRows').innerHTML=rows.length?rows.map(r=>`<article class="fin06-sale-row"><div class="fin06-sale-top"><span class="fin06-sale-date">${esc(r.date)}</span><span class="fin06-sale-status">${esc(r.status)}</span></div><div class="fin06-sale-number">${esc(String(r.number).slice(0,32))}</div><div class="fin06-sale-details"><div class="fin06-sale-field"><span>Cliente</span><strong>${esc(r.label||'Sin cliente')}</strong></div><div class="fin06-sale-field"><span>Total</span><strong>${fin06Money(r.total)}</strong></div><div class="fin06-sale-field"><span>Costos asociados</span><strong>${fin06Money(r.cost)}</strong></div><div class="fin06-sale-field fin06-sale-result"><span>Resultado</span><strong class="${r.result>=0?'fin06-positive':'fin06-negative'}">${fin06Money(r.result)}</strong></div></div></article>`).join(''):'<div class="fin06-sales-empty">No hay ventas registradas en el período.</div>';
  $('#fin06Footnote').textContent=`Período ${start} a ${end}. Se consideran ventas por total registrado y gastos por fecha de gasto, incluyendo gastos pendientes y pagados, excluyendo anulados/cancelados. Solo los gastos con related_sale_id se consideran costos directos vinculados. El resultado operacional es una aproximación de gestión: no incluye costos de producto no registrados como gastos, impuestos ni ajustes contables.`;
 }
 function initFIN06(){
@@ -2847,53 +2847,74 @@ html,body{max-width:100%;overflow-x:hidden}
  #view-reports #fin06ProfitPanel .fin06-sales-viewport{width:100%!important;max-width:100%!important;min-width:0!important}
 }
 
-/* HOTFIX LOGIN · recuperar foco, escritura y eventos táctiles */
-#login,
-#signup,
-#resetPasswordModal{
-  position:fixed!important;
-  z-index:2147483000!important;
-  pointer-events:auto!important;
+/* FIN-06 · filas de ventas en tarjetas fluidas para móvil, sin tabla desbordada */
+#view-reports #fin06ProfitPanel .fin06-sales-card{
+ width:100%!important;max-width:100%!important;min-width:0!important;
+ overflow:hidden!important;box-sizing:border-box!important;
 }
-#login.open,
-#signup.open,
-#resetPasswordModal.open{
-  display:grid!important;
-  pointer-events:auto!important;
+#view-reports #fin06ProfitPanel .fin06-sales-list{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ gap:9px!important;width:100%!important;max-width:100%!important;min-width:0!important;
 }
-#login .login-card,
-#login .login-card *,
-#signup .login-card,
-#signup .login-card *,
-#resetPasswordModal .login-card,
-#resetPasswordModal .login-card *{
-  pointer-events:auto!important;
+#view-reports #fin06ProfitPanel .fin06-sale-row{
+ display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+ box-sizing:border-box!important;padding:12px!important;
+ border:1px solid rgba(92,143,174,.2)!important;border-radius:13px!important;
+ background:linear-gradient(145deg,rgba(13,34,49,.96),rgba(6,18,29,.98))!important;
+ overflow:hidden!important;
 }
-#login form,
-#login form input,
-#signup form,
-#signup form input,
-#resetPasswordModal form,
-#resetPasswordModal form input{
-  position:relative!important;
-  z-index:2147483001!important;
-  pointer-events:auto!important;
-  touch-action: manipulation!important;
-  user-select:text!important;
-  -webkit-user-select:text!important;
+#view-reports #fin06ProfitPanel .fin06-sale-top{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:8px!important;flex-wrap:wrap!important;margin-bottom:8px!important;
 }
-#login input,
-#signup input,
-#resetPasswordModal input{
-  display:block!important;
-  width:100%!important;
-  min-height:44px!important;
-  opacity:1!important;
-  visibility:visible!important;
-  color:#f4fbff!important;
-  caret-color:#35d5f4!important;
-  background:#07111d!important;
-  -webkit-text-fill-color:#f4fbff!important;
+#view-reports #fin06ProfitPanel .fin06-sale-date{
+ color:#8fa8b9!important;font-size:10px!important;font-weight:700!important;
+}
+#view-reports #fin06ProfitPanel .fin06-sale-status{
+ display:inline-flex!important;align-items:center!important;max-width:100%!important;
+ padding:4px 8px!important;border-radius:999px!important;
+ color:#8ee6f4!important;background:rgba(16,139,169,.14)!important;
+ border:1px solid rgba(52,190,218,.22)!important;font-size:9px!important;font-weight:800!important;
+ overflow-wrap:anywhere!important;
+}
+#view-reports #fin06ProfitPanel .fin06-sale-number{
+ color:#eaf6ff!important;font-size:11px!important;font-weight:800!important;
+ line-height:1.4!important;overflow-wrap:anywhere!important;margin-bottom:10px!important;
+}
+#view-reports #fin06ProfitPanel .fin06-sale-details{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:8px!important;width:100%!important;min-width:0!important;
+}
+#view-reports #fin06ProfitPanel .fin06-sale-field{
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+ justify-content:space-between!important;gap:5px!important;min-width:0!important;
+ padding:9px!important;border-radius:9px!important;
+ background:rgba(3,13,22,.48)!important;border:1px solid rgba(92,143,174,.12)!important;
+ box-sizing:border-box!important;
+}
+#view-reports #fin06ProfitPanel .fin06-sale-field span{
+ color:#829caf!important;font-size:8px!important;line-height:1.35!important;
+ letter-spacing:.06em!important;text-transform:uppercase!important;overflow-wrap:anywhere!important;
+}
+#view-reports #fin06ProfitPanel .fin06-sale-field strong{
+ display:block!important;max-width:100%!important;min-width:0!important;
+ color:#eaf6ff!important;font-size:12px!important;font-weight:800!important;
+ line-height:1.35!important;overflow-wrap:anywhere!important;font-variant-numeric:tabular-nums!important;
+}
+#view-reports #fin06ProfitPanel .fin06-sale-field.fin06-sale-result{
+ border-color:rgba(36,183,213,.25)!important;background:rgba(5,48,63,.35)!important;
+}
+#view-reports #fin06ProfitPanel .fin06-sale-field strong.fin06-positive{color:#59d6a1!important}
+#view-reports #fin06ProfitPanel .fin06-sale-field strong.fin06-negative{color:#ff9b91!important}
+#view-reports #fin06ProfitPanel .fin06-sales-empty{
+ width:100%!important;box-sizing:border-box!important;padding:16px!important;text-align:center!important;
+ color:#829caf!important;font-size:11px!important;border:1px dashed rgba(92,143,174,.25)!important;border-radius:12px!important;
+}
+@media(max-width:760px){
+ #view-reports #fin06ProfitPanel .fin06-sales-card{padding:12px!important}
+ #view-reports #fin06ProfitPanel .fin06-sale-row{padding:10px!important}
+ #view-reports #fin06ProfitPanel .fin06-sale-details{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #view-reports #fin06ProfitPanel .fin06-sale-field strong{font-size:11px!important}
 }
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;if(q.status==='Aceptada'){alert('Esta cotización ya está aceptada.');return}const saved=await CRMStore.updateQuote?.(q.id,{status:'Aceptada'});if(!saved){alert('No fue posible actualizar la cotización.');return}if(q.lead_id){const l=leads.find(x=>String(x.id)===String(q.lead_id));if(l){const patch={state:'Ganado',value:q.total,next_action:'Activar postventa',next_date:null};if(CRMStore.authenticated){const updated=await CRMStore.updateLead?.(l.id,patch);if(!updated){alert('La cotización quedó aceptada, pero no se pudo actualizar el lead asociado. Revisa permisos o conexión y vuelve a sincronizar el lead.');}}else{Object.assign(l,patch);saveLocal()}}}closeQuoteDetail();await renderQuotes();await load()}
