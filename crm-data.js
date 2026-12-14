@@ -384,6 +384,16 @@ export const CRMStore={
   const{data,error}=await query;
   if(error){console.warn('crm_sale_payments range:',error);return[]}return data||[];
  },
+ async getCashflowOpeningBalance(){
+  if(!sb||!authUser)return null;
+  const{data,error}=await sb.from('crm_cashflow_settings').select('*').eq('created_by',authUser.id).maybeSingle();
+  if(error){console.warn('crm cashflow settings:',error);return null}return data||null;
+ },
+ async saveCashflowOpeningBalance(amount){
+  if(!sb||!authUser)return false;
+  const{error}=await sb.from('crm_cashflow_settings').upsert({created_by:authUser.id,opening_balance:amount,updated_at:new Date().toISOString()},{onConflict:'created_by'}); 
+  if(error){console.warn('crm cashflow settings save:',error);return false}return true;
+ },
  async listExpenseBudgets(){
   if(!sb||!authUser)return[];
   const{data,error}=await sb.from('crm_expense_budgets').select('*').eq('status','Activo').order('period_start',{ascending:false});
