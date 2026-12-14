@@ -338,6 +338,44 @@ export const CRMStore={
   const{error}=await sb.from('crm_expenses').delete().eq('id',id);
   if(error){console.warn('crm_expenses delete:',error);return false}return true;
  },
+ async listExpenseCategories(){
+  if(!sb||!authUser)return[];
+  const{data,error}=await sb.from('crm_expense_categories').select('*').eq('is_active',true).order('name');
+  if(error){console.warn('crm expense categories:',error);return[]}return data||[];
+ },
+ async seedExpenseCategories(){
+  if(!sb||!authUser)return null;
+  const{data,error}=await sb.rpc('crm_seed_expense_categories');
+  if(error){console.warn('crm seed expense categories:',error);return null}return data;
+ },
+ async saveExpenseCategory(category){
+  if(!sb||!authUser)return null;
+  const payload={...category,created_by:authUser.id};delete payload.id;
+  const{data,error}=await sb.from('crm_expense_categories').insert(payload).select().single();
+  if(error){console.warn('crm save expense category:',error);return null}return data;
+ },
+ async listRecurringExpenses(){
+  if(!sb||!authUser)return[];
+  const{data,error}=await sb.from('crm_recurring_expenses').select('*').order('next_run_date');
+  if(error){console.warn('crm recurring expenses:',error);return[]}return data||[];
+ },
+ async saveRecurringExpense(rule){
+  if(!sb||!authUser)return null;
+  const payload={...rule,created_by:authUser.id};delete payload.id;
+  const{data,error}=await sb.from('crm_recurring_expenses').insert(payload).select().single();
+  if(error){console.warn('crm save recurring expense:',error);return null}return data;
+ },
+ async updateRecurringExpense(id,patch){
+  if(!sb||!authUser||!id)return null;
+  const payload={...patch,updated_at:new Date().toISOString()};delete payload.id;
+  const{data,error}=await sb.from('crm_recurring_expenses').update(payload).eq('id',id).select().single();
+  if(error){console.warn('crm update recurring expense:',error);return null}return data;
+ },
+ async deleteRecurringExpense(id){
+  if(!sb||!authUser||!id)return false;
+  const{error}=await sb.from('crm_recurring_expenses').delete().eq('id',id);
+  if(error){console.warn('crm delete recurring expense:',error);return false}return !error;
+ },
  async listSalePayments(saleId){
   if(!sb||!authUser||!saleId)return[];
   const{data,error}=await sb.from('crm_sale_payments').select('*').eq('sale_id',saleId).order('payment_date',{ascending:false});
