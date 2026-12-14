@@ -2791,7 +2791,7 @@ html,body{max-width:100%;overflow-x:hidden}
 async function acceptQuote(){
  const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));
  if(!q){alert('No se encontró la cotización seleccionada. Cierra el detalle y vuelve a abrirla.');return}
- if(!CRMStore.authenticated){alert('Debes iniciar sesión para aceptar una cotización.');return}
+ if(!CRMStore.getCurrentUserId?.()){alert('Debes iniciar sesión en el CRM antes de aceptar la cotización.');return}
  const items=Array.isArray(q.items)?q.items:[];
  if(!items.length){alert('La cotización no contiene ítems.');return}
  const alreadyHasSale=(salesRowsCache||[]).some(s=>String(s.quote_id||'')===String(q.id));
