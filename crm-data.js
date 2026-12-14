@@ -246,9 +246,37 @@ export const CRMStore={
  async saveQuote(quote){if(!sb||!authUser||!crmWorkspaceId)return null;const contact_id=quote.contact_id||await this.resolveCommercialContact(quote);const payload={...quote,workspace_id:crmWorkspaceId,contact_id,created_by:authUser.id};delete payload.id;const{data,error}=await sb.from('crm_quotes').insert(payload).select().single();if(error){console.warn('crm_quote save:',error);return null};return data},
  async updateQuote(id,patch){if(!sb||!authUser||!crmWorkspaceId||!id)return null;const payload={...patch,workspace_id:crmWorkspaceId,updated_at:new Date().toISOString()};delete payload.id;const{data,error}=await sb.from('crm_quotes').update(payload).eq('workspace_id',crmWorkspaceId).eq('id',id).select().single();if(error){console.warn('crm_quote update:',error);return null};return data},
  async deleteQuote(id){if(!sb||!authUser||!crmWorkspaceId||!id)return false;const{error}=await sb.from('crm_quotes').delete().eq('workspace_id',crmWorkspaceId).eq('id',id);if(error){console.warn('crm_quote delete:',error);return false}return true},
- async listWorkspaceMembers(){if(!sb||!authUser||!crmWorkspaceId)return[];const{data,error}=await sb.from('sm_members').select('user_id,role').eq('workspace_id',crmWorkspaceId).order('created_at',{ascending:true});if(error){console.warn('sm_members:',error);return[]}return data||[]},
+ async listWorkspaceMembers(){if(!sb||!authUser||!crmWorkspaceId)return[];const{data,error}=await sb.from('sm_members').select('user_id,role').eq('workspace_id',crmWorkspaceId);if(error){console.error('No se pudieron cargar miembros de sm_members:',error);throw new Error(error.message||'Error consultando los miembros del workspace.')}return data||[]},
+ getCurrentUserId(){return authUser?.id||null},
  async acceptQuoteWithWorkOrders(quoteId,saleNumber,assignments){if(!sb||!authUser||!crmWorkspaceId)return{ok:false,error:'No hay sesión o empresa activa.'};const{data,error}=await sb.rpc('crm_accept_quote_with_work_orders',{p_quote_id:quoteId,p_sale_number:saleNumber,p_assignments:assignments});if(error){console.error('crm_accept_quote_with_work_orders:',error);return{ok:false,error:error.message||'No fue posible aceptar la cotización.'}}return data||{ok:false,error:'Supabase no devolvió confirmación.'}},
 
+ async listWorkOrders(){
+  if(!sb||!authUser||!crmWorkspaceId)return[];
+  const{data,error}=await sb.from('crm_work_orders').select('*').eq('workspace_id',crmWorkspaceId).order('due_date',{ascending:true});
+  if(error){console.error('crm_work_orders:',error);throw new Error(error.message||'No se pudieron cargar las órdenes de trabajo.')}
+  return data||[];
+ },
+ async listWorkOrderLogs(workOrderId){
+  if(!sb||!authUser||!crmWorkspaceId||!workOrderId)return[];
+  const{data,error}=await sb.from('crm_work_order_logs').select('*').eq('workspace_id',crmWorkspaceId).eq('work_order_id',workOrderId).order('created_at',{ascending:false});
+  if(error){console.warn('crm_work_order_logs:',error);return[]}return data||[];
+ },
+ async updateWorkOrder(id,patch,eventType='status_changed'){
+  if(!sb||!authUser||!crmWorkspaceId||!id)throw new Error('No hay sesión o empresa activa.');
+  const{data:oldRow,error:readError}=await sb.from('crm_work_orders').select('*').eq('workspace_id',crmWorkspaceId).eq('id',id).single();
+  if(readError)throw readError;
+  const payload={...patch,updated_at:new Date().toISOString()};delete payload.id;delete payload.workspace_id;
+  const{data,error}=await sb.from('crm_work_orders').update(payload).eq('workspace_id',crmWorkspaceId).eq('id',id).select().single();
+  if(error)throw error;
+  const keys=Object.keys(payload).filter(k=>oldRow[k]!==data[k]);
+  if(keys.length){
+   const old_values={},new_values={};keys.forEach(k=>{old_values[k]=oldRow[k];new_values[k]=data[k]});
+   const logType=keys.includes('assigned_to')?'reassigned':(keys.some(k=>['start_date','due_date'].includes(k))?'date_changed':(keys.includes('progress')?'progress_changed':(keys.includes('status')&&data.status==='delivered'?'delivered':eventType)));
+   const{error:logError}=await sb.from('crm_work_order_logs').insert({workspace_id:crmWorkspaceId,work_order_id:id,event_type:logType,old_values,new_values,actor_id:authUser.id,note:payload.notes||null});
+   if(logError)console.warn('No se pudo registrar el log de la orden:',logError);
+  }
+  return data;
+ },
  async listSales(days=3650){
   if(!sb||!authUser||!crmWorkspaceId)return[];
   const from=new Date(Date.now()-days*86400000).toISOString();
