@@ -1,25 +1,27 @@
-NUVORA CRM — FIX NV-04 REGISTRO DE GASTOS
+NUVORA CRM — PAQUETE DE INTEGRACIÓN SOCIAL INSIGHTS
 
-ARCHIVOS INCLUIDOS
-- crm.html
-- crm-data.js
+Este paquete es un parche para los archivos actuales del repositorio, no dos reemplazos completos.
 
-INSTALACIÓN
-1. Realiza una copia de seguridad de los dos archivos actuales.
-2. Reemplaza ambos archivos en la raíz del proyecto por los incluidos aquí.
-3. Publica los cambios en el mismo hosting donde está desplegado NUVORA CRM.
-4. Abre el CRM con recarga forzada (Ctrl+F5) o cierra y vuelve a abrir la sesión.
-5. Entra a Control Financiero > Gastos y prueba Registrar gasto.
+Contenido:
+- apply_social_insights_patch.py: añade el acceso a las tablas de Insights, el panel de métricas y el botón de sincronización.
+- README-INSTALACION.txt: estas instrucciones.
 
-CAMBIOS
-- El guardado, consulta, edición y eliminación de gastos se vinculan a la empresa activa (workspace_id), en línea con el modelo multiempresa del CRM.
-- Se valida sesión, empresa activa, fecha, concepto, categoría y monto antes de enviar.
-- El botón muestra estado Guardando… y se bloquea durante el envío para evitar dobles clics.
-- Se muestran errores de Supabase con código, mensaje, detalle y sugerencia cuando están disponibles, en vez de fallar silenciosamente.
-- Se actualiza el parámetro de versión del módulo para evitar que el navegador reutilice crm-data.js en caché.
+Infraestructura ya aplicada en el proyecto Supabase:
+- Tablas sm_account_insights_daily y sm_post_insights.
+- Edge Function meta-insights (requiere la variable META_TOKEN_ENCRYPTION_KEY con la misma clave usada para cifrar los tokens OAuth).
 
-IMPORTANTE
-El ZIP recibido no contiene la migración SQL original de crm_expenses ni permite consultar el esquema/RLS del proyecto Supabase. Por eso, el parche asume que crm_expenses tiene workspace_id, como corresponde al modelo multiempresa. Si al probar aparece un error indicando que workspace_id no existe, no ejecutes SQL improvisado: comparte el error exacto y ajustaremos el parche a la estructura real.
+Instalación:
+1. Haz una copia de seguridad de crm.html y crm-data.js.
+2. Descarga el repositorio P-Renault/evolucion-somos en tu computador.
+3. Copia apply_social_insights_patch.py en la carpeta raíz del proyecto.
+4. Abre una terminal en esa carpeta y ejecuta: python apply_social_insights_patch.py
+5. Revisa los cambios: git diff -- crm.html crm-data.js
+6. Sube únicamente crm.html y crm-data.js al repositorio.
+7. Abre NUVORA → Redes & Canales → Actualizar Insights reales.
 
-VALIDACIÓN
-Se verificó la sintaxis JavaScript de crm-data.js con Node.js. No se realizó una inserción real contra Supabase porque no hay una sesión ni credenciales de proyecto conectadas a este entorno.
+Importante:
+- No agregues claves ni tokens al JavaScript del navegador.
+- Los valores no disponibles se muestran como «—», no como cero.
+- Meta puede devolver métricas parciales según permisos, tipo de cuenta y formato de publicación.
+- Esta fase no incluye estadísticas de anuncios pagados, costo por lead ni atribución de ventas.
+- La primera sincronización real aún debe ejecutarse y validarse desde el CRM.
