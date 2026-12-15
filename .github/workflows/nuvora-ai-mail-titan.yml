@@ -1,16 +1,12 @@
 name: Sincronizar Titan Mail
 
 on:
-  # GitHub puede retrasar los cron; este horario solicita una ejecución cada 5 min.
   schedule:
     - cron: '2-59/5 * * * *'
-
-  # IMPORTANTE: este bloque debe estar en la rama predeterminada (main)
-  # para que GitHub muestre el selector al pulsar "Run workflow".
   workflow_dispatch:
     inputs:
       operation:
-        description: 'provision = guardar contraseña Titan; test = probar conexión; sync = sincronizar correo'
+        description: 'provision = guardar contraseña; test = validar IMAP/SMTP; sync = sincronizar'
         required: true
         type: choice
         default: sync
@@ -30,7 +26,7 @@ jobs:
   titan-mail:
     name: Titan Mail · ${{ github.event_name == 'schedule' && 'sync' || inputs.operation }}
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 5
     env:
       NODE_ENV: production
       PROJECT_URL: ${{ secrets.PROJECT_URL }}
@@ -51,7 +47,7 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Validar secretos de Supabase
+      - name: Validar secretos
         shell: bash
         run: |
           set -euo pipefail
@@ -59,7 +55,7 @@ jobs:
           test -n "$PROJECT_SECRET_KEY" || { echo '::error::Falta Repository secret PROJECT_SECRET_KEY'; exit 1; }
           test -n "$MAIL_ENCRYPTION_KEY" || { echo '::error::Falta Repository secret MAIL_ENCRYPTION_KEY'; exit 1; }
           if [[ "$GITHUB_EVENT_NAME" == 'workflow_dispatch' && "${{ inputs.operation }}" == 'provision' ]]; then
-            test -n "$TITAN_EMAIL_PASSWORD" || { echo '::error::Para provisionar, crea temporalmente el Repository secret TITAN_EMAIL_PASSWORD'; exit 1; }
+            test -n "$TITAN_EMAIL_PASSWORD" || { echo '::error::Para provisionar, crea temporalmente Repository secret TITAN_EMAIL_PASSWORD'; exit 1; }
           fi
 
       - name: Instalar dependencias
@@ -73,7 +69,7 @@ jobs:
         run: npm run connect
 
       - name: Probar conexión IMAP y SMTP
-        if: github.event_name == 'workflow_dispatch' && (inputs.operation == 'provision' || inputs.operation == 'test')
+        if: github.event_name == 'workflow_dispatch' && inputs.operation == 'test'
         run: npm run test-connection
 
       - name: Ejecutar sincronización única
