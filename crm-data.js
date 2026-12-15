@@ -367,7 +367,12 @@ export const CRMStore={
  },
  async listExpenses(){
   if(!sb||!authUser||!crmWorkspaceId)return[];
-  const{data,error}=await sb.from('crm_expenses').select('*').eq('workspace_id',crmWorkspaceId).order('expense_date',{ascending:false});
+  // Mantiene visibles los registros históricos sin workspace_id del usuario,
+  // además de los movimientos asociados a la empresa activa.
+  const legacyScope=`and(workspace_id.is.null,created_by.eq.${authUser.id})`;
+  const{data,error}=await sb.from('crm_expenses').select('*')
+   .or(`workspace_id.eq.${crmWorkspaceId},${legacyScope}`)
+   .order('expense_date',{ascending:false});
   if(error){console.error('crm_expenses list:',error);return[]}return data||[];
  },
  async saveExpense(expense){
@@ -379,13 +384,17 @@ export const CRMStore={
  async updateExpense(id,patch){
   if(!sb||!authUser||!crmWorkspaceId||!id)return null;
   const payload={...patch,workspace_id:crmWorkspaceId,updated_at:new Date().toISOString()};delete payload.id;
-  const{data,error}=await sb.from('crm_expenses').update(payload).eq('workspace_id',crmWorkspaceId).eq('id',id).select().single();
-  if(error){console.error('crm_expenses update:',error);return null}return data;
+  const legacyScope=`and(workspace_id.is.null,created_by.eq.${authUser.id})`;
+  const{data,error}=await sb.from('crm_expenses').update(payload).eq('id',id)
+   .or(`workspace_id.eq.${crmWorkspaceId},${legacyScope}`).select().maybeSingle();
+  if(error){console.error('crm_expenses update:',error);return null}return data||null;
  },
  async deleteExpense(id){
   if(!sb||!authUser||!crmWorkspaceId||!id)return false;
-  const{error}=await sb.from('crm_expenses').delete().eq('workspace_id',crmWorkspaceId).eq('id',id);
-  if(error){console.error('crm_expenses delete:',error);return false}return true;
+  const legacyScope=`and(workspace_id.is.null,created_by.eq.${authUser.id})`;
+  const{data,error}=await sb.from('crm_expenses').delete().eq('id',id)
+   .or(`workspace_id.eq.${crmWorkspaceId},${legacyScope}`).select('id');
+  if(error){console.error('crm_expenses delete:',error);return false}return Array.isArray(data)&&data.length>0;
  },
  async listExpenseCategories(){
   if(!sb||!authUser)return[];
