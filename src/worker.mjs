@@ -134,45 +134,37 @@ async function syncAccount(account) {
   } finally { await client.logout().catch(() => {}); }
 }
 
-export async function runCycle() {
+async function runCycle() {
   const { data: accounts, error } = await supabase.from('crm_mail_accounts')
     .select('id,workspace_id,email_address,connection_status,provider,auth_type')
     .eq('provider', 'titan').neq('connection_status', 'disabled');
   if (error) throw error;
-  let failedAccounts = 0;
-  let processedAccounts = 0;
   for (const account of accounts || []) {
-    try {
-      await syncAccount(account);
-      processedAccounts++;
-    } catch (err) {
-      failedAccounts++;
+    try { await syncAccount(account); }
+    catch (err) {
       const message = String(err?.message || err).slice(0, 1500);
       console.error(`[${account.email_address}] ${message}`);
       const now = new Date().toISOString();
-      const needsReauth = /auth|login|password|credential/i.test(message);
-      await supabase.from('crm_mail_accounts').update({ connection_status: needsReauth ? 'reauth_required' : 'error', last_error: message, updated_at: now }).eq('id', account.id).eq('workspace_id', account.workspace_id);
-      await supabase.from('crm_mail_sync_state').upsert({ workspace_id: account.workspace_id, account_id: account.id, sync_status: needsReauth ? 'reauth_required' : 'error', last_error: message, next_sync_at: new Date(Date.now() + Math.min(POLL_MS * 5, 300000)).toISOString(), updated_at: now }, { onConflict: 'workspace_id,account_id' });
+      await supabase.from('crm_mail_accounts').update({ connection_status: /auth|login|password|credential/i.test(message) ? 'reauth_required' : 'error', last_error: message, updated_at: now }).eq('id', account.id).eq('workspace_id', account.workspace_id);
+      await supabase.from('crm_mail_sync_state').upsert({ workspace_id: account.workspace_id, account_id: account.id, sync_status: /auth|login|password|credential/i.test(message) ? 'reauth_required' : 'error', last_error: message, next_sync_at: new Date(Date.now() + Math.min(POLL_MS * 5, 300000)).toISOString(), updated_at: now }, { onConflict: 'workspace_id,account_id' });
       await audit(account.workspace_id, account.id, 'titan.imap.sync.error', { error: message });
     }
   }
-  return { totalAccounts: (accounts || []).length, processedAccounts, failedAccounts };
 }
 
 const runOnce = process.argv.includes('--once');
-console.log(`NUVORA Titan worker ${runOnce ? 'ejecución única' : 'modo persistente'}; intervalo configurado: ${POLL_MS / 1000}s.`);
-let stopping = false;
-let timer;
-process.on('SIGTERM', () => { stopping = true; if (timer) clearTimeout(timer); console.log('SIGTERM recibido; cerrando worker después del ciclo actual.'); });
-process.on('SIGINT', () => { stopping = true; if (timer) clearTimeout(timer); console.log('SIGINT recibido; cerrando worker después del ciclo actual.'); });
-
 if (runOnce) {
-  const result = await runCycle();
-  console.log(`Ciclo finalizado: ${result.processedAccounts}/${result.totalAccounts} cuentas correctas; ${result.failedAccounts} con error.`);
-  if (result.failedAccounts > 0) process.exitCode = 1;
+  console.log('NUVORA Titan worker: ejecución única.');
+  await runCycle();
+  console.log('NUVORA Titan worker: ciclo único finalizado.');
 } else {
+  console.log(`NUVORA Titan worker iniciado. Intervalo: ${POLL_MS / 1000}s.`);
+  let stopping = false;
+  let timer;
+  process.on('SIGTERM', () => { stopping = true; if (timer) clearTimeout(timer); console.log('SIGTERM recibido; cerrando worker después del ciclo actual.'); });
+  process.on('SIGINT', () => { stopping = true; if (timer) clearTimeout(timer); console.log('SIGINT recibido; cerrando worker después del ciclo actual.'); });
   while (!stopping) {
-    await runCycle().catch(err => { console.error('Ciclo:', err.message || err); process.exitCode = 1; });
+    await runCycle().catch(err => console.error('Ciclo:', err.message || err));
     if (!stopping) await new Promise(resolve => { timer = setTimeout(resolve, POLL_MS); });
   }
   console.log('NUVORA Titan worker detenido limpiamente.');
