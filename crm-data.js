@@ -561,6 +561,21 @@ export const CRMStore={
     .subscribe((status,error)=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('CRM Realtime:',status,error)});
   return channel;
  },
+ async listMailAccounts(){
+  if(!sb||!authUser||!crmWorkspaceId)return[];
+  const{data,error}=await sb.from('crm_mail_accounts').select('id,email_address,display_name,connection_status,last_sync_at,created_at').eq('workspace_id',crmWorkspaceId).order('created_at',{ascending:false});
+  if(error)throw error;return data||[];
+ },
+ async listMailThreads(limit=150){
+  if(!sb||!authUser||!crmWorkspaceId)return[];
+  const{data,error}=await sb.from('crm_mail_threads').select('id,account_id,subject,status,category,participants,last_message_at,created_at,contact_id,lead_id').eq('workspace_id',crmWorkspaceId).order('last_message_at',{ascending:false}).limit(Math.min(Math.max(Number(limit)||150,1),250));
+  if(error)throw error;return data||[];
+ },
+ async listMailMessages(threadId){
+  if(!sb||!authUser||!crmWorkspaceId||!threadId)return[];
+  const{data,error}=await sb.from('crm_mail_messages').select('id,thread_id,direction,delivery_status,from_email,from_name,to_recipients,cc_recipients,subject,body_text,body_html,received_at,sent_at,created_at').eq('workspace_id',crmWorkspaceId).eq('thread_id',threadId).order('received_at',{ascending:true}).limit(250);
+  if(error)throw error;return data||[];
+ },
  get authenticated(){return!!authUser},get requiresLogin(){return!!sb},mode:'local',get ready(){return authReady},onStateChange:null
 };
 listeners.add(state=>{if(typeof CRMStore.onStateChange==='function')CRMStore.onStateChange(state)});
