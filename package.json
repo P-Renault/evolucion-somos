@@ -9,8 +9,9 @@
   "scripts": {
     "connect": "node src/connect.mjs",
     "worker": "node src/worker.mjs",
-    "check": "node --check src/connect.mjs && node --check src/worker.mjs",
-    "test-connection": "node src/test-connection.mjs"
+    "check": "node --check src/connect.mjs && node --check src/test-connection.mjs && node --check src/worker.mjs && node --check src/crypto.mjs && node --check src/supabase.mjs",
+    "test-connection": "node src/test-connection.mjs",
+    "worker:once": "node src/worker.mjs --once"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.89.0",

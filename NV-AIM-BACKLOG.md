@@ -19,7 +19,8 @@
 | NV-AIM-03.03 | Implementar Gmail watch/PubSub | 03.02 | Pendiente |
 | NV-AIM-03.04 | Sincronización incremental e ingestión | 03.03 | Pendiente |
 | NV-AIM-03.05 | Envío Gmail y control de Message-ID | 03.02 | Pendiente |
-| NV-AIM-04.01 | Definir runtime externo del worker Titan | 02.08 | Pendiente |
+| NV-AIM-04.01 | Definir runtime Titan | 02.08 | Diseño revisado: GitHub Actions cada 5 min; validar costos/operación |
+| NV-AIM-04.01a | Implementar worker de ejecución única y workflow programado | 04.01 | Incluido en parche GitHub Actions |
 | NV-AIM-04.02 | Implementar IMAP TLS/UIDVALIDITY | 04.01 | Pendiente |
 | NV-AIM-04.03 | Implementar SMTP TLS | 04.01 | Pendiente |
 | NV-AIM-04.04 | Cifrado y rotación de credenciales | 04.01 | Pendiente |

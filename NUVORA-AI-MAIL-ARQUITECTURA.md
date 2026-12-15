@@ -108,3 +108,31 @@ El Security Advisor live reportó, entre otros:
 
 No se modifican estos objetos en esta migración. Deben revisarse como un sprint independiente,
 especialmente antes de comercializar el CRM multiempresa.
+
+
+## Runtime Titan — GitHub Actions (diseño NV-AIM-04.01 revisado)
+
+Para evitar contratar un VPS en la primera etapa, Titan IMAP se ejecuta mediante un
+workflow programado de GitHub Actions. Cada invocación ejecuta un único ciclo Node.js,
+persiste el cursor y los mensajes en Supabase y termina. No se mantiene un proceso vivo
+entre invocaciones.
+
+- Workflow: `.github/workflows/nuvora-ai-mail-titan.yml`.
+- Cron: `2-59/5 * * * *` (UTC; desplazado para evitar el minuto 00).
+- Ejecución manual: `workflow_dispatch`.
+- Concurrencia: grupo único `nuvora-ai-mail-titan-sync`, sin cancelación del job activo.
+- Timeout: 4 minutos.
+- Secretos del repositorio: `PROJECT_URL`, `PROJECT_SECRET_KEY`, `MAIL_ENCRYPTION_KEY`.
+- La contraseña Titan permanece cifrada en `crm_mail_account_secrets`; no se copia a GitHub.
+- El modo Docker persistente previo se conserva; el modo Actions usa `npm run worker:once`.
+
+GitHub cron tiene una granularidad mínima de cinco minutos, pero puede sufrir retrasos o
+pérdida de eventos por carga. Por ello, el diseño es de polling periódico de mejor esfuerzo,
+no un SLA de ejecución exacta ni un worker 24/7 residente. Los cursores UID/UIDVALIDITY,
+upserts y claves idempotentes en Supabase son la fuente de continuidad.
+
+La viabilidad gratuita depende de la visibilidad y el plan del repositorio. Los runners
+estándar son gratuitos en repositorios públicos; los repositorios privados consumen la
+cuota mensual. A cinco minutos hay 8.640 ciclos aproximados al mes; con un minuto facturable
+por ciclo se superarían los 2.000 minutos incluidos en GitHub Free. No hacer público el
+repositorio del CRM para evitar ese costo.
