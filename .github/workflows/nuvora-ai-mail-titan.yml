@@ -1,22 +1,34 @@
-name: NUVORA AI MAIL - Titan Sync
+name: Sincronizar Titan Mail
 
 on:
-  # Evita el minuto 00, cuando GitHub reporta mayor congestión.
-  # Ejecuta cada 5 minutos: 02, 07, 12, ... 57 de cada hora (UTC).
+  # GitHub puede retrasar los cron; este horario solicita una ejecución cada 5 min.
   schedule:
     - cron: '2-59/5 * * * *'
+
+  # IMPORTANTE: este bloque debe estar en la rama predeterminada (main)
+  # para que GitHub muestre el selector al pulsar "Run workflow".
   workflow_dispatch:
+    inputs:
+      operation:
+        description: 'provision = guardar contraseña Titan; test = probar conexión; sync = sincronizar correo'
+        required: true
+        type: choice
+        default: sync
+        options:
+          - provision
+          - test
+          - sync
 
 permissions:
   contents: read
 
 concurrency:
-  group: nuvora-ai-mail-titan-sync
+  group: nuvora-ai-mail-titan-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  titan-sync:
-    name: Sincronizar Titan Mail
+  titan-mail:
+    name: Titan Mail · ${{ github.event_name == 'schedule' && 'sync' || inputs.operation }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
     env:
@@ -24,23 +36,32 @@ jobs:
       PROJECT_URL: ${{ secrets.PROJECT_URL }}
       PROJECT_SECRET_KEY: ${{ secrets.PROJECT_SECRET_KEY }}
       MAIL_ENCRYPTION_KEY: ${{ secrets.MAIL_ENCRYPTION_KEY }}
+      TITAN_EMAIL_PASSWORD: ${{ secrets.TITAN_EMAIL_PASSWORD }}
+      WORKSPACE_ID: '677b0b3c-5fb2-4309-adb4-be7d50b3faae'
+      TITAN_EMAIL: 'teayudo@somossoftware.net'
       POLL_INTERVAL_SECONDS: '300'
       MAX_MESSAGES_PER_CYCLE: '250'
+
     steps:
-      - name: Checkout
+      - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Configurar Node.js
+      - name: Configurar Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
 
-      - name: Validar secretos requeridos
+      - name: Validar secretos de Supabase
         shell: bash
         run: |
-          test -n "$PROJECT_URL" || { echo 'Falta el secreto PROJECT_URL'; exit 1; }
-          test -n "$PROJECT_SECRET_KEY" || { echo 'Falta el secreto PROJECT_SECRET_KEY'; exit 1; }
-          test -n "$MAIL_ENCRYPTION_KEY" || { echo 'Falta el secreto MAIL_ENCRYPTION_KEY'; exit 1; }
+          set -euo pipefail
+          test -n "$PROJECT_URL" || { echo '::error::Falta Repository secret PROJECT_URL'; exit 1; }
+          test -n "$PROJECT_SECRET_KEY" || { echo '::error::Falta Repository secret PROJECT_SECRET_KEY'; exit 1; }
+          test -n "$MAIL_ENCRYPTION_KEY" || { echo '::error::Falta Repository secret MAIL_ENCRYPTION_KEY'; exit 1; }
+          if [[ "$GITHUB_EVENT_NAME" == 'workflow_dispatch' && "${{ inputs.operation }}" == 'provision' ]]; then
+            test -n "$TITAN_EMAIL_PASSWORD" || { echo '::error::Para provisionar, crea temporalmente el Repository secret TITAN_EMAIL_PASSWORD'; exit 1; }
+          fi
 
       - name: Instalar dependencias
         run: npm install --omit=dev --ignore-scripts --no-audit --no-fund
@@ -48,5 +69,14 @@ jobs:
       - name: Validar sintaxis
         run: npm run check
 
-      - name: Ejecutar un ciclo de sincronización
+      - name: Aprovisionar contraseña Titan cifrada
+        if: github.event_name == 'workflow_dispatch' && inputs.operation == 'provision'
+        run: npm run connect
+
+      - name: Probar conexión IMAP y SMTP
+        if: github.event_name == 'workflow_dispatch' && (inputs.operation == 'provision' || inputs.operation == 'test')
+        run: npm run test-connection
+
+      - name: Ejecutar sincronización única
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'sync')
         run: npm run worker:once
