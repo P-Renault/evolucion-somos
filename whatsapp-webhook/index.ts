@@ -410,6 +410,18 @@ Deno.serve(async (req) => {
 
           processedMessages++;
 
+          // Notificación push best-effort: nunca debe bloquear la recepción del mensaje.
+          try {
+            const pushResponse = await fetch(`${SUPABASE_URL}/functions/v1/whatsapp-push-send`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Authorization": `Bearer ${SERVICE_ROLE_KEY}`, "apikey": SERVICE_ROLE_KEY },
+              body: JSON.stringify({ phone_number_id: phoneNumberId, phone, message: messageBody(message) }),
+            });
+            if (!pushResponse.ok) console.warn("[whatsapp-webhook] Push no enviado:", pushResponse.status, await pushResponse.text());
+          } catch (pushError) {
+            console.warn("[whatsapp-webhook] Fallo push; mensaje quedó guardado:", pushError);
+          }
+
           // Asociación secundaria: un fallo no elimina el mensaje guardado.
           try {
             const contactId = await ensureContact(phone, contactName);
