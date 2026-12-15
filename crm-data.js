@@ -366,34 +366,29 @@ export const CRMStore={
   if(error){console.warn('crm document file:',error);return null}return data?.signedUrl||null;
  },
  async listExpenses(){
-  if(!sb||!authUser||!crmWorkspaceId)return[];
-  // Mantiene visibles los registros históricos sin workspace_id del usuario,
-  // además de los movimientos asociados a la empresa activa.
-  const legacyScope=`and(workspace_id.is.null,created_by.eq.${authUser.id})`;
-  const{data,error}=await sb.from('crm_expenses').select('*')
-   .or(`workspace_id.eq.${crmWorkspaceId},${legacyScope}`)
-   .order('expense_date',{ascending:false});
-  if(error){console.error('crm_expenses list:',error);return[]}return data||[];
+  if(!sb||!authUser)return[];
+  // crm_expenses no tiene workspace_id: el aislamiento lo aplica RLS por created_by.
+  // Generar primero las ocurrencias vencidas para que el listado y todos los KPI
+  // consuman la misma fuente de movimientos reales.
+  try{await this.generateDueRecurringExpenses()}catch(err){console.error('crm recurring generation:',err)}
+  const{data,error}=await sb.from('crm_expenses').select('*').order('expense_date',{ascending:false});
+  if(error){console.error('crm_expenses list:',error);throw new Error(error.message||'No fue posible consultar los gastos.')}return data||[];
  },
  async saveExpense(expense){
-  if(!sb||!authUser||!crmWorkspaceId){console.error('crm_expenses save: sesión o empresa activa no disponible');return null;}
-  const payload={...expense,workspace_id:crmWorkspaceId,created_by:authUser.id};delete payload.id;
+  if(!sb||!authUser)return null;
+  const payload={...expense,created_by:authUser.id};delete payload.id;delete payload.workspace_id;
   const{data,error}=await sb.from('crm_expenses').insert(payload).select().single();
-  if(error){console.error('crm_expenses save:',error);return{__error:true,message:error.message,code:error.code,details:error.details,hint:error.hint};}return data;
+  if(error){console.error('crm_expenses save:',error);return{__error:true,message:error.message,code:error.code,details:error.details,hint:error.hint}}return data;
  },
  async updateExpense(id,patch){
-  if(!sb||!authUser||!crmWorkspaceId||!id)return null;
-  const payload={...patch,workspace_id:crmWorkspaceId,updated_at:new Date().toISOString()};delete payload.id;
-  const legacyScope=`and(workspace_id.is.null,created_by.eq.${authUser.id})`;
-  const{data,error}=await sb.from('crm_expenses').update(payload).eq('id',id)
-   .or(`workspace_id.eq.${crmWorkspaceId},${legacyScope}`).select().maybeSingle();
+  if(!sb||!authUser||!id)return null;
+  const payload={...patch,updated_at:new Date().toISOString()};delete payload.id;delete payload.workspace_id;
+  const{data,error}=await sb.from('crm_expenses').update(payload).eq('id',id).select().maybeSingle();
   if(error){console.error('crm_expenses update:',error);return null}return data||null;
  },
  async deleteExpense(id){
-  if(!sb||!authUser||!crmWorkspaceId||!id)return false;
-  const legacyScope=`and(workspace_id.is.null,created_by.eq.${authUser.id})`;
-  const{data,error}=await sb.from('crm_expenses').delete().eq('id',id)
-   .or(`workspace_id.eq.${crmWorkspaceId},${legacyScope}`).select('id');
+  if(!sb||!authUser||!id)return false;
+  const{data,error}=await sb.from('crm_expenses').delete().eq('id',id).select('id');
   if(error){console.error('crm_expenses delete:',error);return false}return Array.isArray(data)&&data.length>0;
  },
  async listExpenseCategories(){
@@ -414,14 +409,60 @@ export const CRMStore={
  },
  async listRecurringExpenses(){
   if(!sb||!authUser)return[];
-  const{data,error}=await sb.from('crm_recurring_expenses').select('*').order('next_run_date');
-  if(error){console.warn('crm recurring expenses:',error);return[]}return data||[];
+  const{data,error}=await sb.from('crm_recurring_expenses').select('*').order('created_at',{ascending:true});
+  if(error){console.error('crm recurring expenses:',error);throw new Error(error.message||'No fue posible consultar las reglas recurrentes.')}
+  // Consolida duplicados idénticos existentes en la vista, conservando el registro más antiguo.
+  const unique=new Map();
+  for(const row of (data||[])){
+   const key=[row.created_by||'',String(row.description||'').trim().toLocaleLowerCase(),String(row.category||'').trim().toLocaleLowerCase(),Number(row.amount||0),row.frequency||'',Number(row.interval_count||1),row.start_date||'',row.end_date||''].join('|');
+   if(!unique.has(key))unique.set(key,row);
+  }
+  return [...unique.values()].sort((a,b)=>String(a.next_run_date||'').localeCompare(String(b.next_run_date||'')));
  },
  async saveRecurringExpense(rule){
   if(!sb||!authUser)return null;
-  const payload={...rule,created_by:authUser.id};delete payload.id;
+  // Idempotencia de aplicación: una regla idéntica activa no se inserta otra vez.
+  const existing=await this.listRecurringExpenses();
+  const signature=x=>[authUser.id,String(x.description||'').trim().toLocaleLowerCase(),String(x.category||'').trim().toLocaleLowerCase(),Number(x.amount||0),x.frequency||'',Number(x.interval_count||1),x.start_date||'',x.end_date||''].join('|');
+  const wanted=signature(rule),match=existing.find(x=>signature(x)===wanted&&x.status==='Activo');
+  if(match)return match;
+  const payload={...rule,created_by:authUser.id};delete payload.id;delete payload.workspace_id;
   const{data,error}=await sb.from('crm_recurring_expenses').insert(payload).select().single();
-  if(error){console.warn('crm save recurring expense:',error);return null}return data;
+  if(error){console.error('crm save recurring expense:',error);return{__error:true,message:error.message,code:error.code,details:error.details,hint:error.hint}}return data;
+ },
+ async generateDueRecurringExpenses(today=new Date().toISOString().slice(0,10)){
+  if(!sb||!authUser)return{created:0};
+  const rules=await this.listRecurringExpenses();let created=0;
+  const addPeriod=(date,frequency,interval)=>{
+   const [y,m,d]=String(date).split('-').map(Number),n=Math.max(1,Number(interval)||1);let dt;
+   if(frequency==='Semanal')dt=new Date(Date.UTC(y,m-1,d+7*n));
+   else if(frequency==='Quincenal')dt=new Date(Date.UTC(y,m-1,d+14*n));
+   else if(frequency==='Mensual'||frequency==='Trimestral'||frequency==='Semestral'||frequency==='Anual'){
+    const months=(frequency==='Mensual'?1:frequency==='Trimestral'?3:frequency==='Semestral'?6:12)*n;
+    const first=new Date(Date.UTC(y,m-1+months,1));const lastDay=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();dt=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),Math.min(d,lastDay)));
+   }else return null;
+   return dt.toISOString().slice(0,10);
+  };
+  for(const rule of rules){
+   if(rule.status!=='Activo'||!rule.next_run_date)continue;
+   let due=String(rule.next_run_date).slice(0,10),loops=0;
+   while(due<=today&&loops<24&&(!rule.end_date||due<=String(rule.end_date).slice(0,10))){
+    const payload={expense_date:due,due_date:due,description:rule.description,category:rule.category,expense_type:rule.expense_type||'Fijo',vendor_name:rule.vendor_name||null,amount:Number(rule.amount||0),currency:rule.currency||'CLP',payment_method:rule.payment_method||null,status:'Pendiente',notes:rule.notes||null,recurrence_frequency:rule.frequency||'Unico',recurrence_interval:Number(rule.interval_count||1),recurring_expense_id:rule.id,recurrence_period_date:due,created_by:authUser.id};
+    const{data,error}=await sb.from('crm_expenses').insert(payload).select('id').maybeSingle();
+    if(error&&error.code!=='23505'){console.error('crm recurring occurrence:',error);throw new Error(error.message||'No fue posible generar el gasto recurrente.')}
+    if(data?.id)created++;
+    const next=addPeriod(due,rule.frequency,rule.interval_count);
+    if(!next)break;
+    due=next;loops++;
+   }
+   if(loops>0){
+    const patch={next_run_date:due,updated_at:new Date().toISOString()};
+    if(rule.end_date&&due>String(rule.end_date).slice(0,10))patch.status='Finalizado';
+    const{error}=await sb.from('crm_recurring_expenses').update(patch).eq('id',rule.id);
+    if(error){console.error('crm recurring schedule:',error);throw new Error(error.message||'No fue posible actualizar la próxima fecha recurrente.')}
+   }
+  }
+  return{created};
  },
  async updateRecurringExpense(id,patch){
   if(!sb||!authUser||!id)return null;

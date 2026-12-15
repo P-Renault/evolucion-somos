@@ -1668,7 +1668,7 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 <script src="supabase-config.js?v=NV-07.3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-import { CRMStore } from './crm-data.js?v=NV-04.2-expense-compat';
+import { CRMStore } from './crm-data.js?v=NV-04.3-EXPENSE-RECOVERY';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const workspaceSelect=$('#workspaceSelect');
 function renderWorkspaceSelector(){
@@ -3060,6 +3060,7 @@ async function renderRecurringExpenses(){
 }
 async function renderExpenses(){
  await loadExpenseConfiguration();
+ try{await CRMStore.generateDueRecurringExpenses?.()}catch(err){console.error('FIN-02 generation:',err)}
  await renderRecurringExpenses();
  expenseRowsCache=await CRMStore.listExpenses?.()||[];
  const month=$('#expenseMonth')?.value||new Date().toISOString().slice(0,7);
@@ -3088,28 +3089,18 @@ function openExpenseModal(id=''){
 function closeExpenseModal(){$('#expenseModal')?.classList.remove('open')}
 let expenseSaveInFlight=false;
 async function saveExpense(e){
- e.preventDefault();
- if(expenseSaveInFlight)return;
- const form=e.currentTarget, f=form.elements, submit=form.querySelector('button[type=submit]'), amount=Number(f.amount.value||0);
- if(!CRMStore.authenticated){alert('Tu sesión no está activa. Inicia sesión nuevamente antes de registrar el gasto.');return}
- if(!CRMStore.getWorkspaceId?.()){alert('No hay una empresa activa. Selecciona o configura una empresa en el CRM y vuelve a intentarlo.');return}
- if(!f.expense_date.value||!f.description.value.trim()||!f.category.value||!Number.isFinite(amount)||amount<=0){alert('Completa fecha, concepto, categoría y un monto válido mayor que cero.');return}
- const recurrenceInterval=Number(f.recurrence_interval.value||1);
- if(!Number.isInteger(recurrenceInterval)||recurrenceInterval<1||recurrenceInterval>24){alert('El intervalo debe ser un número entero entre 1 y 24.');return}
+ e.preventDefault();if(expenseSaveInFlight)return;const form=e.currentTarget,button=form.querySelector('button[type=submit]'),f=form.elements,amount=Number(f.amount.value||0);
+ if(!f.description.value.trim()||!Number.isFinite(amount)||amount<=0){alert('Ingresa concepto y monto válido mayor que cero.');return}
+ const recurrenceInterval=Math.max(1,Number(f.recurrence_interval.value||1));
+ if(!Number.isInteger(recurrenceInterval)||recurrenceInterval>24){alert('El intervalo debe ser un número entero entre 1 y 24.');return}
  const p={expense_date:f.expense_date.value,due_date:f.due_date.value||null,description:f.description.value.trim(),category:f.category.value,expense_type:f.expense_type.value,recurrence_frequency:f.recurrence_frequency.value||'Unico',recurrence_interval:recurrenceInterval,vendor_name:f.vendor_name.value.trim()||null,amount,status:f.status.value,payment_method:f.payment_method.value,document_type:f.document_type.value||null,document_number:f.document_number.value.trim()||null,notes:f.notes.value.trim()||null};
- const originalText=submit?.textContent;expenseSaveInFlight=true;
- if(submit){submit.disabled=true;submit.textContent='Guardando…'}
+ expenseSaveInFlight=true;if(button){button.disabled=true;button.dataset.originalText=button.textContent;button.textContent='Guardando…'}
  try{
-  if(!expenseEditingId){
-   const same=(expenseRowsCache||[]).find(x=>x.expense_date===p.expense_date&&String(x.description||'').trim().toLowerCase()===p.description.toLowerCase()&&String(x.vendor_name||'').trim().toLowerCase()===String(p.vendor_name||'').trim().toLowerCase()&&Number(x.amount)===p.amount&&String(x.category||'').trim().toLowerCase()===p.category.trim().toLowerCase()&&x.created_at&&Date.now()-new Date(x.created_at).getTime()<5*60*1000);
-   if(same&&!confirm('Ya existe un gasto idéntico registrado recientemente. ¿Deseas registrar otro movimiento de todas formas?'))return;
-  }
   const saved=expenseEditingId?await CRMStore.updateExpense?.(expenseEditingId,p):await CRMStore.saveExpense?.(p);
-  if(saved?.__error){const detail=[saved.message,saved.details,saved.hint].filter(Boolean).join(' · ');alert(`Supabase rechazó el gasto${saved.code?` (${saved.code})`:''}: ${detail||'Error sin detalle'}`);return}
-  if(!saved){alert('No fue posible guardar el gasto. Revisa la sesión, la empresa activa y los permisos RLS de crm_expenses.');return}
+  if(!saved||saved.__error){const detail=saved?.message||'Supabase no confirmó el guardado.';alert('No fue posible guardar el gasto.\n\n'+detail);return}
   closeExpenseModal();await renderExpenses();
- }catch(error){console.error('NV-04 saveExpense:',error);alert(`Error al registrar el gasto: ${error?.message||String(error)}`)}
- finally{expenseSaveInFlight=false;if(submit){submit.disabled=false;submit.textContent=originalText||'Guardar gasto'}}
+ }catch(err){console.error('expense form save:',err);alert('Error al guardar el gasto: '+(err?.message||String(err)))}
+ finally{expenseSaveInFlight=false;if(button){button.disabled=false;button.textContent=button.dataset.originalText||'Guardar'}}
 }
 async function renderWorkflows(){
  const k=$('#workflowKpis'),stages=$('#workflowStages'),rows=$('#workflowExecutions'),msg=$('#workflowMessage');
@@ -3190,15 +3181,20 @@ if($('#expenseCategoryForm'))$('#expenseCategoryForm').onsubmit=async e=>{
  if(!saved){alert('No fue posible crear la categoría. Comprueba que no exista otra con el mismo nombre.');return}
  e.currentTarget.reset();e.currentTarget.hidden=true;await loadExpenseConfiguration();
 };
+let recurringSaveInFlight=false;
 if($('#recurringExpenseForm'))$('#recurringExpenseForm').onsubmit=async e=>{
- e.preventDefault();const f=e.currentTarget.elements;
+ e.preventDefault();if(recurringSaveInFlight)return;const form=e.currentTarget,f=form.elements,button=form.querySelector('button[type=submit]');
  const amount=Number(f.amount.value),interval=Number(f.interval_count.value);
  if(!f.description.value.trim()||!Number.isFinite(amount)||amount<=0||!Number.isInteger(interval)||interval<1||interval>24||!f.start_date.value){alert('Revisa concepto, monto, intervalo y fecha inicial.');return}
  if(f.end_date.value&&f.end_date.value<f.start_date.value){alert('La fecha final no puede ser anterior al inicio.');return}
  const rule={description:f.description.value.trim(),category:f.category.value,classification:f.classification.value,expense_type:'Fijo',amount,currency:'CLP',frequency:f.frequency.value,interval_count:interval,start_date:f.start_date.value,next_run_date:f.start_date.value,end_date:f.end_date.value||null,vendor_name:f.vendor_name.value.trim()||null,payment_method:f.payment_method.value||null,notes:f.notes.value.trim()||null,status:'Activo'};
- const saved=await CRMStore.saveRecurringExpense(rule);
- if(!saved){alert('No fue posible guardar el gasto recurrente. Verifica la migración FIN-01/02.');return}
- e.currentTarget.reset();f.interval_count.value='1';await renderRecurringExpenses();
+ recurringSaveInFlight=true;if(button){button.disabled=true;button.dataset.originalText=button.textContent;button.textContent='Guardando…'}
+ try{
+  const saved=await CRMStore.saveRecurringExpense(rule);
+  if(!saved||saved.__error){alert('No fue posible guardar el gasto recurrente.\n\n'+(saved?.message||'Supabase no confirmó el guardado.'));return}
+  form.reset();f.interval_count.value='1';await renderRecurringExpenses();await renderExpenses();
+ }catch(err){console.error('recurring expense save:',err);alert('Error al guardar el gasto recurrente: '+(err?.message||String(err)))}
+ finally{recurringSaveInFlight=false;if(button){button.disabled=false;button.textContent=button.dataset.originalText||'Crear gasto recurrente'}}
 };
 if($('#expenseNew'))$('#expenseNew').onclick=()=>openExpenseModal();if($('#expenseForm'))$('#expenseForm').onsubmit=saveExpense;$$('[data-expense-close]').forEach(x=>x.onclick=closeExpenseModal);if($('#expensesRefresh'))$('#expensesRefresh').onclick=renderExpenses;if($('#expenseSearch'))$('#expenseSearch').oninput=renderExpenses;if($('#expenseMonth'))$('#expenseMonth').onchange=renderExpenses;if($('#expenseCategory'))$('#expenseCategory').onchange=renderExpenses;if($('#expenseStatus'))$('#expenseStatus').onchange=renderExpenses;
 if($('#socialRefresh')) $('#socialRefresh').onclick=renderSocial;

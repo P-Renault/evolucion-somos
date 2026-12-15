@@ -1,0 +1,28 @@
+NUVORA CRM · FIX GASTOS v3
+
+Archivos incluidos:
+- crm.html: bloquea envíos simultáneos en formularios de gastos y gastos recurrentes; actualiza versión del módulo para evitar caché.
+- crm-data.js: corrige consultas/guardado de gastos según el esquema real, recupera historial bajo RLS y genera ocurrencias recurrentes con idempotencia.
+- FIX-GASTOS-RECURRENTES.sql: limpieza puntual de duplicados de Titan Mail; conserva la regla más antigua y reasigna referencias antes de borrar copias.
+
+Instalación:
+1. Reemplazar crm.html y crm-data.js en el mismo despliegue.
+2. Publicar ambos archivos juntos.
+3. La limpieza de las reglas duplicadas de Titan Mail YA FUE EJECUTADA en el proyecto Supabase conectado: ahora queda una regla activa. El SQL se incluye como respaldo y no es necesario ejecutarlo nuevamente.
+4. Recargar el CRM con Ctrl+F5 o borrar caché del sitio en móvil.
+
+Hallazgos confirmados en la base:
+- crm_expenses no contiene la columna workspace_id. El filtro añadido en el parche v2 provocaba un error de consulta y ocultaba los gastos/KPI.
+- Había 1 movimiento real: Suscripción ChatGPT, $7.990 CLP, fecha 2026-12-11.
+- Había 22 reglas recurrentes idénticas de Titan Mail por $1.990 CLP. La base ya fue limpiada y queda 1 regla activa.
+- No existía todavía un movimiento Titan Mail en crm_expenses.
+
+Comportamiento tras desplegar:
+- La primera carga de gastos generará una ocurrencia Titan Mail por $1.990 con estado Pendiente.
+- El movimiento ChatGPT de $7.990 volverá a aparecer.
+- El módulo de gastos y el Centro Ejecutivo leerán la misma tabla crm_expenses.
+- La regla Titan Mail avanzará su próxima fecha al siguiente ciclo y no volverá a duplicar la ocurrencia, protegida por el índice único uq_crm_expenses_recurring_occurrence.
+- Los gastos recurrentes generados quedan como Pendiente para no registrarlos como desembolsos pagados automáticamente.
+
+Validación realizada: sintaxis JavaScript de crm-data.js y del script inline de crm.html.
+No se ha realizado un despliegue ni una escritura de prueba de la nueva versión desde este paquete.
