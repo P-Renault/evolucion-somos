@@ -1,0 +1,24 @@
+services:
+  nuvora-ai-mail-titan-worker:
+    build: .
+    container_name: nuvora-ai-mail-titan-worker
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-60}
+      MAX_MESSAGES_PER_CYCLE: ${MAX_MESSAGES_PER_CYCLE:-250}
+    stop_grace_period: 45s
+    healthcheck:
+      test: ["CMD", "node", "-e", "process.kill(1, 0)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"

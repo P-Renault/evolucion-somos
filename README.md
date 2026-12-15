@@ -1,65 +1,59 @@
-# NV-AIM-02 — Conector Titan para NUVORA AI MAIL
+# NV-AIM-03 — Worker persistente 24/7 para NUVORA AI MAIL (Titan)
 
-Este sprint agrega el primer adaptador operativo de Titan para la cuenta GoDaddy Professional Email powered by Titan. Está diseñado como worker Node.js persistente: IMAP/SMTP no se ejecuta dentro de Supabase Edge Functions porque el worker necesita conexiones TCP/TLS de larga duración.
+## Qué entrega
 
-## Estado y alcance
+- Servicio Node.js persistente en Docker con política `restart: unless-stopped`.
+- Sincronización incremental IMAP de GoDaddy/Titan (`imap.secureserver.net:993`, SSL), usando UID y UIDVALIDITY.
+- Persistencia en las tablas existentes `crm_mail_*` y auditoría por workspace.
+- Cifrado AES-256-GCM de las credenciales guardadas en `crm_mail_account_secrets`.
+- Manejo de apagado SIGTERM/SIGINT y rotación de logs Docker.
+- Compatible con `MAIL_ENCRYPTION_KEY` en hexadecimal de 64 caracteres (como la clave ya configurada) o Base64 de 32 bytes.
 
-- Provisiona la cuenta `teayudo@somossoftware.net` en `crm_mail_accounts`.
-- Cifra la contraseña con AES-256-GCM antes de escribirla en `crm_mail_account_secrets`.
-- Conecta por IMAP SSL a `imap.secureserver.net:993`.
-- Sincroniza INBOX incrementalmente mediante UID y UIDVALIDITY.
-- Persiste conversaciones, mensajes y trabajos pendientes en las tablas AI MAIL existentes.
-- Registra auditoría y errores de conexión.
-- No envía respuestas todavía. SMTP queda definido para el siguiente sprint, después de validar recepción, idempotencia y política de envío.
-- No activa el agente ni el envío automático.
+## Importante: variables nativas Supabase
 
-## Requisitos
+No se renombran ni se reemplazan las variables nativas `SUPABASE_URL` y `SUPABASE_SECRET_KEYS` dentro de Supabase Edge Functions.
 
-- Node.js 20.11+ (recomendado Node 22).
-- Cuenta GoDaddy/Titan renovada y activa.
-- Contraseña válida del buzón. Si Titan/GoDaddy ofrece contraseña específica para clientes externos, usar esa.
-- Supabase Secret API key (`sb_secret_...`) o legacy `service_role` key. Nunca usar la publishable key.
-- Worker desplegado en un VPS/servicio persistente con salida TCP 993. La clave secreta de Supabase y la clave de cifrado solo viven en ese backend.
+Este worker corre FUERA del runtime de Edge Functions, en un contenedor persistente. Por eso Supabase no inyecta automáticamente `SUPABASE_SECRET_KEYS` al contenedor. Para que el worker pueda autenticarse, el gestor de secretos del host debe tener:
 
-## Instalación
+- `SUPABASE_URL`: `https://yhfwuipuhavhngubmxxm.supabase.co`
+- `SUPABASE_SECRET_KEY`: la clave `sb_secret_...` del proyecto, obtenida en Project Settings > API Keys.
+- `MAIL_ENCRYPTION_KEY`: la clave de cifrado configurada en Supabase, exactamente la misma que se usa para cifrar y descifrar credenciales.
 
-1. Copia `.env.example` a `.env` y completa `SUPABASE_SECRET_KEY`.
-2. Genera una clave AES: `openssl rand -base64 32` y pégala en `MAIL_ENCRYPTION_KEY`.
-3. Completa `WORKSPACE_ID`, `TITAN_EMAIL` y `TITAN_EMAIL_PASSWORD` en `.env`.
-4. Ejecuta `npm install`.
-5. Ejecuta `npm run check`.
-6. Ejecuta `npm run connect` una sola vez para registrar la cuenta y cifrar la contraseña en Supabase.
-7. Borra `TITAN_EMAIL_PASSWORD` del entorno de aprovisionamiento; conserva `MAIL_ENCRYPTION_KEY` y las credenciales Supabase solo en el worker.
-8. Ejecuta `npm run worker` y mantenlo activo con Docker/systemd.
+`SUPABASE_SECRET_KEY` es solo el nombre de la variable local del contenedor. No reemplaza ni modifica `SUPABASE_SECRET_KEYS` administrada por Supabase. Nunca poner claves en el frontend ni en Git.
 
-## Docker
+## Requisitos de infraestructura
 
-Construye la imagen con `docker build -t nuvora-titan-worker .` y ejecútala pasando variables de entorno mediante el gestor de secretos del host. No copies `.env` dentro de la imagen ni al repositorio.
+Se necesita un VPS o servicio de contenedores con proceso siempre activo, Docker + Docker Compose, salida TCP/TLS al puerto 993 de Titan y HTTPS al proyecto Supabase. Una instancia que duerme por inactividad no sirve para un worker 24/7. No se puede ejecutar este proceso persistente dentro de una Edge Function.
 
-## Variables obligatorias del worker
+## Despliegue en un host Linux con Docker
 
-- `SUPABASE_URL`
-- `SUPABASE_SECRET_KEY` (o `SUPABASE_SERVICE_ROLE_KEY`)
-- `MAIL_ENCRYPTION_KEY`
+1. Copiar esta carpeta al host y entrar en ella.
+2. Crear `.env` desde `.env.example`.
+3. Configurar en `.env` (o preferentemente en el gestor de secretos del host) `SUPABASE_URL`, `SUPABASE_SECRET_KEY` y `MAIL_ENCRYPTION_KEY`.
+4. Para el aprovisionamiento inicial, introducir `TITAN_EMAIL_PASSWORD` temporalmente y ejecutar `docker compose run --rm nuvora-ai-mail-titan-worker npm run connect`.
+5. Borrar `TITAN_EMAIL_PASSWORD` del archivo y del gestor de secretos después del aprovisionamiento. La contraseña queda cifrada en `crm_mail_account_secrets`.
+6. Validar ambos protocolos sin enviar mensajes: `docker compose run --rm nuvora-ai-mail-titan-worker npm run test-connection`.
+7. Iniciar servicio: `docker compose up -d --build`.
+8. Revisar: `docker compose ps` y `docker compose logs -f --tail=100`.
 
-Variables opcionales: `POLL_INTERVAL_SECONDS` (60), `MAX_MESSAGES_PER_CYCLE` (250).
+## Operación
 
-## Validación
+- Intervalo predeterminado: 60 segundos. Cambiar `POLL_INTERVAL_SECONDS` según límites del proveedor.
+- Reiniciar: `docker compose restart`.
+- Actualizar código: `docker compose up -d --build`.
+- Detener: `docker compose down`.
+- El worker mantiene el proceso vivo 24/7, pero abre y cierra la conexión IMAP por ciclo; no mantiene una sesión IMAP permanente. Esto permite recuperación de red y evita sesiones obsoletas.
 
-- `npm run check` valida sintaxis local.
-- `npm run connect` debe devolver `ok: true` y un `account_id`.
-- `npm run worker` debe registrar `sincronización correcta` y cambiar la cuenta a `connected`.
-- En Supabase se deben observar mensajes, threads, sync_state y audit_logs con el workspace correcto.
+## Alcance y límites actuales
 
-## Seguridad / limitaciones de esta entrega
+- Este sprint sincroniza INBOX y registra mensajes, hilos, cursores y auditoría.
+- No implementa todavía envío SMTP, respuestas IA, descarga de adjuntos ni ejecución de acciones CRM. El test SMTP solo valida autenticación/conectividad y NO envía correo.
+- El agente permanece deshabilitado y `auto_send_enabled=false` hasta completar QA y políticas.
+- La infraestructura externa no se crea desde este paquete: hay que elegir/provisionar el host y cargar sus secretos en el gestor del proveedor.
 
-- La clave `MAIL_ENCRYPTION_KEY` debe respaldarse de forma segura. Si se pierde, las contraseñas cifradas no se pueden recuperar.
-- La contraseña nunca se introduce en el CRM web ni en este chat.
-- El worker utiliza una credencial backend privilegiada; limitar acceso al host, restringir red y rotar claves si se sospecha exposición.
-- Los adjuntos se dejan fuera de este primer corte para evitar descargar y almacenar archivos sin política de tamaño/tipo.
-- No se generan respuestas ni se envían correos en esta versión.
-- El envío SMTP autenticado se habilitará en el siguiente sprint, con idempotencia, límites y controles de aprobación.
+## Seguridad
 
-## Prueba de IMAP + SMTP (sin enviar mensajes)
-
-Después de aprovisionar la cuenta, ejecuta `npm run test-connection`. El comando lee la contraseña cifrada desde Supabase, valida acceso a INBOX por IMAP y ejecuta `SMTP verify` contra GoDaddy. No envía ningún correo. Si ambas pruebas resultan correctas, marca la cuenta como `connected`.
+- La contraseña Titan que se haya compartido en conversaciones debe rotarse antes de producción.
+- No incluir `.env` en Git, imágenes Docker ni tickets.
+- La `sb_secret_...` concede acceso privilegiado: restringirla al contenedor, rotarla si se expone y nunca registrarla en logs.
+- Respaldar `MAIL_ENCRYPTION_KEY` en un gestor seguro. Si se pierde, no se podrán descifrar las credenciales ya almacenadas.
