@@ -24,14 +24,28 @@ async function audit(workspaceId, accountId, eventType, details = {}) {
 
 async function syncAccount(account) {
   const { data: secret, error: secretError } = await supabase
-    .from('crm_mail_account_secrets').select('credentials_ciphertext,credentials_key_version')
-    .eq('workspace_id', account.workspace_id).eq('account_id', account.id).single();
-  if (secretError) throw new Error(`No se pudieron leer credenciales cifradas: ${secretError.message}`);
-  if (secret.credentials_key_version !== 1) throw new Error('Versión de clave de cifrado no compatible.');
-  const credentials = decryptCredentials(secret.credentials_ciphertext);
+    .from('crm_mail_account_secrets')
+    .select('credentials_ciphertext,credentials_key_version')
+    .eq('workspace_id', account.workspace_id)
+    .eq('account_id', account.id)
+    .maybeSingle();
 
-  const { data: cursor } = await supabase.from('crm_mail_sync_state').select('*')
+  if (secretError) throw new Error(`No se pudieron consultar las credenciales Titan: ${secretError.message}`);
+  if (!secret) throw new Error('Falta la credencial cifrada de Titan. Ejecuta la operación provision.');
+  if (!secret.credentials_ciphertext) throw new Error('El registro de credenciales existe, pero credentials_ciphertext está vacío.');
+  if (secret.credentials_key_version !== 1) throw new Error('Versión de clave de cifrado no compatible.');
+
+  let credentials;
+  try {
+    credentials = decryptCredentials(secret.credentials_ciphertext);
+  } catch (error) {
+    throw new Error(`No se pudo descifrar la credencial Titan. Comprueba que MAIL_ENCRYPTION_KEY sea la misma usada en provision. Detalle: ${error.message}`);
+  }
+  if (!credentials?.password) throw new Error('La credencial descifrada no contiene una contraseña.');
+
+  const { data: cursor, error: cursorReadError } = await supabase.from('crm_mail_sync_state').select('*')
     .eq('workspace_id', account.workspace_id).eq('account_id', account.id).maybeSingle();
+  if (cursorReadError) throw new Error(`No se pudo leer el cursor de sincronización: ${cursorReadError.message}`);
 
   const client = new ImapFlow({
     ...IMAP,
@@ -102,13 +116,14 @@ async function syncAccount(account) {
           .select('id').maybeSingle();
         if (messageError) throw messageError;
         if (stored?.id) {
-          await supabase.from('crm_mail_processing').upsert({
+          const { error: processingError } = await supabase.from('crm_mail_processing').upsert({
             workspace_id: account.workspace_id,
             message_id: stored.id,
             run_number: 1,
             status: 'pending',
             idempotency_key: `mail:${account.id}:${messageId}:1`
           }, { onConflict: 'workspace_id,message_id,run_number', ignoreDuplicates: true });
+          if (processingError) throw processingError;
         }
         maxUid = Math.max(maxUid, Number(item.uid));
         processed++;
@@ -127,9 +142,13 @@ async function syncAccount(account) {
         updated_at: now
       }, { onConflict: 'workspace_id,account_id' });
       if (cursorError) throw cursorError;
-      await supabase.from('crm_mail_accounts').update({ connection_status: 'connected', last_sync_at: now, last_error: null, updated_at: now }).eq('id', account.id).eq('workspace_id', account.workspace_id);
+      const { error: accountUpdateError } = await supabase.from('crm_mail_accounts').update({
+        connection_status: 'connected', last_sync_at: now, last_error: null, updated_at: now
+      }).eq('id', account.id).eq('workspace_id', account.workspace_id);
+      if (accountUpdateError) throw accountUpdateError;
       await audit(account.workspace_id, account.id, 'titan.imap.sync.success', { processed, last_uid: maxUid, uid_validity: uidValidity });
       console.log(`[${account.email_address}] sincronización correcta: ${processed} mensajes nuevos.`);
+      return { account: account.email_address, ok: true, processed };
     } finally { lock.release(); }
   } finally { await client.logout().catch(() => {}); }
 }
@@ -138,18 +157,36 @@ async function runCycle() {
   const { data: accounts, error } = await supabase.from('crm_mail_accounts')
     .select('id,workspace_id,email_address,connection_status,provider,auth_type')
     .eq('provider', 'titan').neq('connection_status', 'disabled');
-  if (error) throw error;
-  for (const account of accounts || []) {
-    try { await syncAccount(account); }
-    catch (err) {
+  if (error) throw new Error(`No se pudieron cargar las cuentas Titan: ${error.message}`);
+  if (!accounts?.length) throw new Error('No hay cuentas Titan habilitadas para sincronizar.');
+
+  const results = [];
+  for (const account of accounts) {
+    try {
+      results.push(await syncAccount(account));
+    } catch (err) {
       const message = String(err?.message || err).slice(0, 1500);
-      console.error(`[${account.email_address}] ${message}`);
+      console.error(`[${account.email_address}] ERROR: ${message}`);
+      const authError = /auth|login|password|credential|descifr|credencial/i.test(message);
+      const status = authError ? 'reauth_required' : 'error';
       const now = new Date().toISOString();
-      await supabase.from('crm_mail_accounts').update({ connection_status: /auth|login|password|credential/i.test(message) ? 'reauth_required' : 'error', last_error: message, updated_at: now }).eq('id', account.id).eq('workspace_id', account.workspace_id);
-      await supabase.from('crm_mail_sync_state').upsert({ workspace_id: account.workspace_id, account_id: account.id, sync_status: /auth|login|password|credential/i.test(message) ? 'reauth_required' : 'error', last_error: message, next_sync_at: new Date(Date.now() + Math.min(POLL_MS * 5, 300000)).toISOString(), updated_at: now }, { onConflict: 'workspace_id,account_id' });
+      const { error: accountUpdateError } = await supabase.from('crm_mail_accounts').update({
+        connection_status: status, last_error: message, updated_at: now
+      }).eq('id', account.id).eq('workspace_id', account.workspace_id);
+      if (accountUpdateError) console.error('No se pudo actualizar crm_mail_accounts:', accountUpdateError.message);
+      const { error: stateError } = await supabase.from('crm_mail_sync_state').upsert({
+        workspace_id: account.workspace_id, account_id: account.id, sync_status: status,
+        last_error: message, next_sync_at: new Date(Date.now() + Math.min(POLL_MS * 5, 300000)).toISOString(), updated_at: now
+      }, { onConflict: 'workspace_id,account_id' });
+      if (stateError) console.error('No se pudo actualizar crm_mail_sync_state:', stateError.message);
       await audit(account.workspace_id, account.id, 'titan.imap.sync.error', { error: message });
+      results.push({ account: account.email_address, ok: false, error: message });
     }
   }
+  const failed = results.filter(x => !x.ok);
+  console.log(JSON.stringify({ operation: 'sync', accounts: results.length, succeeded: results.length - failed.length, failed: failed.length, results }, null, 2));
+  if (failed.length) throw new Error(`${failed.length} de ${results.length} cuenta(s) Titan fallaron. Revisa el detalle anterior.`);
+  return results;
 }
 
 const runOnce = process.argv.includes('--once');

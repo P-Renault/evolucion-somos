@@ -11,15 +11,19 @@ if (!workspaceId || !email) throw new Error('Faltan WORKSPACE_ID o TITAN_EMAIL.'
 const { data: account, error: accountError } = await supabase.from('crm_mail_accounts')
   .select('id,workspace_id,email_address')
   .eq('workspace_id', workspaceId).ilike('email_address', email).maybeSingle();
-if (accountError) throw accountError;
-if (!account) throw new Error('La cuenta no está aprovisionada. Ejecuta npm run connect primero.');
+if (accountError) throw new Error(`No se pudo consultar la cuenta Titan: ${accountError.message}`);
+if (!account) throw new Error(`No existe la cuenta ${email} en el workspace indicado.`);
 
 const { data: secret, error: secretError } = await supabase.from('crm_mail_account_secrets')
   .select('credentials_ciphertext,credentials_key_version')
-  .eq('workspace_id', workspaceId).eq('account_id', account.id).single();
-if (secretError) throw secretError;
+  .eq('workspace_id', workspaceId).eq('account_id', account.id).maybeSingle();
+if (secretError) throw new Error(`No se pudieron consultar las credenciales: ${secretError.message}`);
+if (!secret?.credentials_ciphertext) throw new Error('No hay credenciales cifradas. Ejecuta provision y verifica que haya finalizado correctamente.');
 if (secret.credentials_key_version !== 1) throw new Error('Versión de cifrado no compatible.');
-const { password } = decryptCredentials(secret.credentials_ciphertext);
+let password;
+try { ({ password } = decryptCredentials(secret.credentials_ciphertext)); }
+catch (error) { throw new Error(`No se pudo descifrar la contraseña. Verifica que MAIL_ENCRYPTION_KEY coincida con la usada en provision. ${error.message}`); }
+if (!password) throw new Error('La credencial descifrada no contiene una contraseña.');
 
 const imap = new ImapFlow({ host: 'imap.secureserver.net', port: 993, secure: true, auth: { user: email, pass: password }, logger: false, socketTimeout: 20000, greetingTimeout: 15000 });
 let imapOk = false;
@@ -35,12 +39,10 @@ const smtp = nodemailer.createTransport({ host: 'smtpout.secureserver.net', port
 try { await smtp.verify(); smtpOk = true; console.log('SMTP: conexión y autenticación correctas (no se envió ningún correo).'); }
 finally { smtp.close(); }
 
-if (imapOk && smtpOk) {
-  const now = new Date().toISOString();
-  const { error } = await supabase.from('crm_mail_accounts').update({ connection_status: 'connected', last_error: null, updated_at: now }).eq('id', account.id).eq('workspace_id', workspaceId);
-  if (error) throw error;
-  await supabase.from('crm_mail_audit_logs').insert({ workspace_id: workspaceId, account_id: account.id, actor_type: 'system', event_type: 'titan.connection.test.success', details: { imap: true, smtp: true, sent_test_message: false } });
-  console.log('Resultado: conexión Titan validada.');
-} else {
-  throw new Error('No se validaron ambos protocolos.');
-}
+if (!imapOk || !smtpOk) throw new Error('No se validaron ambos protocolos.');
+const now = new Date().toISOString();
+const { error: updateError } = await supabase.from('crm_mail_accounts').update({ connection_status: 'connected', last_error: null, updated_at: now }).eq('id', account.id).eq('workspace_id', workspaceId);
+if (updateError) throw new Error(`Conexiones correctas, pero no se pudo actualizar el estado de la cuenta: ${updateError.message}`);
+const { error: auditError } = await supabase.from('crm_mail_audit_logs').insert({ workspace_id: workspaceId, account_id: account.id, actor_type: 'system', event_type: 'titan.connection.test.success', details: { imap: true, smtp: true, sent_test_message: false } });
+if (auditError) throw new Error(`Conexiones correctas, pero falló el registro de auditoría: ${auditError.message}`);
+console.log('Resultado: conexión Titan validada por IMAP y SMTP.');
