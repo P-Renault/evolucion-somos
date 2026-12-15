@@ -366,26 +366,26 @@ export const CRMStore={
   if(error){console.warn('crm document file:',error);return null}return data?.signedUrl||null;
  },
  async listExpenses(){
-  if(!sb||!authUser)return[];
-  const{data,error}=await sb.from('crm_expenses').select('*').order('expense_date',{ascending:false});
-  if(error){console.warn('crm_expenses list:',error);return[]}return data||[];
+  if(!sb||!authUser||!crmWorkspaceId)return[];
+  const{data,error}=await sb.from('crm_expenses').select('*').eq('workspace_id',crmWorkspaceId).order('expense_date',{ascending:false});
+  if(error){console.error('crm_expenses list:',error);return[]}return data||[];
  },
  async saveExpense(expense){
-  if(!sb||!authUser)return null;
-  const payload={...expense,created_by:authUser.id};delete payload.id;
+  if(!sb||!authUser||!crmWorkspaceId){console.error('crm_expenses save: sesión o empresa activa no disponible');return null;}
+  const payload={...expense,workspace_id:crmWorkspaceId,created_by:authUser.id};delete payload.id;
   const{data,error}=await sb.from('crm_expenses').insert(payload).select().single();
-  if(error){console.warn('crm_expenses save:',error);return null}return data;
+  if(error){console.error('crm_expenses save:',error);return{__error:true,message:error.message,code:error.code,details:error.details,hint:error.hint};}return data;
  },
  async updateExpense(id,patch){
-  if(!sb||!authUser||!id)return null;
-  const payload={...patch,updated_at:new Date().toISOString()};delete payload.id;
-  const{data,error}=await sb.from('crm_expenses').update(payload).eq('id',id).select().single();
-  if(error){console.warn('crm_expenses update:',error);return null}return data;
+  if(!sb||!authUser||!crmWorkspaceId||!id)return null;
+  const payload={...patch,workspace_id:crmWorkspaceId,updated_at:new Date().toISOString()};delete payload.id;
+  const{data,error}=await sb.from('crm_expenses').update(payload).eq('workspace_id',crmWorkspaceId).eq('id',id).select().single();
+  if(error){console.error('crm_expenses update:',error);return null}return data;
  },
  async deleteExpense(id){
-  if(!sb||!authUser||!id)return false;
-  const{error}=await sb.from('crm_expenses').delete().eq('id',id);
-  if(error){console.warn('crm_expenses delete:',error);return false}return true;
+  if(!sb||!authUser||!crmWorkspaceId||!id)return false;
+  const{error}=await sb.from('crm_expenses').delete().eq('workspace_id',crmWorkspaceId).eq('id',id);
+  if(error){console.error('crm_expenses delete:',error);return false}return true;
  },
  async listExpenseCategories(){
   if(!sb||!authUser)return[];

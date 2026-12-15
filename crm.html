@@ -1668,7 +1668,7 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 <script src="supabase-config.js?v=NV-07.3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-import { CRMStore } from './crm-data.js?v=NV-07.3';
+import { CRMStore } from './crm-data.js?v=NV-07.4-expense-fix';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const workspaceSelect=$('#workspaceSelect');
 function renderWorkspaceSelector(){
@@ -3087,14 +3087,23 @@ function openExpenseModal(id=''){
 }
 function closeExpenseModal(){$('#expenseModal')?.classList.remove('open')}
 async function saveExpense(e){
- e.preventDefault();const f=e.currentTarget.elements,amount=Number(f.amount.value||0);
- if(!f.description.value.trim()||!Number.isFinite(amount)||amount<=0){alert('Ingresa concepto y monto válido mayor que cero.');return}
- const recurrenceInterval=Math.max(1,Number(f.recurrence_interval.value||1));
- if(!Number.isInteger(recurrenceInterval)||recurrenceInterval>24){alert('El intervalo debe ser un número entero entre 1 y 24.');return}
+ e.preventDefault();
+ const form=e.currentTarget, f=form.elements, submit=form.querySelector('button[type=submit]'), amount=Number(f.amount.value||0);
+ if(!CRMStore.authenticated){alert('Tu sesión no está activa. Inicia sesión nuevamente antes de registrar el gasto.');return}
+ if(!CRMStore.getWorkspaceId?.()){alert('No hay una empresa activa. Selecciona o configura una empresa en el CRM y vuelve a intentarlo.');return}
+ if(!f.expense_date.value||!f.description.value.trim()||!f.category.value||!Number.isFinite(amount)||amount<=0){alert('Completa fecha, concepto, categoría y un monto válido mayor que cero.');return}
+ const recurrenceInterval=Number(f.recurrence_interval.value||1);
+ if(!Number.isInteger(recurrenceInterval)||recurrenceInterval<1||recurrenceInterval>24){alert('El intervalo debe ser un número entero entre 1 y 24.');return}
  const p={expense_date:f.expense_date.value,due_date:f.due_date.value||null,description:f.description.value.trim(),category:f.category.value,expense_type:f.expense_type.value,recurrence_frequency:f.recurrence_frequency.value||'Unico',recurrence_interval:recurrenceInterval,vendor_name:f.vendor_name.value.trim()||null,amount,status:f.status.value,payment_method:f.payment_method.value,document_type:f.document_type.value||null,document_number:f.document_number.value.trim()||null,notes:f.notes.value.trim()||null};
- const saved=expenseEditingId?await CRMStore.updateExpense?.(expenseEditingId,p):await CRMStore.saveExpense?.(p);
- if(!saved){alert('No fue posible guardar el gasto. Verifica que hayas ejecutado la migración NV-04 en Supabase.');return}
- closeExpenseModal();await renderExpenses();
+ const originalText=submit?.textContent;
+ if(submit){submit.disabled=true;submit.textContent='Guardando…'}
+ try{
+  const saved=expenseEditingId?await CRMStore.updateExpense?.(expenseEditingId,p):await CRMStore.saveExpense?.(p);
+  if(saved?.__error){const detail=[saved.message,saved.details,saved.hint].filter(Boolean).join(' · ');alert(`Supabase rechazó el gasto${saved.code?` (${saved.code})`:''}: ${detail||'Error sin detalle'}`);return}
+  if(!saved){alert('No fue posible guardar el gasto. Revisa la sesión, la empresa activa y los permisos RLS de crm_expenses.');return}
+  closeExpenseModal();await renderExpenses();
+ }catch(error){console.error('NV-04 saveExpense:',error);alert(`Error al registrar el gasto: ${error?.message||String(error)}`)}
+ finally{if(submit){submit.disabled=false;submit.textContent=originalText||'Guardar gasto'}}
 }
 async function renderWorkflows(){
  const k=$('#workflowKpis'),stages=$('#workflowStages'),rows=$('#workflowExecutions'),msg=$('#workflowMessage');
