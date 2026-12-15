@@ -1,0 +1,22 @@
+{
+  "name": "nuvora-ai-mail-titan-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "scripts": {
+    "connect": "node src/connect.mjs",
+    "worker": "node src/worker.mjs",
+    "check": "node --check src/connect.mjs && node --check src/worker.mjs",
+    "test-connection": "node src/test-connection.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.89.0",
+    "imapflow": "1.0.181",
+    "mailparser": "3.7.4",
+    "dotenv": "16.6.1",
+    "nodemailer": "7.0.10"
+  }
+}
