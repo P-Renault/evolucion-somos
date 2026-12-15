@@ -1,10 +1,14 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 function keyFromEnv() {
-  const raw = process.env.MAIL_ENCRYPTION_KEY;
+  const raw = (process.env.MAIL_ENCRYPTION_KEY || '').trim();
   if (!raw) throw new Error('Falta MAIL_ENCRYPTION_KEY.');
-  const key = Buffer.from(raw, 'base64');
-  if (key.length !== 32) throw new Error('MAIL_ENCRYPTION_KEY debe representar exactamente 32 bytes en Base64.');
+  // Accept the 64-character hexadecimal form already used in the configured
+  // secret, or standard Base64 (44 chars for 32 bytes).
+  let key;
+  if (/^[a-f0-9]{64}$/i.test(raw)) key = Buffer.from(raw, 'hex');
+  else key = Buffer.from(raw, 'base64');
+  if (key.length !== 32) throw new Error('MAIL_ENCRYPTION_KEY debe ser 32 bytes (64 caracteres hexadecimales o Base64).');
   return key;
 }
 

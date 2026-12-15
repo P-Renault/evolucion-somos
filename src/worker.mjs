@@ -153,7 +153,12 @@ async function runCycle() {
 }
 
 console.log(`NUVORA Titan worker iniciado. Intervalo: ${POLL_MS / 1000}s.`);
-while (true) {
+let stopping = false;
+let timer;
+process.on('SIGTERM', () => { stopping = true; if (timer) clearTimeout(timer); console.log('SIGTERM recibido; cerrando worker después del ciclo actual.'); });
+process.on('SIGINT', () => { stopping = true; if (timer) clearTimeout(timer); console.log('SIGINT recibido; cerrando worker después del ciclo actual.'); });
+while (!stopping) {
   await runCycle().catch(err => console.error('Ciclo:', err.message || err));
-  await new Promise(resolve => setTimeout(resolve, POLL_MS));
+  if (!stopping) await new Promise(resolve => { timer = setTimeout(resolve, POLL_MS); });
 }
+console.log('NUVORA Titan worker detenido limpiamente.');
