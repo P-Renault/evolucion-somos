@@ -1,6 +1,6 @@
 {
   "name": "nuvora-ai-mail-titan-worker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,7 +9,7 @@
   "scripts": {
     "connect": "node src/connect.mjs",
     "worker": "node src/worker.mjs",
-    "check": "node --check src/connect.mjs && node --check src/worker.mjs",
+    "check": "node --check src/connect.mjs && node --check src/worker.mjs && node --check src/test-connection.mjs",
     "test-connection": "node src/test-connection.mjs",
     "worker:once": "node src/worker.mjs --once"
   },
