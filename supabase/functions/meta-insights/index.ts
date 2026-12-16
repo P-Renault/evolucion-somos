@@ -57,12 +57,13 @@ async function instagramMetric(token: string, node: string, name: string, period
   if (until) params.until = until;
   try {
     const payload = await graph(`${node}/insights`, token, params);
-    return { value: metricValue(payload), error: null, response: payload };
+    return { value: metricValue(payload), error: null };
   } catch (e) {
-    return { value: null, error: e instanceof Error ? e.message : String(e), response: null };
+    return { value: null, error: e instanceof Error ? e.message : String(e) };
   }
 }
 const day = (d: Date) => d.toISOString().slice(0,10);
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null,{status:204,headers:cors});
   if (req.method !== "POST") return json({ok:false,code:"METHOD_NOT_ALLOWED"},405);
@@ -109,7 +110,6 @@ Deno.serve(async (req) => {
         const id = String(conn.external_account_id);
         let profile:any={};
         if(conn.platform==="instagram") {
-          // Diagnóstico de permisos efectivo del token; nunca se devuelve el token.
           let permissionCheck:any = { ok:false, permissions:[], error:null };
           try {
             const permissionPayload = await graph("me/permissions",token);
@@ -151,30 +151,22 @@ Deno.serve(async (req) => {
             diagnostics:{permissions:permissionCheck,metric_errors:metricErrors}
           });
 
-          const media=await graph(`${id}/media`,token,{fields:"id,permalink,timestamp,media_type,like_count,comments_count",limit:"5"});
-          await Promise.all((media.data||[]).map(async (item:any) => {
-            const namesPost=["reach","views","total_interactions"];
-            const postMetricResults:any = {};
-            await Promise.all(namesPost.map(async name => {
-              postMetricResults[name] = await instagramMetric(token,String(item.id),name,"lifetime");
-            }));
-            const vals:any = {};
-            const postMetricErrors:any[] = [];
-            for (const name of namesPost) {
-              vals[name] = postMetricResults[name].value;
-              if (postMetricResults[name].error) postMetricErrors.push({metric:name,message:postMetricResults[name].error});
-            }
+          // Instagram: sincronización ligera de publicaciones. Se conservan likes/comentarios
+          // entregados por /media y se omiten consultas /insights individuales en esta pasada.
+          const media=await graph(`${id}/media`,token,{
+            fields:"id,permalink,timestamp,media_type,like_count,comments_count",limit:"5"
+          });
+          for(const item of (media.data||[])) {
             const post={
               workspace_id:workspaceId,platform:"instagram",external_account_id:id,external_post_id:String(item.id),
               permalink_url:item.permalink||null,published_at:item.timestamp||null,media_type:item.media_type||null,
-              reach:vals.reach,views:vals.views,likes:item.like_count??null,comments:item.comments_count??null,
-              shares:vals.shares,saves:vals.saved,total_interactions:vals.total_interactions,
-              raw:{media:item,insights:vals,metric_errors:postMetricErrors},fetched_at:new Date().toISOString()
+              likes:item.like_count??null,comments:item.comments_count??null,
+              raw:{media:item,insights_sync:"deferred_to_individual_post_sync"},fetched_at:new Date().toISOString()
             };
             const {error:postError}=await db.from("sm_post_insights").upsert(post,{onConflict:"workspace_id,platform,external_post_id"});
-            if(postError) throw new Error("No se guardaron Insights de una publicación Instagram: "+postError.message);
-            postResults.push({platform:"instagram",post_id:String(item.id),metric_errors:postMetricErrors});
-          }));
+            if(postError) throw new Error("No se guardaron publicaciones Instagram: "+postError.message);
+            postResults.push({platform:"instagram",post_id:String(item.id),insights_deferred:true});
+          }
         } else {
           profile = await graph(id,token,{fields:"id,name,followers_count"});
           const names = ["page_impressions","page_post_engagements","page_views_total","page_total_media_view","page_daily_follows","page_daily_unfollows"];
