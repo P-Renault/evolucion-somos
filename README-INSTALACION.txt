@@ -1,27 +1,31 @@
-NUVORA CRM — PAQUETE DE INTEGRACIÓN SOCIAL INSIGHTS
+NUVORA CRM — Corrección de carga del JavaScript
 
-Este paquete es un parche para los archivos actuales del repositorio, no dos reemplazos completos.
+CAUSA IDENTIFICADA
+En el ZIP original, crm.html importaba:
+  import { CRMStore } from './crm-data.js?v=NV-04.3-EXPENSE-RECOVERY';
 
-Contenido:
-- apply_social_insights_patch.py: añade el acceso a las tablas de Insights, el panel de métricas y el botón de sincronización.
-- README-INSTALACION.txt: estas instrucciones.
+Pero el archivo que se venía corrigiendo era crm.js. Por eso el navegador seguía ejecutando
+crm-data.js, cuyo timeout de meta-insights continuaba en 25 segundos.
 
-Infraestructura ya aplicada en el proyecto Supabase:
-- Tablas sm_account_insights_daily y sm_post_insights.
-- Edge Function meta-insights (requiere la variable META_TOKEN_ENCRYPTION_KEY con la misma clave usada para cifrar los tokens OAuth).
+CAMBIOS INCLUIDOS
+1. crm.html: ahora importa ./crm.js?v=NV-04.4-INSIGHTS-TIMEOUT-FIX
+2. crm.js: conserva la versión del repositorio que ya establece el timeout de Insights en 45 segundos.
 
-Instalación:
-1. Haz una copia de seguridad de crm.html y crm-data.js.
-2. Descarga el repositorio P-Renault/evolucion-somos en tu computador.
-3. Copia apply_social_insights_patch.py en la carpeta raíz del proyecto.
-4. Abre una terminal en esa carpeta y ejecuta: python apply_social_insights_patch.py
-5. Revisa los cambios: git diff -- crm.html crm-data.js
-6. Sube únicamente crm.html y crm-data.js al repositorio.
-7. Abre NUVORA → Redes & Canales → Actualizar Insights reales.
+NO SE MODIFICÓ
+- supabase/functions/meta-insights/index.ts
+- Permisos ni tokens de Facebook o Instagram
+- Lógica de Facebook
+- Base de datos
 
-Importante:
-- No agregues claves ni tokens al JavaScript del navegador.
-- Los valores no disponibles se muestran como «—», no como cero.
-- Meta puede devolver métricas parciales según permisos, tipo de cuenta y formato de publicación.
-- Esta fase no incluye estadísticas de anuncios pagados, costo por lead ni atribución de ventas.
-- La primera sincronización real aún debe ejecutarse y validarse desde el CRM.
+INSTALACIÓN
+1. Haz copia de seguridad de crm.html y crm.js publicados.
+2. Sube ambos archivos de este ZIP a la misma carpeta raíz donde está crm.html.
+3. Reemplaza los dos archivos existentes.
+4. No subas crm-data.js ni cambies la Edge Function para esta corrección.
+5. En el navegador, fuerza recarga/limpia caché y vuelve a pulsar "Actualizar Insights reales".
+
+IMPORTANTE
+Esta corrección hace que el navegador cargue realmente crm.js, que ya contiene el límite de
+45 segundos. El código de la Edge Function se deja intacto porque esta falla concreta se
+originaba en que el HTML importaba un archivo distinto del que se estaba actualizando.
+La sincronización debe probarse después de publicar ambos archivos.
