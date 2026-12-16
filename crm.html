@@ -1845,7 +1845,7 @@ async function getWhatsAppStatus(){
  try{
   const client=window.__SOMOS_SUPABASE_CLIENT__;
   if(!client)return{ok:false,code:'NO_SUPABASE_CLIENT',error:'Cliente Supabase no disponible.'};
-  const {data,error}=await client.functions.invoke('whatsapp-api',{body:{action:'check_meta'}});
+  const {data,error}=await Promise.race([client.functions.invoke('whatsapp-api',{body:{action:'check_meta'}}),new Promise((_,reject)=>setTimeout(()=>reject(new Error('La consulta de estado de WhatsApp superó los 12 segundos.')),12000))]);
   if(error)return{ok:false,code:'EDGE_FUNCTION_ERROR',error:error.message||String(error)};
   return data||{ok:false,code:'EMPTY_RESPONSE',error:'whatsapp-api no devolvió datos.'};
  }catch(e){return{ok:false,code:'REQUEST_ERROR',error:e?.message||String(e)}}

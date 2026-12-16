@@ -11,6 +11,7 @@ let socialWorkspacePromise = null;
 let crmWorkspaces = [];
 let crmWorkspaceId = null;
 const crmWorkspaceStorageKey = 'nuvora_crm_active_workspace';
+function withTimeout(promise,ms,label='La solicitud'){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(`${label}: tiempo de espera agotado (${Math.round(ms/1000)} s).`)),ms)})]).finally(()=>clearTimeout(timer))}
 async function loadCrmWorkspaces(){
  if(!sb||!authUser){crmWorkspaces=[];crmWorkspaceId=null;return[];}
  const {data,error}=await sb.rpc('crm_list_my_workspaces');
@@ -83,7 +84,7 @@ export const CRMStore={
   try{
    const workspaceId=await ensureSocialWorkspace();
    if(!workspaceId)return{ok:false,error:'No fue posible obtener el workspace de Social Media.',connections:[]};
-   const{data,error}=await sb.functions.invoke('meta-connections',{body:{workspace_id:workspaceId}});
+   const{data,error}=await withTimeout(sb.functions.invoke('meta-connections',{body:{workspace_id:workspaceId}}),12000,'Consulta de conexiones Meta');
    if(error)return{ok:false,error:error.message||'No fue posible consultar las conexiones.',connections:[]};
    const connections=Array.isArray(data?.connections)?data.connections:(Array.isArray(data?.data?.connections)?data.data.connections:[]);
    return{ok:data?.ok!==false,connections,error:data?.error||data?.message||null};
@@ -103,7 +104,7 @@ export const CRMStore={
  async listSocialMetrics(days=90){if(!sb||!authUser)return[];const from=new Date(Date.now()-days*86400000).toISOString().slice(0,10);const{data,error}=await sb.from('social_metrics').select('*').gte('metric_date',from).order('metric_date',{ascending:true});if(error){console.warn('social_metrics:',error);return[]}return data||[]},
  async listSocialAccountInsights(days=30){if(!sb||!authUser)return[];const workspaceId=await ensureSocialWorkspace();if(!workspaceId)return[];const from=new Date(Date.now()-days*86400000).toISOString().slice(0,10);const{data,error}=await sb.from('sm_account_insights_daily').select('*').eq('workspace_id',workspaceId).gte('metric_date',from).order('metric_date',{ascending:true});if(error){console.warn('sm_account_insights_daily:',error);return[]}return data||[]},
  async listSocialPostInsights(limit=50){if(!sb||!authUser)return[];const workspaceId=await ensureSocialWorkspace();if(!workspaceId)return[];const{data,error}=await sb.from('sm_post_insights').select('*').eq('workspace_id',workspaceId).order('published_at',{ascending:false}).limit(limit);if(error){console.warn('sm_post_insights:',error);return[]}return data||[]},
- async syncSocialInsights(){if(!sb||!authUser)return{ok:false,error:'Debes iniciar sesión en el CRM.'};const workspaceId=await ensureSocialWorkspace();if(!workspaceId)return{ok:false,error:'No se pudo determinar el workspace de Social Media.'};try{const{data,error}=await sb.functions.invoke('meta-insights',{body:{workspace_id:workspaceId}});if(error)return{ok:false,error:error.message||'No fue posible consultar Insights de Meta.'};return data||{ok:false,error:'Meta no devolvió datos.'}}catch(e){return{ok:false,error:e?.message||String(e)}}},
+ async syncSocialInsights(){if(!sb||!authUser)return{ok:false,error:'Debes iniciar sesión en el CRM.'};const workspaceId=await ensureSocialWorkspace();if(!workspaceId)return{ok:false,error:'No se pudo determinar el workspace de Social Media.'};try{const{data,error}=await withTimeout(sb.functions.invoke('meta-insights',{body:{workspace_id:workspaceId}}),25000,'Sincronización de Insights');if(error)return{ok:false,error:error.message||'No fue posible consultar Insights de Meta.'};return data||{ok:false,error:'Meta no devolvió datos.'}}catch(e){return{ok:false,error:e?.message||String(e)}}},
  async saveSocialMetric(metric){if(!sb||!authUser)return false;const{error}=await sb.from('social_metrics').upsert(metric,{onConflict:'platform,account_id,metric_date'});if(error){console.warn('social_metrics:',error);return false}return true},
  async listEvents(days=90){if(!sb||!authUser||!crmWorkspaceId)return[];const from=new Date(Date.now()-days*86400000).toISOString();const{data,error}=await sb.from('commercial_events').select('*').eq('workspace_id',crmWorkspaceId).gte('created_at',from).order('created_at',{ascending:false});if(error){console.warn('commercial_events:',error);return[]}return data||[]},
  async listSocialSyncLogs(limit=20){if(!sb||!authUser)return[];const{data,error}=await sb.from('social_sync_logs').select('*').order('started_at',{ascending:false}).limit(limit);if(error){console.warn('social_sync_logs:',error);return[]}return data||[]},
@@ -211,7 +212,7 @@ export const CRMStore={
  async syncMeta(){
   if(!sb||!authUser)return{ok:false,error:'Debes iniciar sesión en el CRM.'};
   try{
-   const {data,error}=await sb.functions.invoke('meta-sync',{body:{}});
+   const {data,error}=await withTimeout(sb.functions.invoke('meta-sync',{body:{}}),25000,'Sincronización Meta');
    if(error)return{ok:false,error:error.message||'No fue posible ejecutar la sincronización Meta.'};
    return data||{ok:false,error:'La función Meta no devolvió datos.'};
   }catch(e){return{ok:false,error:e?.message||String(e)}}
