@@ -151,9 +151,9 @@ Deno.serve(async (req) => {
             diagnostics:{permissions:permissionCheck,metric_errors:metricErrors}
           });
 
-          const media=await graph(`${id}/media`,token,{fields:"id,permalink,timestamp,media_type,like_count,comments_count",limit:"20"});
-          for(const item of (media.data||[])) {
-            const namesPost=["reach","views","shares","saved","total_interactions"];
+          const media=await graph(`${id}/media`,token,{fields:"id,permalink,timestamp,media_type,like_count,comments_count",limit:"5"});
+          await Promise.all((media.data||[]).map(async (item:any) => {
+            const namesPost=["reach","views","total_interactions"];
             const postMetricResults:any = {};
             await Promise.all(namesPost.map(async name => {
               postMetricResults[name] = await instagramMetric(token,String(item.id),name,"lifetime");
@@ -174,7 +174,7 @@ Deno.serve(async (req) => {
             const {error:postError}=await db.from("sm_post_insights").upsert(post,{onConflict:"workspace_id,platform,external_post_id"});
             if(postError) throw new Error("No se guardaron Insights de una publicación Instagram: "+postError.message);
             postResults.push({platform:"instagram",post_id:String(item.id),metric_errors:postMetricErrors});
-          }
+          }));
         } else {
           profile = await graph(id,token,{fields:"id,name,followers_count"});
           const names = ["page_impressions","page_post_engagements","page_views_total","page_total_media_view","page_daily_follows","page_daily_unfollows"];
