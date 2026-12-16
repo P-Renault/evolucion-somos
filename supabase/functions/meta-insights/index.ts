@@ -51,15 +51,67 @@ async function metric(token: string, node: string, name: string, period = "day",
   try { return metricValue(await graph(`${node}/insights`, token, params)); }
   catch (e) { return null; }
 }
-async function instagramMetric(token: string, node: string, name: string, period = "day", since?: string, until?: string) {
-  const params: Record<string,string> = { metric: name, period };
-  if (since) params.since = since;
-  if (until) params.until = until;
+function instagramInsightMap(payload: any): Record<string, number | null> {
+  const result: Record<string, number | null> = {};
+  for (const item of (Array.isArray(payload?.data) ? payload.data : [])) {
+    const raw = item?.total_value?.value
+      ?? (Array.isArray(item?.values) && item.values.length
+        ? item.values[item.values.length - 1]?.value
+        : item?.value);
+    let value: number | null = null;
+    if (typeof raw === "number" && Number.isFinite(raw)) value = Math.round(raw);
+    else if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+      const sum = Object.values(raw).reduce((a: number, b: any) => a + (Number(b) || 0), 0);
+      value = Number.isFinite(sum) ? Math.round(sum) : null;
+    }
+    if (typeof item?.name === "string") result[item.name] = value;
+  }
+  return result;
+}
+async function instagramAccountInsights(token: string, node: string, names: string[], since: string, until: string) {
+  const params = { metric: names.join(","), period: "day", since, until };
   try {
     const payload = await graph(`${node}/insights`, token, params);
-    return { value: metricValue(payload), error: null };
-  } catch (e) {
-    return { value: null, error: e instanceof Error ? e.message : String(e) };
+    return { values: instagramInsightMap(payload), errors: [] as any[] };
+  } catch (batchError) {
+    // Algunas métricas pueden no estar disponibles para una cuenta o tipo de activo.
+    const entries = await Promise.all(names.map(async (name) => {
+      try {
+        const payload = await graph(`${node}/insights`, token, { metric: name, period: "day", since, until });
+        return [name, instagramInsightMap(payload)[name] ?? null, null] as const;
+      } catch (error) {
+        return [name, null, error instanceof Error ? error.message : String(error)] as const;
+      }
+    }));
+    const values: Record<string, number | null> = {};
+    const errors = entries.filter((entry) => entry[2]).map((entry) => ({ metric: entry[0], message: entry[2] }));
+    for (const [name, value] of entries) values[name] = value;
+    if (errors.length === names.length) {
+      errors.unshift({ metric: "batch", message: batchError instanceof Error ? batchError.message : String(batchError) });
+    }
+    return { values, errors };
+  }
+}
+async function instagramMediaInsights(token: string, mediaId: string) {
+  const names = ["views", "reach", "likes", "comments", "shares", "saved", "total_interactions"];
+  try {
+    const payload = await graph(`${mediaId}/insights`, token, { metric: names.join(",") });
+    return { values: instagramInsightMap(payload), errors: [] as any[] };
+  } catch (batchError) {
+    // Fallback acotado: recuperar al menos las visualizaciones sin bloquear la sincronización.
+    try {
+      const payload = await graph(`${mediaId}/insights`, token, { metric: "views" });
+      return {
+        values: { views: instagramInsightMap(payload).views ?? null },
+        errors: [{ metric: "batch", message: batchError instanceof Error ? batchError.message : String(batchError) }]
+      };
+    } catch (viewsError) {
+      return {
+        values: {},
+        errors: [{ metric: "batch", message: batchError instanceof Error ? batchError.message : String(batchError) },
+          { metric: "views", message: viewsError instanceof Error ? viewsError.message : String(viewsError) }]
+      };
+    }
   }
 }
 const day = (d: Date) => d.toISOString().slice(0,10);
@@ -123,15 +175,11 @@ Deno.serve(async (req) => {
 
           profile = await graph(id,token,{fields:"id,username,name,followers_count,media_count"});
           const metricNames = ["reach","profile_views","website_clicks","accounts_engaged","total_interactions","views"];
-          const metricResults:any = {};
-          await Promise.all(metricNames.map(async name => {
-            metricResults[name] = await instagramMetric(token,id,name,"day",since,until);
-          }));
-          const values:any = {};
-          const metricErrors:any[] = [];
+          const accountInsights = await instagramAccountInsights(token,id,metricNames,since,until);
+          const values:any = accountInsights.values;
+          const metricErrors:any[] = accountInsights.errors;
           for (const name of metricNames) {
-            values[name] = metricResults[name].value;
-            if (metricResults[name].error) metricErrors.push({metric:name,message:metricResults[name].error});
+            if (!(name in values)) values[name] = null;
           }
 
           const rawFollowers = profile.followers_count;
@@ -151,21 +199,30 @@ Deno.serve(async (req) => {
             diagnostics:{permissions:permissionCheck,metric_errors:metricErrors}
           });
 
-          // Instagram: sincronización ligera de publicaciones. Se conservan likes/comentarios
-          // entregados por /media y se omiten consultas /insights individuales en esta pasada.
+          // Instagram: sincronizar publicaciones e Insights individuales.
           const media=await graph(`${id}/media`,token,{
-            fields:"id,permalink,timestamp,media_type,like_count,comments_count",limit:"5"
+            fields:"id,permalink,timestamp,media_type,like_count,comments_count",limit:"10"
           });
           for(const item of (media.data||[])) {
+            const mediaId=String(item.id);
+            const postInsights=await instagramMediaInsights(token,mediaId);
+            const postValues=postInsights.values;
             const post={
-              workspace_id:workspaceId,platform:"instagram",external_account_id:id,external_post_id:String(item.id),
+              workspace_id:workspaceId,platform:"instagram",external_account_id:id,external_post_id:mediaId,
               permalink_url:item.permalink||null,published_at:item.timestamp||null,media_type:item.media_type||null,
-              likes:item.like_count??null,comments:item.comments_count??null,
-              raw:{media:item,insights_sync:"deferred_to_individual_post_sync"},fetched_at:new Date().toISOString()
+              reach:postValues.reach??null,views:postValues.views??null,
+              likes:postValues.likes??item.like_count??null,comments:postValues.comments??item.comments_count??null,
+              shares:postValues.shares??null,saves:postValues.saved??null,
+              total_interactions:postValues.total_interactions??null,
+              raw:{media:item,insights:postValues,insights_errors:postInsights.errors},
+              fetched_at:new Date().toISOString()
             };
             const {error:postError}=await db.from("sm_post_insights").upsert(post,{onConflict:"workspace_id,platform,external_post_id"});
-            if(postError) throw new Error("No se guardaron publicaciones Instagram: "+postError.message);
-            postResults.push({platform:"instagram",post_id:String(item.id),insights_deferred:true});
+            if(postError) throw new Error("No se guardaron Insights de Instagram: "+postError.message);
+            postResults.push({
+              platform:"instagram",post_id:mediaId,
+              views:post.views,reach:post.reach,insights_errors:postInsights.errors
+            });
           }
         } else {
           profile = await graph(id,token,{fields:"id,name,followers_count"});
