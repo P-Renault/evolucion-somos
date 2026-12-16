@@ -220,12 +220,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY");
     const version = Deno.env.get("META_GRAPH_VERSION") || "v27.0";
 
-    const redirectUri = (
+    const redirectUri =
       Deno.env.get("META_OAUTH_REDIRECT_URI") ||
       (supabaseUrl
-        ? `${supabaseUrl.replace(/\\/+$/, "")}/functions/v1/meta-oauth-callback`
-        : "")
-    ).trim().replace(/\\/+$/, "");
+        ? `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/meta-oauth-callback`
+        : "");
 
     stage = "validate_configuration";
     const requiredSecrets: Record<string, string | undefined> = {
@@ -369,10 +368,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
           )
         : [];
 
-      // En Unified Login usamos debug_token como fuente de permisos.
-      // No llamar /me/permissions: no es necesario para completar OAuth y
-      // puede fallar según el tipo de token emitido por Meta.
-      grantedScopes = [...new Set(debugScopes)];
+      // Se utiliza debug_token como única fuente de permisos durante el callback OAuth.
+      grantedScopes = debugScopes;
       scopeInspection = "verified_debug_token";
     } catch (error) {
       console.warn("IG_UNIFIED_SCOPE_INSPECTION_UNAVAILABLE", {
@@ -470,7 +467,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     return page(
       "No se pudo completar la conexión",
-      `Etapa: ${stage}. ${message}`,
+      "Meta no permitió completar la conexión. Revisa los registros de meta-oauth-callback en Supabase.",
     );
   }
 });
