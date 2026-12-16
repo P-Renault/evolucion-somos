@@ -65,9 +65,9 @@ Deno.serve(async (req) => {
   const authorize = new URL("https://www.facebook.com/dialog/oauth");
   authorize.searchParams.set("client_id", appId);
   authorize.searchParams.set("config_id", configId);
-  // Unified Login controla la presentación del selector de cuenta.
-  // Forzar login evita reutilizar una sesión Meta atascada en el flujo de autenticación.
-  authorize.searchParams.set("prompt", "login");
+  // Facebook Login for Business / Instagram Unified Login usa vista de página completa.
+  // Mantener este parámetro explícito evita depender del display predeterminado del navegador.
+  authorize.searchParams.set("display", "page");
   authorize.searchParams.set("redirect_uri", redirectUri);
   authorize.searchParams.set("state", state);
   authorize.searchParams.set("response_type", "code");
