@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
     const postResults:any[]=[];
     const errors:any[]=[];
 
-    for(const conn of connections) {
+    await Promise.all(connections.map(async (conn) => {
       try {
         if(!conn.encrypted_access_token) throw new Error("La conexión no contiene token cifrado.");
         const token = await decryptToken(conn.encrypted_access_token,encryptionKey);
@@ -202,7 +202,7 @@ Deno.serve(async (req) => {
       } catch(e) {
         errors.push({platform:conn.platform,account:conn.external_account_id,message:e instanceof Error?e.message:String(e)});
       }
-    }
+    }));
     return json({ok:errors.length===0,partial:errors.length>0,workspace_id:workspaceId,period:{since,until},
       accounts_synced:accountResults.length,posts_synced:postResults.length,accounts:accountResults,errors,
       fetched_at:new Date().toISOString()});
