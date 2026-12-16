@@ -220,11 +220,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY");
     const version = Deno.env.get("META_GRAPH_VERSION") || "v27.0";
 
-    const redirectUri =
+    const redirectUri = (
       Deno.env.get("META_OAUTH_REDIRECT_URI") ||
       (supabaseUrl
-        ? `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/meta-oauth-callback`
-        : "");
+        ? `${supabaseUrl.replace(/\\/+$/, "")}/functions/v1/meta-oauth-callback`
+        : "")
+    ).trim().replace(/\\/+$/, "");
 
     stage = "validate_configuration";
     const requiredSecrets: Record<string, string | undefined> = {
@@ -368,32 +369,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
           )
         : [];
 
-      // Complementa debug_token con /me/permissions, que informa permisos
-      // concedidos en el contexto del token emitido por el flujo OAuth.
-      let permissionScopes: string[] = [];
-      try {
-        const permissionPayload = await graphGet(version, "me/permissions", accessToken);
-        permissionScopes = Array.isArray(permissionPayload.data)
-          ? permissionPayload.data
-              .filter(
-                (item: any) =>
-                  item?.status === "granted" &&
-                  typeof item?.permission === "string",
-              )
-              .map((item: any) => item.permission)
-          : [];
-      } catch (permissionError) {
-        console.warn("IG_OAUTH_PERMISSION_ENDPOINT_UNAVAILABLE", {
-          message: permissionError instanceof Error
-            ? permissionError.message
-            : "unknown",
-        });
-      }
-
-      grantedScopes = [...new Set([...debugScopes, ...permissionScopes])];
-      scopeInspection = permissionScopes.length
-        ? "verified_me_permissions"
-        : "verified_debug_token";
+      // En Unified Login usamos debug_token como fuente de permisos.
+      // No llamar /me/permissions: no es necesario para completar OAuth y
+      // puede fallar según el tipo de token emitido por Meta.
+      grantedScopes = [...new Set(debugScopes)];
+      scopeInspection = "verified_debug_token";
     } catch (error) {
       console.warn("IG_UNIFIED_SCOPE_INSPECTION_UNAVAILABLE", {
         message: error instanceof Error ? error.message : "unknown",
@@ -490,7 +470,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     return page(
       "No se pudo completar la conexión",
-      "Meta no permitió completar la conexión. Revisa los registros de meta-oauth-callback en Supabase.",
+      `Etapa: ${stage}. ${message}`,
     );
   }
 });
