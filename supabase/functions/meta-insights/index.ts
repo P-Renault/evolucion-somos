@@ -8,7 +8,7 @@ const cors = {
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
 });
-const VERSION = Deno.env.get("META_GRAPH_VERSION") || "v27.0";
+const VERSION = Deno.env.get("META_GRAPH_VERSION") || "v26.0";
 
 function hexToBytes(value: string) {
   if (!/^[0-9a-f]{24,}$/i.test(value) || value.length % 2) throw new Error("Token cifrado inválido.");
@@ -57,8 +57,14 @@ async function metric(token: string, node: string, name: string, period = "day",
   const params: Record<string,string> = { metric: name, period };
   if (since) params.since = since;
   if (until) params.until = until;
-  try { return metricValue(await graph(`${node}/insights`, token, params)); }
-  catch (e) { return null; }
+  return metricValue(await graph(`${node}/insights`, token, params));
+}
+async function metricResult(token: string, node: string, name: string, period = "day", since?: string, until?: string) {
+  try {
+    return { value: await metric(token, node, name, period, since, until), error: null as string | null };
+  } catch (error) {
+    return { value: null, error: error instanceof Error ? error.message : String(error) };
+  }
 }
 function instagramInsightMap(payload: any): Record<string, number | null> {
   const result: Record<string, number | null> = {};
@@ -95,9 +101,16 @@ async function instagramGraph(path: string, token: string, params: Record<string
   } finally { clearTimeout(timeout); }
 }
 async function instagramAccountInsights(token: string,node: string,names: string[],since: string,until: string) {
+  // Meta Graph API v26: account-level Insights use period=day. These metrics
+  // explicitly require metric_type=total_value (confirmed against Graph Explorer).
+  const totalValueMetrics = new Set(["views", "total_interactions", "profile_views"]);
   const entries = await Promise.all(names.map(async name => {
     try {
-      const payload = await instagramGraph(`${node}/insights`,token,{metric:name,period:"total_over_range",since,until});
+      const params: Record<string,string> = { metric:name, period:"day" };
+      if (totalValueMetrics.has(name)) params.metric_type = "total_value";
+      if (since) params.since = since;
+      if (until) params.until = until;
+      const payload = await instagramGraph(`${node}/insights`,token,params);
       return [name,instagramInsightMap(payload)[name]??null,null] as const;
     } catch(error) {
       return [name,null,error instanceof Error?error.message:String(error)] as const;
@@ -226,29 +239,39 @@ Deno.serve(async (req) => {
         } else {
           profile = await graph(id,token,{fields:"id,name,followers_count"});
           const names = ["page_impressions","page_post_engagements","page_views_total","page_total_media_view","page_daily_follows","page_daily_unfollows"];
+          const metricEntries = await Promise.all(names.map(async name => [name, await metricResult(token,id,name,"day",since,until)] as const));
           const values:any={};
-          for(const name of names) values[name]=await metric(token,id,name,"day",since,until);
+          const facebookMetricErrors:any[]=[];
+          for (const [name,result] of metricEntries) {
+            values[name]=result.value;
+            if (result.error) facebookMetricErrors.push({metric:name,message:result.error});
+          }
           const row = {
             workspace_id:workspaceId,platform:"facebook",external_account_id:id,metric_date:until,
             followers:Number(profile.followers_count ?? 0),reach:null,
             impressions:values.page_impressions,profile_views:values.page_views_total,
             accounts_engaged:values.page_post_engagements,total_interactions:values.page_post_engagements,
             views:values.page_total_media_view,followers_gained:values.page_daily_follows,followers_lost:values.page_daily_unfollows,
-            raw:{profile,insights:values},fetched_at:new Date().toISOString()
+            raw:{profile,insights:values,metric_errors:facebookMetricErrors},fetched_at:new Date().toISOString()
           };
           const {error}=await db.from("sm_account_insights_daily").upsert(row,{onConflict:"workspace_id,platform,external_account_id,metric_date"});
           if(error) throw new Error("No se guardaron métricas de Facebook: "+error.message);
-          accountResults.push({platform:"facebook",account:id,metrics:row});
+          accountResults.push({platform:"facebook",account:id,metrics:row,diagnostics:{metric_errors:facebookMetricErrors}});
           const posts=await graph(`${id}/posts`,token,{fields:"id,permalink_url,created_time,message",limit:"30"});
           for(const item of (posts.data||[])) {
             const namesPost=["post_media_view","post_clicks","post_reactions_like_total","post_impressions"];
+            const postMetricEntries = await Promise.all(namesPost.map(async name => [name, await metricResult(token,String(item.id),name,"lifetime")] as const));
             const vals:any={};
-            for(const name of namesPost) vals[name]=await metric(token,String(item.id),name,"lifetime");
+            const postMetricErrors:any[]=[];
+            for (const [name,result] of postMetricEntries) {
+              vals[name]=result.value;
+              if (result.error) postMetricErrors.push({metric:name,message:result.error});
+            }
             const post={
               workspace_id:workspaceId,platform:"facebook",external_account_id:id,external_post_id:String(item.id),
               permalink_url:item.permalink_url||null,published_at:item.created_time||null,media_type:"POST",
               impressions:vals.post_impressions,views:vals.post_media_view,likes:vals.post_reactions_like_total,
-              clicks:vals.post_clicks,total_interactions:null,raw:{post:item,insights:vals},fetched_at:new Date().toISOString()
+              clicks:vals.post_clicks,total_interactions:null,raw:{post:item,insights:vals,metric_errors:postMetricErrors},fetched_at:new Date().toISOString()
             };
             const {error:postError}=await db.from("sm_post_insights").upsert(post,{onConflict:"workspace_id,platform,external_post_id"});
             if(postError) throw new Error("No se guardaron Insights de una publicación Facebook: "+postError.message);
@@ -259,8 +282,12 @@ Deno.serve(async (req) => {
         errors.push({platform:conn.platform,account:conn.external_account_id,message:e instanceof Error?e.message:String(e)});
       }
     }));
-    return json({ok:errors.length===0,partial:errors.length>0,workspace_id:workspaceId,period:{since,until},
-      accounts_synced:accountResults.length,posts_synced:postResults.length,accounts:accountResults,errors,
+    const metricErrorCount = accountResults.reduce((count,account) =>
+      count + (account.diagnostics?.metric_errors?.length || 0), 0);
+    const metricErrors = accountResults.flatMap(account =>
+      (account.diagnostics?.metric_errors || []).map((item:any) => ({platform:account.platform,account:account.account,...item})));
+    return json({ok:errors.length===0,partial:errors.length>0 || metricErrorCount>0,workspace_id:workspaceId,period:{since,until},
+      accounts_synced:accountResults.length,posts_synced:postResults.length,accounts:accountResults,errors,metric_errors:metricErrors,
       fetched_at:new Date().toISOString()});
   } catch(e) {
     console.error("META_INSIGHTS_ERROR",e);
