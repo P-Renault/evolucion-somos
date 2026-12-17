@@ -10,6 +10,23 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 });
 const VERSION = Deno.env.get("META_GRAPH_VERSION") || "v26.0";
 
+function encryptionKeyBytes(secret: string): Uint8Array {
+  // Supabase Secrets may include accidental surrounding whitespace.
+  const value = secret.trim();
+  if (!value) throw new Error("META_TOKEN_ENCRYPTION_KEY está vacía.");
+
+  // Backward compatibility: 64 hexadecimal characters represent 32 raw bytes.
+  // Also accept an explicit hex: prefix for 16/24/32-byte AES keys.
+  const explicitHex = /^hex:/i.test(value) || /^0x/i.test(value);
+  const hexValue = value.replace(/^(?:hex:|0x)/i, "");
+  if ((explicitHex || hexValue.length === 64) && /^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) {
+    return Uint8Array.from(hexValue.match(/.{2}/g)!.map((byte) => parseInt(byte, 16)));
+  }
+
+  // Preserve compatibility with keys previously stored as 16/24/32 UTF-8 bytes.
+  return new TextEncoder().encode(value);
+}
+
 function hexToBytes(value: string) {
   if (!/^[0-9a-f]{24,}$/i.test(value) || value.length % 2) throw new Error("Token cifrado inválido.");
   return Uint8Array.from(value.match(/.{2}/g)!.map(x => parseInt(x, 16)));
@@ -17,9 +34,7 @@ function hexToBytes(value: string) {
 async function decryptToken(value: string, secret: string): Promise<string> {
   const parts = value.split(".");
   if (parts.length !== 3 || parts[0] !== "v1") throw new Error("Formato de token cifrado no compatible.");
-  const raw = secret.length === 64 && /^[0-9a-f]{64}$/i.test(secret)
-    ? Uint8Array.from(secret.match(/.{2}/g)!.map(x => parseInt(x, 16)))
-    : new TextEncoder().encode(secret);
+  const raw = encryptionKeyBytes(secret);
   if (![16, 24, 32].includes(raw.length)) throw new Error("META_TOKEN_ENCRYPTION_KEY debe contener 16, 24 o 32 bytes.");
   const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
   const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: hexToBytes(parts[1]) }, key, hexToBytes(parts[2]));
