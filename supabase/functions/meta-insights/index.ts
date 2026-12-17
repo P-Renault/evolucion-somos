@@ -186,7 +186,11 @@ Deno.serve(async (req) => {
 
     const now = new Date();
     const sinceDate = new Date(now.getTime()-6*86400000);
+    // Graph API since/until deben enviarse como Unix timestamps (segundos),
+    // no como YYYY-MM-DD. Conservamos fechas ISO separadas para la BD/UI.
     const since = day(sinceDate), until = day(now);
+    const sinceTs = String(Math.floor(sinceDate.getTime()/1000));
+    const untilTs = String(Math.floor(now.getTime()/1000));
     const accountResults:any[]=[];
     const postResults:any[]=[];
     const errors:any[]=[];
@@ -207,7 +211,7 @@ Deno.serve(async (req) => {
 
           profile=await instagramGraph(id,token,{fields:"id,username,name,followers_count,media_count"});
           const metricNames=["reach","profile_views","total_interactions","views"];
-          const accountInsights=await instagramAccountInsights(token,id,metricNames,since,until);
+          const accountInsights=await instagramAccountInsights(token,id,metricNames,sinceTs,untilTs);
           const values:any=accountInsights.values;
           const metricErrors:any[]=accountInsights.errors;
           for(const name of metricNames) if(!(name in values)) values[name]=null;
@@ -257,7 +261,7 @@ Deno.serve(async (req) => {
           const values:any={};
           const facebookMetricErrors:any[]=[];
           for(const name of names) {
-            const result=await metricWithError(token,id,name,"day",since,until);
+            const result=await metricWithError(token,id,name,"day",sinceTs,untilTs);
             values[name]=result.value;
             if(result.error) facebookMetricErrors.push({metric:name,message:result.error});
           }
