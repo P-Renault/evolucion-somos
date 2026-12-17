@@ -19,19 +19,12 @@ function page(title: string, message: string, ok = false) {
 }
 
 function encryptionKeyBytes(secret: string): Uint8Array {
-  // Supabase Secrets may include accidental surrounding whitespace.
-  const value = secret.trim();
+  let value = secret.trim();
+  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1).trim();
   if (!value) throw new Error("META_TOKEN_ENCRYPTION_KEY está vacía.");
-
-  // Backward compatibility: 64 hexadecimal characters represent 32 raw bytes.
-  // Also accept an explicit hex: prefix for 16/24/32-byte AES keys.
-  const explicitHex = /^hex:/i.test(value) || /^0x/i.test(value);
   const hexValue = value.replace(/^(?:hex:|0x)/i, "");
-  if ((explicitHex || hexValue.length === 64) && /^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) {
-    return Uint8Array.from(hexValue.match(/.{2}/g)!.map((byte) => parseInt(byte, 16)));
-  }
-
-  // Preserve compatibility with keys previously stored as 16/24/32 UTF-8 bytes.
+  if (/^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) return Uint8Array.from(hexValue.match(/.{2}/g)!.map((b) => parseInt(b, 16)));
+  if (/^[A-Za-z0-9+/]+={0,2}$/.test(value)) { try { const decoded = Uint8Array.from(atob(value), c => c.charCodeAt(0)); if ([16,24,32].includes(decoded.length)) return decoded; } catch { /* UTF-8 fallback */ } }
   return new TextEncoder().encode(value);
 }
 
