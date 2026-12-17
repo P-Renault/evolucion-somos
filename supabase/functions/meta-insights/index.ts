@@ -57,13 +57,17 @@ async function metric(token: string, node: string, name: string, period = "day",
   const params: Record<string,string> = { metric: name, period };
   if (since) params.since = since;
   if (until) params.until = until;
-  return metricValue(await graph(`${node}/insights`, token, params));
+  try { return metricValue(await graph(`${node}/insights`, token, params)); }
+  catch (e) { return null; }
 }
-async function metricResult(token: string, node: string, name: string, period = "day", since?: string, until?: string) {
+async function metricWithError(token: string,node: string,name: string,period = "day",since?: string,until?: string) {
+  const params: Record<string,string> = { metric:name, period };
+  if (since) params.since = since;
+  if (until) params.until = until;
   try {
-    return { value: await metric(token, node, name, period, since, until), error: null as string | null };
-  } catch (error) {
-    return { value: null, error: error instanceof Error ? error.message : String(error) };
+    return { value:metricValue(await graph(`${node}/insights`,token,params)), error:null as string|null };
+  } catch(e) {
+    return { value:null, error:e instanceof Error?e.message:String(e) };
   }
 }
 function instagramInsightMap(payload: any): Record<string, number | null> {
@@ -101,9 +105,9 @@ async function instagramGraph(path: string, token: string, params: Record<string
   } finally { clearTimeout(timeout); }
 }
 async function instagramAccountInsights(token: string,node: string,names: string[],since: string,until: string) {
-  // Meta Graph API v26: account-level Insights use period=day. These metrics
-  // explicitly require metric_type=total_value (confirmed against Graph Explorer).
-  const totalValueMetrics = new Set(["views", "total_interactions", "profile_views"]);
+  // Account-level metrics verified with Graph API Explorer v26.0.
+  // views, total_interactions and profile_views require metric_type=total_value.
+  const totalValueMetrics = new Set(["views","total_interactions","profile_views"]);
   const entries = await Promise.all(names.map(async name => {
     try {
       const params: Record<string,string> = { metric:name, period:"day" };
@@ -118,7 +122,10 @@ async function instagramAccountInsights(token: string,node: string,names: string
   }));
   const values:Record<string,number|null>={};
   for(const [name,value] of entries) values[name]=value;
-  return {values,errors:entries.filter(x=>x[2]).map(x=>({metric:x[0],message:x[2]}))};
+  return {
+    values,
+    errors:entries.filter(x=>x[2]).map(x=>({metric:x[0],message:x[2]}))
+  };
 }
 async function instagramMediaInsights(token:string,mediaId:string) {
   const names=["views","reach","likes","comments","shares","saved","total_interactions"];
@@ -182,7 +189,7 @@ Deno.serve(async (req) => {
     const since = day(sinceDate), until = day(now);
     const accountResults:any[]=[];
     const postResults:any[]=[];
-    const errors:any[]=[];
+    const errors:any[]=[];\n    const warnings:any[]=[];
 
     await Promise.all(connections.map(async (conn) => {
       try {
@@ -198,11 +205,11 @@ Deno.serve(async (req) => {
           } catch(e) { permissionCheck.error=e instanceof Error?e.message:String(e); }
 
           profile=await instagramGraph(id,token,{fields:"id,username,name,followers_count,media_count"});
-          const metricNames=["reach","profile_views","website_clicks","accounts_engaged","total_interactions","views"];
+          const metricNames=["reach","profile_views","total_interactions","views"];
           const accountInsights=await instagramAccountInsights(token,id,metricNames,since,until);
           const values:any=accountInsights.values;
           const metricErrors:any[]=accountInsights.errors;
-          for(const name of metricNames) if(!(name in values)) values[name]=null;
+          for(const name of metricNames) if(!(name in values)) values[name]=null;\n          values.website_clicks = null;\n          values.accounts_engaged = null;
 
           const rawFollowers=profile.followers_count;
           const followerCount=typeof rawFollowers==="number"&&Number.isFinite(rawFollowers)?rawFollowers:null;
@@ -217,34 +224,39 @@ Deno.serve(async (req) => {
           if(error) throw new Error("No se guardaron métricas de Instagram: "+error.message);
           accountResults.push({platform:"instagram",account:id,metrics:row,diagnostics:{permissions:permissionCheck,metric_errors:metricErrors}});
 
-          const media=await instagramGraph(`${id}/media`,token,{fields:"id,permalink,timestamp,media_type,like_count,comments_count",limit:"10"});
-          const mediaItems=Array.isArray(media.data)?media.data.slice(0,10):[];
-          const processedPosts=await Promise.all(mediaItems.map(async (item:any)=>{
-            const mediaId=String(item.id);
-            const postInsights=await instagramMediaInsights(token,mediaId);
-            const postValues=postInsights.values;
-            const post={
-              workspace_id:workspaceId,platform:"instagram",external_account_id:id,external_post_id:mediaId,
-              permalink_url:item.permalink||null,published_at:item.timestamp||null,media_type:item.media_type||null,
-              reach:postValues.reach??null,views:postValues.views??null,
-              likes:postValues.likes??item.like_count??null,comments:postValues.comments??item.comments_count??null,
-              shares:postValues.shares??null,saves:postValues.saved??null,total_interactions:postValues.total_interactions??null,
-              raw:{media:item,insights:postValues,insights_errors:postInsights.errors},fetched_at:new Date().toISOString()
-            };
-            const {error:postError}=await db.from("sm_post_insights").upsert(post,{onConflict:"workspace_id,platform,external_post_id"});
-            if(postError) throw new Error("No se guardaron Insights de Instagram: "+postError.message);
-            return {platform:"instagram",post_id:mediaId,media_type:item.media_type||null,views:post.views,reach:post.reach,insights_errors:postInsights.errors};
-          }));
-          postResults.push(...processedPosts);
+          // Post-level sync is optional: a failure here must not discard valid account Insights.
+          try {
+            const media=await instagramGraph(`${id}/media`,token,{fields:"id,permalink,timestamp,media_type,like_count,comments_count",limit:"10"});
+            const mediaItems=Array.isArray(media.data)?media.data.slice(0,10):[];
+            const processedPosts=await Promise.all(mediaItems.map(async (item:any)=>{
+              const mediaId=String(item.id);
+              const postInsights=await instagramMediaInsights(token,mediaId);
+              const postValues=postInsights.values;
+              const post={
+                workspace_id:workspaceId,platform:"instagram",external_account_id:id,external_post_id:mediaId,
+                permalink_url:item.permalink||null,published_at:item.timestamp||null,media_type:item.media_type||null,
+                reach:postValues.reach??null,views:postValues.views??null,
+                likes:postValues.likes??item.like_count??null,comments:postValues.comments??item.comments_count??null,
+                shares:postValues.shares??null,saves:postValues.saved??null,total_interactions:postValues.total_interactions??null,
+                raw:{media:item,insights:postValues,insights_errors:postInsights.errors},fetched_at:new Date().toISOString()
+              };
+              const {error:postError}=await db.from("sm_post_insights").upsert(post,{onConflict:"workspace_id,platform,external_post_id"});
+              if(postError) throw new Error("No se guardaron Insights de Instagram: "+postError.message);
+              return {platform:"instagram",post_id:mediaId,media_type:item.media_type||null,views:post.views,reach:post.reach,insights_errors:postInsights.errors};
+            }));
+            postResults.push(...processedPosts);
+          } catch(postSyncError) {
+            warnings.push({platform:"instagram",stage:"publicaciones",message:postSyncError instanceof Error?postSyncError.message:String(postSyncError)});
+          }
         } else {
           profile = await graph(id,token,{fields:"id,name,followers_count"});
           const names = ["page_impressions","page_post_engagements","page_views_total","page_total_media_view","page_daily_follows","page_daily_unfollows"];
-          const metricEntries = await Promise.all(names.map(async name => [name, await metricResult(token,id,name,"day",since,until)] as const));
           const values:any={};
           const facebookMetricErrors:any[]=[];
-          for (const [name,result] of metricEntries) {
+          for(const name of names) {
+            const result=await metricWithError(token,id,name,"day",since,until);
             values[name]=result.value;
-            if (result.error) facebookMetricErrors.push({metric:name,message:result.error});
+            if(result.error) facebookMetricErrors.push({metric:name,message:result.error});
           }
           const row = {
             workspace_id:workspaceId,platform:"facebook",external_account_id:id,metric_date:until,
@@ -256,38 +268,34 @@ Deno.serve(async (req) => {
           };
           const {error}=await db.from("sm_account_insights_daily").upsert(row,{onConflict:"workspace_id,platform,external_account_id,metric_date"});
           if(error) throw new Error("No se guardaron métricas de Facebook: "+error.message);
-          accountResults.push({platform:"facebook",account:id,metrics:row,diagnostics:{metric_errors:facebookMetricErrors}});
-          const posts=await graph(`${id}/posts`,token,{fields:"id,permalink_url,created_time,message",limit:"30"});
-          for(const item of (posts.data||[])) {
-            const namesPost=["post_media_view","post_clicks","post_reactions_like_total","post_impressions"];
-            const postMetricEntries = await Promise.all(namesPost.map(async name => [name, await metricResult(token,String(item.id),name,"lifetime")] as const));
-            const vals:any={};
-            const postMetricErrors:any[]=[];
-            for (const [name,result] of postMetricEntries) {
-              vals[name]=result.value;
-              if (result.error) postMetricErrors.push({metric:name,message:result.error});
+          accountResults.push({platform:"facebook",account:id,metrics:row,diagnostics:{metric_errors:facebookMetricErrors}});\n          if(facebookMetricErrors.length) warnings.push({platform:"facebook",stage:"insights",errors:facebookMetricErrors});
+          // Post-level sync is optional and must not invalidate successfully saved Page Insights.
+          try {
+            const posts=await graph(`${id}/posts`,token,{fields:"id,permalink_url,created_time,message",limit:"30"});
+            for(const item of (posts.data||[])) {
+              const namesPost=["post_media_view","post_clicks","post_reactions_like_total","post_impressions"];
+              const vals:any={};
+              for(const name of namesPost) vals[name]=await metric(token,String(item.id),name,"lifetime");
+              const post={
+                workspace_id:workspaceId,platform:"facebook",external_account_id:id,external_post_id:String(item.id),
+                permalink_url:item.permalink_url||null,published_at:item.created_time||null,media_type:"POST",
+                impressions:vals.post_impressions,views:vals.post_media_view,likes:vals.post_reactions_like_total,
+                clicks:vals.post_clicks,total_interactions:null,raw:{post:item,insights:vals},fetched_at:new Date().toISOString()
+              };
+              const {error:postError}=await db.from("sm_post_insights").upsert(post,{onConflict:"workspace_id,platform,external_post_id"});
+              if(postError) throw new Error("No se guardaron Insights de una publicación Facebook: "+postError.message);
+              postResults.push({platform:"facebook",post_id:String(item.id)});
             }
-            const post={
-              workspace_id:workspaceId,platform:"facebook",external_account_id:id,external_post_id:String(item.id),
-              permalink_url:item.permalink_url||null,published_at:item.created_time||null,media_type:"POST",
-              impressions:vals.post_impressions,views:vals.post_media_view,likes:vals.post_reactions_like_total,
-              clicks:vals.post_clicks,total_interactions:null,raw:{post:item,insights:vals,metric_errors:postMetricErrors},fetched_at:new Date().toISOString()
-            };
-            const {error:postError}=await db.from("sm_post_insights").upsert(post,{onConflict:"workspace_id,platform,external_post_id"});
-            if(postError) throw new Error("No se guardaron Insights de una publicación Facebook: "+postError.message);
-            postResults.push({platform:"facebook",post_id:String(item.id)});
+          } catch(postSyncError) {
+            warnings.push({platform:"facebook",stage:"publicaciones",message:postSyncError instanceof Error?postSyncError.message:String(postSyncError)});
           }
         }
       } catch(e) {
         errors.push({platform:conn.platform,account:conn.external_account_id,message:e instanceof Error?e.message:String(e)});
       }
     }));
-    const metricErrorCount = accountResults.reduce((count,account) =>
-      count + (account.diagnostics?.metric_errors?.length || 0), 0);
-    const metricErrors = accountResults.flatMap(account =>
-      (account.diagnostics?.metric_errors || []).map((item:any) => ({platform:account.platform,account:account.account,...item})));
-    return json({ok:errors.length===0,partial:errors.length>0 || metricErrorCount>0,workspace_id:workspaceId,period:{since,until},
-      accounts_synced:accountResults.length,posts_synced:postResults.length,accounts:accountResults,errors,metric_errors:metricErrors,
+    return json({ok:errors.length===0,partial:errors.length>0||warnings.length>0,workspace_id:workspaceId,period:{since,until},
+      accounts_synced:accountResults.length,posts_synced:postResults.length,accounts:accountResults,errors,warnings,
       fetched_at:new Date().toISOString()});
   } catch(e) {
     console.error("META_INSIGHTS_ERROR",e);
