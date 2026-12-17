@@ -36,11 +36,15 @@ async function graph(path: string, token: string, params: Record<string,string> 
 }
 function metricValue(payload: any): number | null {
   const item = payload?.data?.[0];
-  const raw = item?.total_value?.value ?? item?.values?.[0]?.value ?? item?.value;
-  if (typeof raw === "number") return Math.round(raw);
-  if (raw && typeof raw === "object") {
+  const raw = item?.total_value?.value ?? item?.value;
+  if (typeof raw === "number" && Number.isFinite(raw)) return Math.round(raw);
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
     const sum = Object.values(raw).reduce((a:any,b:any)=>a+(Number(b)||0),0);
     return Number.isFinite(sum) ? Math.round(sum) : null;
+  }
+  if (Array.isArray(item?.values) && item.values.length) {
+    const numbers = item.values.map((entry:any)=>entry?.value).filter((v:any)=>typeof v==="number"&&Number.isFinite(v));
+    return numbers.length ? Math.round(numbers.reduce((a:number,b:number)=>a+b,0)) : null;
   }
   return null;
 }
@@ -48,8 +52,11 @@ async function metric(token: string, node: string, name: string, period = "day",
   const params: Record<string,string> = { metric: name, period };
   if (since) params.since = since;
   if (until) params.until = until;
-  try { return metricValue(await graph(`${node}/insights`, token, params)); }
-  catch (e) { return null; }
+  try {
+    return { value: metricValue(await graph(`${node}/insights`, token, params)), error: null as string | null };
+  } catch (e) {
+    return { value: null, error: e instanceof Error ? e.message : String(e) };
+  }
 }
 function instagramInsightMap(payload: any): Record<string, number | null> {
   const result: Record<string, number | null> = {};
@@ -84,7 +91,7 @@ async function instagramGraph(path: string, token: string, params: Record<string
 async function instagramAccountInsights(token: string,node: string,names: string[],since: string,until: string) {
   const entries = await Promise.all(names.map(async name => {
     try {
-      const payload = await instagramGraph(`${node}/insights`,token,{metric:name,period:"day",since,until});
+      const payload = await instagramGraph(`${node}/insights`,token,{metric:name,period:"total_over_range",since,until});
       return [name,instagramInsightMap(payload)[name]??null,null] as const;
     } catch(error) {
       return [name,null,error instanceof Error?error.message:String(error)] as const;
@@ -212,30 +219,38 @@ Deno.serve(async (req) => {
           postResults.push(...processedPosts);
         } else {
           profile = await graph(id,token,{fields:"id,name,followers_count"});
-          const names = ["page_impressions","page_post_engagements","page_views_total","page_total_media_view","page_daily_follows","page_daily_unfollows"];
-          const values:any={};
-          for(const name of names) values[name]=await metric(token,id,name,"day",since,until);
+          // Use currently documented Page metrics. Do not request legacy reach/unique-impression metrics
+          // that Meta deprecated for Graph API v25+; keep unsupported reach as null rather than fabricate it.
+          const names = ["page_impressions","page_post_engagements","page_views_total","page_media_view","page_total_actions","page_daily_follows","page_daily_unfollows_unique"];
+          const metricResults:any={};
+          for(const name of names) metricResults[name]=await metric(token,id,name,"day",since,until);
+          const values:any=Object.fromEntries(Object.entries(metricResults).map(([name,result]:any)=>[name,result.value]));
+          const metricErrors=Object.entries(metricResults).filter(([,result]:any)=>result.error).map(([name,result]:any)=>({metric:name,message:result.error}));
+          const followerCount=typeof profile.followers_count==="number"&&Number.isFinite(profile.followers_count)?profile.followers_count:null;
           const row = {
             workspace_id:workspaceId,platform:"facebook",external_account_id:id,metric_date:until,
-            followers:Number(profile.followers_count ?? 0),reach:null,
+            followers:followerCount,reach:null,
             impressions:values.page_impressions,profile_views:values.page_views_total,
+            website_clicks:values.page_total_actions,
             accounts_engaged:values.page_post_engagements,total_interactions:values.page_post_engagements,
-            views:values.page_total_media_view,followers_gained:values.page_daily_follows,followers_lost:values.page_daily_unfollows,
-            raw:{profile,insights:values},fetched_at:new Date().toISOString()
+            views:values.page_media_view,followers_gained:values.page_daily_follows,followers_lost:values.page_daily_unfollows_unique,
+            raw:{profile,insights:values,metric_errors:metricErrors,notes:{reach:"Meta ya no ofrece un indicador de alcance de página equivalente en esta versión de Graph API."}},fetched_at:new Date().toISOString()
           };
           const {error}=await db.from("sm_account_insights_daily").upsert(row,{onConflict:"workspace_id,platform,external_account_id,metric_date"});
           if(error) throw new Error("No se guardaron métricas de Facebook: "+error.message);
-          accountResults.push({platform:"facebook",account:id,metrics:row});
+          accountResults.push({platform:"facebook",account:id,metrics:row,diagnostics:{metric_errors:metricErrors}});
           const posts=await graph(`${id}/posts`,token,{fields:"id,permalink_url,created_time,message",limit:"30"});
           for(const item of (posts.data||[])) {
-            const namesPost=["post_media_view","post_clicks","post_reactions_like_total","post_impressions"];
-            const vals:any={};
-            for(const name of namesPost) vals[name]=await metric(token,String(item.id),name,"lifetime");
+            const namesPost=["post_media_view","post_clicks","post_reactions_like_total"];
+            const postResultsByMetric:any={};
+            for(const name of namesPost) postResultsByMetric[name]=await metric(token,String(item.id),name,"lifetime");
+            const vals:any=Object.fromEntries(Object.entries(postResultsByMetric).map(([name,result]:any)=>[name,result.value]));
+            const postErrors=Object.entries(postResultsByMetric).filter(([,result]:any)=>result.error).map(([name,result]:any)=>({metric:name,message:result.error}));
             const post={
               workspace_id:workspaceId,platform:"facebook",external_account_id:id,external_post_id:String(item.id),
               permalink_url:item.permalink_url||null,published_at:item.created_time||null,media_type:"POST",
-              impressions:vals.post_impressions,views:vals.post_media_view,likes:vals.post_reactions_like_total,
-              clicks:vals.post_clicks,total_interactions:null,raw:{post:item,insights:vals},fetched_at:new Date().toISOString()
+              impressions:null,views:vals.post_media_view,likes:vals.post_reactions_like_total,
+              clicks:vals.post_clicks,total_interactions:null,raw:{post:item,insights:vals,metric_errors:postErrors},fetched_at:new Date().toISOString()
             };
             const {error:postError}=await db.from("sm_post_insights").upsert(post,{onConflict:"workspace_id,platform,external_post_id"});
             if(postError) throw new Error("No se guardaron Insights de una publicación Facebook: "+postError.message);
