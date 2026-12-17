@@ -189,7 +189,8 @@ Deno.serve(async (req) => {
     const since = day(sinceDate), until = day(now);
     const accountResults:any[]=[];
     const postResults:any[]=[];
-    const errors:any[]=[];\n    const warnings:any[]=[];
+    const errors:any[]=[];
+    const warnings:any[]=[];
 
     await Promise.all(connections.map(async (conn) => {
       try {
@@ -209,7 +210,9 @@ Deno.serve(async (req) => {
           const accountInsights=await instagramAccountInsights(token,id,metricNames,since,until);
           const values:any=accountInsights.values;
           const metricErrors:any[]=accountInsights.errors;
-          for(const name of metricNames) if(!(name in values)) values[name]=null;\n          values.website_clicks = null;\n          values.accounts_engaged = null;
+          for(const name of metricNames) if(!(name in values)) values[name]=null;
+          values.website_clicks = null;
+          values.accounts_engaged = null;
 
           const rawFollowers=profile.followers_count;
           const followerCount=typeof rawFollowers==="number"&&Number.isFinite(rawFollowers)?rawFollowers:null;
@@ -268,7 +271,8 @@ Deno.serve(async (req) => {
           };
           const {error}=await db.from("sm_account_insights_daily").upsert(row,{onConflict:"workspace_id,platform,external_account_id,metric_date"});
           if(error) throw new Error("No se guardaron métricas de Facebook: "+error.message);
-          accountResults.push({platform:"facebook",account:id,metrics:row,diagnostics:{metric_errors:facebookMetricErrors}});\n          if(facebookMetricErrors.length) warnings.push({platform:"facebook",stage:"insights",errors:facebookMetricErrors});
+          accountResults.push({platform:"facebook",account:id,metrics:row,diagnostics:{metric_errors:facebookMetricErrors}});
+          if(facebookMetricErrors.length) warnings.push({platform:"facebook",stage:"insights",errors:facebookMetricErrors});
           // Post-level sync is optional and must not invalidate successfully saved Page Insights.
           try {
             const posts=await graph(`${id}/posts`,token,{fields:"id,permalink_url,created_time,message",limit:"30"});
