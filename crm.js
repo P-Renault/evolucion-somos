@@ -1,4 +1,5 @@
-import { createClient as createSupabaseClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+// Usa la biblioteca UMD cargada por crm.html. Evita una segunda descarga ESM
+// que podía fallar en móvil y dejar el formulario sin eventos.
 // Somos Software CRM B10.3 — Centro Ejecutivo + Inteligencia Comercial + Social Intelligence + Attribution
 // Basado en B9.4.9. Nunca usar service_role/secret key en frontend.
 const localKey = 'somos_leads_pending';
@@ -41,8 +42,8 @@ function makePersistentStorage(){return{getItem(k){try{return localStorage.getIt
 async function initSupabase(){
  if(!cfg.enabled||!cfg.url||!cfg.anonKey||cfg.anonKey.includes('YOUR_'))return false;
  try{
-  const createClient=createSupabaseClient;
-  if(typeof createClient!=='function')throw new Error('No se encontró createClient de Supabase.');
+  const createClient=window.supabase?.createClient;
+  if(typeof createClient!=='function')throw new Error('No se pudo cargar la biblioteca de Supabase. Comprueba la conexión y vuelve a cargar el CRM.');
   sb=createClient(cfg.url,cfg.anonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:makePersistentStorage()}});
   window.__SOMOS_SUPABASE_CLIENT__=sb;
   const {data,error}=await sb.auth.getSession();if(error)throw error;authUser=data?.session?.user||null;

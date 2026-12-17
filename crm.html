@@ -1702,8 +1702,36 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 <script src="supabase-config.js?v=NV-07.3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-import { CRMStore } from './crm.js?v=NV-04.4-INSIGHTS-TIMEOUT-FIX';
+import { CRMStore } from './crm.js?v=NV-04.5-LOGIN-BOOT-FIX';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+// Inicia Supabase al comienzo para que el formulario no quede sin cliente mientras carga el resto del CRM.
+const crmInitPromise=CRMStore.init();
+const loginFormEarly=$('#loginForm');
+if(loginFormEarly && !loginFormEarly.dataset.authHandlerReady){
+ loginFormEarly.dataset.authHandlerReady='1';
+ loginFormEarly.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const form=e.currentTarget,btn=form.querySelector('button[type=submit]');
+  const errorBox=$('#loginError');
+  errorBox.textContent='';errorBox.classList.remove('show');
+  const data=new FormData(form),email=String(data.get('email')||'').trim(),password=String(data.get('password')||'');
+  if(!email||!password){errorBox.textContent='Ingresa tu correo y contraseña.';errorBox.classList.add('show');return;}
+  btn.disabled=true;btn.textContent='Validando…';
+  try{
+   const initialized=await crmInitPromise;
+   if(!initialized){throw new Error('No se pudo inicializar Supabase. Recarga la página y revisa la conexión.');}
+   const result=await CRMStore.login(email,password);
+   if(!result?.ok){let message=result?.error||'No fue posible iniciar sesión.';
+    if(/email not confirmed|email_not_confirmed/i.test(message))message='El correo todavía no está confirmado. Revisa tu correo y confirma la cuenta antes de iniciar sesión.';
+    if(/invalid login credentials/i.test(message))message='Correo o contraseña incorrectos. Si acabas de crear la cuenta, confirma primero el correo.';
+    errorBox.textContent=message;errorBox.classList.add('show');return;
+   }
+   $('#login').classList.remove('open');
+   await load();
+  }catch(error){console.error('CRM login:',error);errorBox.textContent=error?.message||'Error inesperado al iniciar sesión.';errorBox.classList.add('show');}
+  finally{btn.disabled=false;btn.textContent='Iniciar sesión';}
+ });
+}
 const workspaceSelect=$('#workspaceSelect');
 function renderWorkspaceSelector(){
  if(!workspaceSelect)return;
@@ -3266,7 +3294,7 @@ if($('#recurringExpenseForm'))$('#recurringExpenseForm').onsubmit=async e=>{
 };
 if($('#expenseNew'))$('#expenseNew').onclick=()=>openExpenseModal();if($('#expenseForm'))$('#expenseForm').onsubmit=saveExpense;$$('[data-expense-close]').forEach(x=>x.onclick=closeExpenseModal);if($('#expensesRefresh'))$('#expensesRefresh').onclick=renderExpenses;if($('#expenseSearch'))$('#expenseSearch').oninput=renderExpenses;if($('#expenseMonth'))$('#expenseMonth').onchange=renderExpenses;if($('#expenseCategory'))$('#expenseCategory').onchange=renderExpenses;if($('#expenseStatus'))$('#expenseStatus').onchange=renderExpenses;
 if($('#socialRefresh')) $('#socialRefresh').onclick=renderSocial;
-if($('#socialInsightsSync')) $('#socialInsightsSync').onclick=async()=>{const b=$('#socialInsightsSync'),s=$('#socialSyncStatus');b.disabled=true;b.textContent='Consultando Meta…';s.textContent='Obteniendo Insights reales…';try{const r=await CRMStore.syncSocialInsights();await renderSocial();if(r?.ok){s.textContent=`Insights actualizados · ${r.accounts_synced||0} cuentas · ${r.posts_synced||0} publicaciones`;alert(`Cuentas: ${r.accounts_synced||0}\nPublicaciones: ${r.posts_synced||0}\nPeriodo: ${r.period?.since||'—'} a ${r.period?.until||'—'}`)}else{const detail=[r?.message,r?.error,r?.code,(r?.errors||[]).map(x=>`${x.platform||'Meta'}: ${x.message||JSON.stringify(x)}`).join('\\n'),(r?.warnings||[]).map(x=>`${x.platform||'Meta'} / ${x.stage||'aviso'}: ${x.message||JSON.stringify(x)}`).join('\\n')].filter(Boolean).join('\\n');s.textContent=r?.partial?'Insights sincronizados con advertencias':'Error de Insights';alert((r?.ok?'Insights sincronizados.':'No se completó la consulta de Insights.')+'\\n\\n'+(detail||'Meta no devolvió un detalle del error.'))}catch(e){s.textContent='Error de Insights';alert(e?.message||String(e))}finally{b.disabled=false;b.textContent='Actualizar Insights reales'}};
+if($('#socialInsightsSync')) $('#socialInsightsSync').onclick=async()=>{const b=$('#socialInsightsSync'),s=$('#socialSyncStatus');b.disabled=true;b.textContent='Consultando Meta…';s.textContent='Obteniendo Insights reales…';try{const r=await CRMStore.syncSocialInsights();await renderSocial();if(r?.ok){s.textContent=`Insights actualizados · ${r.accounts_synced||0} cuentas · ${r.posts_synced||0} publicaciones`;alert(`Cuentas: ${r.accounts_synced||0}\nPublicaciones: ${r.posts_synced||0}\nPeriodo: ${r.period?.since||'—'} a ${r.period?.until||'—'}`)}else{const detail=r?.message||r?.error||r?.code||'Revisa permisos y configuración de Meta.';s.textContent='Insights parciales o error';alert('No se completó la consulta de Insights.\n\n'+detail)}}catch(e){s.textContent='Error de Insights';alert(e?.message||String(e))}finally{b.disabled=false;b.textContent='Actualizar Insights reales'}};
 if($('#connectInstagramBtn')) $('#connectInstagramBtn').onclick=connectInstagram;
 if($('#refreshMetaConnectionsBtn')) $('#refreshMetaConnectionsBtn').onclick=()=>{refreshInstagramConnections();refreshFacebookConnections()};
 if($('#connectFacebookBtn')) $('#connectFacebookBtn').onclick=connectFacebook;
@@ -3614,7 +3642,8 @@ waLoadConversationList();
 
 CRMStore.onStateChange=({authenticated,email,mode})=>{renderWorkspaceSelector();$('#logout').style.display=authenticated?'inline-block':'none';$('#session').innerHTML=authenticated?`<span>Sesión:</span> <b>${esc(email||'usuario')}</b>`:`<span>Modo:</span> <b>${mode==='supabase'?'Supabase':'local'}</b>`;if(authenticated){$('#loginError').classList.remove('show');$('#modeNote').textContent='Sesión activa. CRM + inteligencia comercial disponibles.';startRealtime().catch(console.warn);waCheckReception(false).catch(console.warn);waLoadConversationList().catch(console.warn)}else if(mode==='supabase')$('#modeNote').textContent='Supabase conectado. Inicia sesión o crea una cuenta.';else $('#modeNote').textContent='No se pudo conectar con Supabase.'};
 function showAuthError(message){const el=$('#loginError');el.textContent=message;el.classList.add('show')}function clearAuthError(){const el=$('#loginError');el.textContent='';el.classList.remove('show')}
-$('#loginForm').onsubmit=async e=>{e.preventDefault();clearAuthError();const d=Object.fromEntries(new FormData(e.currentTarget).entries());const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Validando…';try{const r=await CRMStore.login(d.email.trim(),d.password);if(!r.ok){let msg=r.error||'No fue posible iniciar sesión.';if(/email not confirmed|email_not_confirmed/i.test(msg))msg='El correo todavía no está confirmado. Revisa tu correo y confirma la cuenta antes de iniciar sesión.';if(/invalid login credentials/i.test(msg))msg='Correo o contraseña incorrectos. Si acabas de crear la cuenta, confirma primero el correo.';showAuthError(msg)}else{$('#login').classList.remove('open');await load()}}catch(err){showAuthError(err?.message||'Error inesperado al iniciar sesión.')}finally{btn.disabled=false;btn.textContent='Iniciar sesión'}};
+// El submit del login se registra temprano, antes de inicializar módulos secundarios.
+
 document.getElementById('createAccount').addEventListener('click',ev=>{ev.preventDefault();const email=$('#loginForm input[name=email]').value.trim();const password=$('#loginForm input[name=password]').value;$('#signupEmail').value=email;$('#signupPassword').value=password;$('#signupPassword2').value='';$('#signupError').classList.remove('show');$('#signupError').textContent='';$('#signupNote').textContent='Supabase conectado. Completa los datos para crear tu cuenta.';const panel=$('#signup');panel.style.setProperty('display','grid','important');panel.classList.add('open')});
 $('#backToLogin').onclick=ev=>{ev.preventDefault();$('#signup').style.setProperty('display','none','important');$('#signup').classList.remove('open');$('#signupError').classList.remove('show')};
 $('#signupForm').onsubmit=async e=>{e.preventDefault();const email=$('#signupEmail').value.trim(),password=$('#signupPassword').value,password2=$('#signupPassword2').value,err=$('#signupError');err.classList.remove('show');err.textContent='';if(!email){err.textContent='Ingresa un correo válido.';err.classList.add('show');return}if(password.length<6){err.textContent='La contraseña debe tener al menos 6 caracteres.';err.classList.add('show');return}if(password!==password2){err.textContent='Las contraseñas no coinciden.';err.classList.add('show');return}const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Creando cuenta…';try{const r=await CRMStore.signUp(email,password);if(!r.ok){err.textContent=r.error||'No fue posible crear la cuenta.';err.classList.add('show');return}if(r.confirmed){$('#signup').style.display='none';$('#login').classList.remove('open');await load();alert('Cuenta creada y sesión iniciada correctamente.')}else{$('#signupNote').textContent='Cuenta creada. Revisa tu correo y confirma la cuenta antes de iniciar sesión.';err.textContent='Te enviamos el correo de confirmación. Revisa bandeja de entrada y spam.';err.classList.add('show')}}catch(errx){err.textContent=errx?.message||'Error inesperado al crear la cuenta.';err.classList.add('show')}finally{btn.disabled=false;btn.textContent='Crear cuenta'}};
@@ -3636,7 +3665,7 @@ document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',
 $('#modal')?.addEventListener('click',e=>{if(e.target.classList.contains('back'))closeLeadModal()});
 async function load(){const remote=await CRMStore.list();leads=(remote?.length?remote:localLeads()).map(normalize);render();if(CRMStore.authenticated){await renderSocial();await renderExecutive();await renderAttribution();quoteRowsCache=await listQuotes();salesRowsCache=await listSales();if(document.getElementById('view-sales')?.classList.contains('active'))renderSales()}}
 let realtimeChannel=null;async function startRealtime(){if(!CRMStore.authenticated||realtimeChannel)return;realtimeChannel=await CRMStore.subscribeRealtime?.(async({table})=>{if(table==='contacts'||table==='contact_activities')await renderContacts();if(table==='whatsapp_messages'){await waLoadConversationList();if(waSelectedPhone)await waLoadConversation(waSelectedPhone)}if(table==='social_publication_calendar')await renderCalendar();if(table==='social_posts'||table==='social_metrics')await renderSocial();if(table==='crm_quotes'&&document.getElementById('view-quotes')?.classList.contains('active'))await renderQuotes();if(table==='crm_catalog'&&document.getElementById('view-catalog')?.classList.contains('active'))await renderCatalog();if((table==='crm_work_orders'||table==='crm_work_order_logs')&&document.getElementById('view-workorders')?.classList.contains('active'))await renderWorkOrders();if(table==='crm_sales'&&document.getElementById('view-sales')?.classList.contains('active')){salesRowsCache=await listSales();renderSales()}});}
-try{await CRMStore.init();renderWorkspaceSelector();if(CRMStore.authenticated){$('#login').classList.remove('open');$('#signup').style.display='none'}else{$('#login').classList.add('open');$('#signup').style.display='none'}if(!CRMStore.requiresLogin)showAuthError('No se pudo conectar con Supabase. Revisa la URL, la publishable key y la conexión a Internet.')}catch(initErr){console.error(initErr);$('#login').classList.add('open');showAuthError('No se pudo inicializar Supabase: '+(initErr?.message||'error desconocido'))}await load();
+try{await crmInitPromise;renderWorkspaceSelector();if(CRMStore.authenticated){$('#login').classList.remove('open');$('#signup').style.display='none'}else{$('#login').classList.add('open');$('#signup').style.display='none'}if(!CRMStore.requiresLogin)showAuthError('No se pudo conectar con Supabase. Revisa la URL, la publishable key y la conexión a Internet.')}catch(initErr){console.error(initErr);$('#login').classList.add('open');showAuthError('No se pudo inicializar Supabase: '+(initErr?.message||'error desconocido'))}await load();
 if(CRMStore.authenticated){await startRealtime();await waCheckReception(false);await waLoadConversationList()}else{waSetReception('Inicia sesión para diagnosticar la recepción de WhatsApp')}
 
 // NUVORA Web Push: suscripción por usuario y workspace activo.
