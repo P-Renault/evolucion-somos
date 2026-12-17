@@ -15,10 +15,20 @@ function equal(a: string, b: string) {
   let n = 0; for (let i = 0; i < x.length; i++) n |= x[i] ^ y[i];
   return n === 0;
 }
+function encryptionKeyBytes(secret: string): Uint8Array {
+  let value = secret.trim();
+  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1).trim();
+  if (!value) throw new Error("META_TOKEN_ENCRYPTION_KEY está vacía.");
+  const hexValue = value.replace(/^(?:hex:|0x)/i, "");
+  if (/^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) return Uint8Array.from(hexValue.match(/.{2}/g)!.map((b) => parseInt(b, 16)));
+  if (/^[A-Za-z0-9+/]+={0,2}$/.test(value)) { try { const decoded = Uint8Array.from(atob(value), c => c.charCodeAt(0)); if ([16,24,32].includes(decoded.length)) return decoded; } catch { /* UTF-8 fallback */ } }
+  return new TextEncoder().encode(value);
+}
+
 async function decrypt(value: string, secret: string) {
   const p = value.split(".");
   if (p.length !== 3 || p[0] !== "v1") throw new Error("Formato de token cifrado no compatible.");
-  const raw = secret.length === 64 && /^[0-9a-f]{64}$/i.test(secret) ? bytes(secret) : new TextEncoder().encode(secret);
+  const raw = encryptionKeyBytes(secret);
   if (![16, 24, 32].includes(raw.length)) throw new Error("META_TOKEN_ENCRYPTION_KEY debe tener 16, 24 o 32 bytes.");
   const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
   const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(p[1]) }, key, bytes(p[2]));
