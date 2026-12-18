@@ -1,48 +1,7 @@
 
+
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-// Cifrado AES-GCM integrado para despliegue individual desde Supabase Dashboard.
-// Mantiene el formato compatible: v1.<iv hexadecimal>.<ciphertext hexadecimal>.
-function cleanEncryptionSecret(secret: string): string {
-  let value = String(secret ?? "").trim();
-  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
-    value = value.slice(1, -1).trim();
-  }
-  return value;
-}
-
-function encryptionKeyBytes(secret: string): Uint8Array {
-  const value = cleanEncryptionSecret(secret);
-  if (!value) throw new Error("META_TOKEN_ENCRYPTION_KEY está vacía.");
-  const hexValue = value.replace(/^(?:hex:|0x)/i, "");
-  if (/^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) {
-    return Uint8Array.from(hexValue.match(/.{2}/g)!.map((b) => parseInt(b, 16)));
-  }
-  if (/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
-    try {
-      const decoded = Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
-      if ([16, 24, 32].includes(decoded.length)) return decoded;
-    } catch { /* probar UTF-8 */ }
-  }
-  const utf8 = new TextEncoder().encode(value);
-  if ([16, 24, 32].includes(utf8.length)) return utf8;
-  throw new Error(`Clave AES inválida: ${utf8.length} bytes. Debe representar 16, 24 o 32 bytes.`);
-}
-
-function bytesToHex(bytes: Uint8Array): string {
-  return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function encryptMetaToken(token: string, secret: string): Promise<string> {
-  const rawKey = encryptionKeyBytes(secret);
-  const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, ["encrypt"]);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const encrypted = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
-    key,
-    new TextEncoder().encode(token),
-  );
-  return `v1.${bytesToHex(iv)}.${bytesToHex(new Uint8Array(encrypted))}`;
-}
+import { encryptMetaToken } from "../_shared/meta-token-crypto.ts";
 
 /* =========================================================
    CONFIGURACIÓN Y UTILIDADES
@@ -513,13 +472,27 @@ Deno.serve(async (req: Request): Promise<Response> => {
         );
       }
 
-      grantedScopes = Array.isArray(debug.data?.scopes)
-        ? debug.data.scopes.filter(
-            (scope: unknown) => typeof scope === "string",
-          )
+      const debugScopes: string[] = Array.isArray(debug.data?.scopes)
+        ? debug.data.scopes.filter((scope: unknown): scope is string => typeof scope === "string")
         : [];
 
+      // Confirmar permisos efectivos con el mismo token que se guardará.
+      const effective = await graphGet(version, "me/permissions", accessToken);
+      const permissionRows = Array.isArray(effective?.data) ? effective.data : [];
+      const effectiveGranted = permissionRows
+        .filter((item: any) => item?.status === "granted" && typeof item?.permission === "string")
+        .map((item: any) => item.permission as string);
+
+      // La lista efectiva de me/permissions es la referencia para la conexión.
+      grantedScopes = [...new Set([...debugScopes, ...effectiveGranted])]
+        .filter((scope) => effectiveGranted.includes(scope));
+
       scopeInspection = "verified";
+      console.info("IG_OAUTH_EFFECTIVE_PERMISSIONS", {
+        permission_count: effectiveGranted.length,
+        insights_permission_granted: effectiveGranted.includes("instagram_manage_insights"),
+        debug_and_effective_match: debugScopes.every((scope) => effectiveGranted.includes(scope)),
+      });
 
     } catch (error) {
       console.warn("IG_UNIFIED_SCOPE_INSPECTION_UNAVAILABLE", {
@@ -590,6 +563,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
           token_type: "business_integration_system_user",
           token_expiry: "not_returned_by_unified_login",
           scope_inspection: scopeInspection,
+          insights_permission_granted: grantedScopes.includes("instagram_manage_insights"),
+          authorization_capabilities: {
+            publishing: grantedScopes.includes("instagram_content_publish"),
+            comments: grantedScopes.includes("instagram_manage_comments"),
+            messaging: grantedScopes.includes("instagram_manage_messages"),
+            insights: grantedScopes.includes("instagram_manage_insights"),
+          },
         },
       };
 
@@ -659,4 +639,5 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 });
+
 
