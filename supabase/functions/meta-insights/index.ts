@@ -387,7 +387,8 @@ Deno.serve(async (req) => {
           accountStage = "facebook_profile";
           profile = await graph(id,token,{fields:"id,name,followers_count"});
           accountStage = "facebook_account_insights";
-          const names = ["page_impressions","page_post_engagements","page_views_total","page_total_media_view","page_daily_follows","page_daily_unfollows"];
+          // Graph API v26: use current media-view metrics instead of retired/invalid impression names.
+          const names = ["page_media_view","page_post_engagements","page_views_total","page_daily_follows","page_daily_unfollows_unique"];
           const values:any={};
           const facebookMetricErrors:any[]=[];
           for(const name of names) {
@@ -398,9 +399,10 @@ Deno.serve(async (req) => {
           const row = {
             workspace_id:workspaceId,platform:"facebook",external_account_id:id,metric_date:until,
             followers:Number(profile.followers_count ?? 0),reach:null,
-            impressions:values.page_impressions,profile_views:values.page_views_total,
+            // page_media_view counts content displays/plays; it is not legacy page_impressions.
+            impressions:null,profile_views:values.page_views_total,
             accounts_engaged:values.page_post_engagements,total_interactions:values.page_post_engagements,
-            views:values.page_total_media_view,followers_gained:values.page_daily_follows,followers_lost:values.page_daily_unfollows,
+            views:values.page_media_view,followers_gained:values.page_daily_follows,followers_lost:values.page_daily_unfollows_unique,
             raw:{profile,insights:values,metric_errors:facebookMetricErrors},fetched_at:new Date().toISOString()
           };
           accountStage = "save_instagram_account_insights";
@@ -413,13 +415,13 @@ Deno.serve(async (req) => {
           try {
             const posts=await graph(`${id}/posts`,token,{fields:"id,permalink_url,created_time,message",limit:"30"});
             for(const item of (posts.data||[])) {
-              const namesPost=["post_media_view","post_clicks","post_reactions_like_total","post_impressions"];
+              const namesPost=["post_media_view","post_clicks","post_reactions_like_total"];
               const vals:any={};
               for(const name of namesPost) vals[name]=await metric(token,String(item.id),name,"lifetime");
               const post={
                 workspace_id:workspaceId,platform:"facebook",external_account_id:id,external_post_id:String(item.id),
                 permalink_url:item.permalink_url||null,published_at:item.created_time||null,media_type:"POST",
-                impressions:vals.post_impressions,views:vals.post_media_view,likes:vals.post_reactions_like_total,
+                impressions:null,views:vals.post_media_view,likes:vals.post_reactions_like_total,
                 clicks:vals.post_clicks,total_interactions:null,raw:{post:item,insights:vals},fetched_at:new Date().toISOString()
               };
               const {error:postError}=await db.from("sm_post_insights").upsert(post,{onConflict:"workspace_id,platform,external_post_id"});
@@ -452,4 +454,3 @@ Deno.serve(async (req) => {
     return json({ok:false,code:"INTERNAL_ERROR",diagnostic_id:diagnosticId,stage:diagnosticStage,message:safeMessage},500);
   }
 });
-
