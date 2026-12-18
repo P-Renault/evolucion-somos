@@ -1,6 +1,48 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { encryptMetaToken } from "../_shared/meta-token-crypto.ts";
+// Cifrado AES-GCM integrado para despliegue individual desde Supabase Dashboard.
+// Mantiene el formato compatible: v1.<iv hexadecimal>.<ciphertext hexadecimal>.
+function cleanEncryptionSecret(secret: string): string {
+  let value = String(secret ?? "").trim();
+  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    value = value.slice(1, -1).trim();
+  }
+  return value;
+}
+
+function encryptionKeyBytes(secret: string): Uint8Array {
+  const value = cleanEncryptionSecret(secret);
+  if (!value) throw new Error("META_TOKEN_ENCRYPTION_KEY está vacía.");
+  const hexValue = value.replace(/^(?:hex:|0x)/i, "");
+  if (/^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) {
+    return Uint8Array.from(hexValue.match(/.{2}/g)!.map((b) => parseInt(b, 16)));
+  }
+  if (/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
+    try {
+      const decoded = Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+      if ([16, 24, 32].includes(decoded.length)) return decoded;
+    } catch { /* probar UTF-8 */ }
+  }
+  const utf8 = new TextEncoder().encode(value);
+  if ([16, 24, 32].includes(utf8.length)) return utf8;
+  throw new Error(`Clave AES inválida: ${utf8.length} bytes. Debe representar 16, 24 o 32 bytes.`);
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function encryptMetaToken(token: string, secret: string): Promise<string> {
+  const rawKey = encryptionKeyBytes(secret);
+  const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    new TextEncoder().encode(token),
+  );
+  return `v1.${bytesToHex(iv)}.${bytesToHex(new Uint8Array(encrypted))}`;
+}
 
 /* =========================================================
    CONFIGURACIÓN Y UTILIDADES
@@ -617,3 +659,4 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 });
+
