@@ -226,6 +226,38 @@ async function listAssignedInstagramAccounts(
 ========================================================= */
 
 Deno.serve(async (req: Request): Promise<Response> => {
+  // Registrar CADA llegada antes de validar el método. Así también quedan
+  // visibles solicitudes OPTIONS/HEAD/POST y errores de configuración.
+  const requestId = crypto.randomUUID();
+  const requestUrl = new URL(req.url);
+  console.log("IG_OAUTH_CALLBACK_HTTP_IN", {
+    request_id: requestId,
+    method: req.method,
+    path: requestUrl.pathname,
+    query_keys: Array.from(requestUrl.searchParams.keys()),
+    has_code: requestUrl.searchParams.has("code"),
+    has_state: requestUrl.searchParams.has("state"),
+    has_error: requestUrl.searchParams.has("error") ||
+      requestUrl.searchParams.has("error_description"),
+    origin: req.headers.get("origin"),
+    user_agent: req.headers.get("user-agent"),
+  });
+
+  // El callback OAuth de Meta es GET. OPTIONS se responde para diagnósticos
+  // y comprobaciones, aunque el retorno normal no requiere preflight.
+  if (req.method === "OPTIONS") {
+    console.log("IG_OAUTH_CALLBACK_OPTIONS", { request_id: requestId });
+    return new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET, OPTIONS",
+        "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
   let stage = "callback_received";
   try {
     stage = "validate_method";
@@ -234,6 +266,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     ----------------------------------------------------- */
 
     if (req.method !== "GET") {
+      console.warn("IG_OAUTH_CALLBACK_UNEXPECTED_METHOD", {
+        request_id: requestId,
+        method: req.method,
+      });
       return page(
         "Método no permitido",
         "El callback OAuth requiere una solicitud GET.",
@@ -250,6 +286,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       url.searchParams.get("error");
 
     console.info("IG_OAUTH_CALLBACK_RECEIVED", {
+      request_id: requestId,
       has_code: Boolean(code),
       has_state: Boolean(state),
       has_oauth_error: Boolean(oauthError),
@@ -648,6 +685,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       : "Error inesperado al conectar Instagram.";
 
     console.error("IG_UNIFIED_CALLBACK_ERROR", {
+      request_id: requestId,
       stage,
       message,
       name: error instanceof Error ? error.name : "UnknownError",
