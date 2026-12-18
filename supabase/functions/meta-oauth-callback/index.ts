@@ -515,26 +515,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
         );
       }
 
-      const debugScopes: string[] = Array.isArray(debug.data?.scopes)
-        ? debug.data.scopes.filter((scope: unknown): scope is string => typeof scope === "string")
+      // Mantener el callback independiente de una segunda llamada a Graph API.
+      // debug_token ya entrega los scopes asociados al token recién emitido.
+      grantedScopes = Array.isArray(debug.data?.scopes)
+        ? debug.data.scopes.filter(
+            (scope: unknown): scope is string => typeof scope === "string",
+          )
         : [];
 
-      // Confirmar permisos efectivos con el mismo token que se guardará.
-      const effective = await graphGet(version, "me/permissions", accessToken);
-      const permissionRows = Array.isArray(effective?.data) ? effective.data : [];
-      const effectiveGranted = permissionRows
-        .filter((item: any) => item?.status === "granted" && typeof item?.permission === "string")
-        .map((item: any) => item.permission as string);
-
-      // La lista efectiva de me/permissions es la referencia para la conexión.
-      grantedScopes = [...new Set([...debugScopes, ...effectiveGranted])]
-        .filter((scope) => effectiveGranted.includes(scope));
-
       scopeInspection = "verified";
-      console.info("IG_OAUTH_EFFECTIVE_PERMISSIONS", {
-        permission_count: effectiveGranted.length,
-        insights_permission_granted: effectiveGranted.includes("instagram_manage_insights"),
-        debug_and_effective_match: debugScopes.every((scope) => effectiveGranted.includes(scope)),
+      console.info("IG_OAUTH_PERMISSIONS_INSPECTED", {
+        permission_count: grantedScopes.length,
+        insights_permission_granted: grantedScopes.includes("instagram_manage_insights"),
       });
 
     } catch (error) {
