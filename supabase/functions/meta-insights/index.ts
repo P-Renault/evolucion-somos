@@ -42,25 +42,36 @@ async function encryptToken(value: string, secret: string): Promise<string> {
   const toHex = (bytes: Uint8Array) => Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
   return `v1.${toHex(iv)}.${toHex(new Uint8Array(encrypted))}`;
 }
-
-function keyDiagnostic(secret: string): { valid: boolean; bytes: number | null; format: string } {
+function inspectEncryptionKey(secret: string) {
+  if (!secret) return { valid: false, bytes: 0, format: "missing" as const };
   try {
     const raw = encryptionKeyBytes(secret);
-    return { valid: [16, 24, 32].includes(raw.length), bytes: raw.length, format:
-      /^(?:hex:|0x)?(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(secret.trim()) ? "hex" :
-      /^[A-Za-z0-9+/]+={0,2}$/.test(secret.trim()) ? "base64-or-text" : "text" };
+    return {
+      valid: [16, 24, 32].includes(raw.length),
+      bytes: raw.length,
+      format: /^(?:hex:|0x)?(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(secret.trim()) ? "hex" as const : "decoded-or-text" as const,
+    };
   } catch {
-    return { valid: false, bytes: null, format: "invalid" };
+    return { valid: false, bytes: 0, format: "invalid" as const };
   }
 }
 
 async function decryptWithKeyRotation(value: string, currentKey: string, previousKey: string) {
+  // The current key is mandatory. The previous key is optional: an invalid
+  // legacy secret must never prevent new OAuth connections from working.
   try {
-    return { token: await decryptToken(value, currentKey), migrated: false };
+    return { token: await decryptToken(value, currentKey), migrated: false, keyUsed: "current" as const };
   } catch (currentError) {
-    if (!previousKey || previousKey === currentKey) throw currentError;
-    const token = await decryptToken(value, previousKey);
-    return { token, migrated: true };
+    const previousInfo = inspectEncryptionKey(previousKey);
+    if (!previousInfo.valid || !previousKey || previousKey === currentKey) {
+      throw new Error("No se pudo descifrar el token con META_TOKEN_ENCRYPTION_KEY. La clave anterior no está disponible o no es AES válida; vuelve a autorizar la cuenta Meta para guardar un token nuevo.");
+    }
+    try {
+      const token = await decryptToken(value, previousKey);
+      return { token, migrated: true, keyUsed: "previous" as const };
+    } catch {
+      throw new Error("No se pudo descifrar el token con la clave actual ni con META_TOKEN_ENCRYPTION_KEY_PREVIOUS. Es necesario volver a autorizar la cuenta Meta.");
+    }
   }
 }
 async function graph(path: string, token: string, params: Record<string,string> = {}) {
@@ -202,19 +213,16 @@ Deno.serve(async (req) => {
     if (!supabaseUrl || !anon || !service || !encryptionKey) {
       return json({ok:false,code:"SERVER_CONFIG_MISSING",message:"Falta configuración interna de Supabase o META_TOKEN_ENCRYPTION_KEY."},500);
     }
-    const currentKeyInfo = keyDiagnostic(encryptionKey);
-    const previousKeyInfo = previousEncryptionKey ? keyDiagnostic(previousEncryptionKey) : null;
-    if (!currentKeyInfo.valid || (previousKeyInfo && !previousKeyInfo.valid)) {
-      console.error("META_ENCRYPTION_KEY_INVALID", {
-        current: currentKeyInfo,
-        previous: previousKeyInfo,
-      });
-      return json({
-        ok:false,
-        code:"META_ENCRYPTION_KEY_INVALID",
-        message:"La clave de cifrado configurada no tiene una longitud AES válida. Revisa los secretos de Supabase sin compartir sus valores.",
-        key_diagnostics:{ current:currentKeyInfo, previous:previousKeyInfo },
-      },500);
+    const currentKeyInfo = inspectEncryptionKey(encryptionKey);
+    const previousKeyInfo = inspectEncryptionKey(previousEncryptionKey);
+    if (!currentKeyInfo.valid) {
+      console.error("META_CURRENT_ENCRYPTION_KEY_INVALID", currentKeyInfo);
+      return json({ok:false,code:"META_CURRENT_ENCRYPTION_KEY_INVALID",message:"META_TOKEN_ENCRYPTION_KEY debe decodificarse a 16, 24 o 32 bytes."},500);
+    }
+    if (previousEncryptionKey && !previousKeyInfo.valid) {
+      // Intentionally non-fatal. Existing tokens may require OAuth again,
+      // but invalid legacy configuration must not block the entire endpoint.
+      console.warn("META_PREVIOUS_ENCRYPTION_KEY_IGNORED", previousKeyInfo);
     }
     const authHeader = req.headers.get("Authorization") || "";
     if (!authHeader.startsWith("Bearer ")) return json({ok:false,code:"AUTH_REQUIRED"},401);
