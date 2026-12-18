@@ -32,7 +32,7 @@ function page(title: string, message: string, ok = false): Response {
     target.searchParams.set("social_message", message);
     console.info("IG_OAUTH_CALLBACK_REDIRECT", {
       result: ok ? "success" : "error",
-      stage: ok ? "complete" : "redirect_error",
+      stage: ok ? "complete" : "callback_redirect",
       destination: target.origin + target.pathname,
     });
     return new Response(null, {
@@ -380,6 +380,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
       stage, message, name: error instanceof Error ? error.name : "UnknownError",
     });
     return page("No se pudo completar la conexión",
-      "Meta no permitió completar la conexión. Revisa los registros de meta-oauth-callback en Supabase.");
+      `Falló la etapa ${stage}: ${message}`);
   }
 });
