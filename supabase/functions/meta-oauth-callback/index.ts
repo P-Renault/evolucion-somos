@@ -226,25 +226,23 @@ async function listAssignedInstagramAccounts(
 ========================================================= */
 
 Deno.serve(async (req: Request): Promise<Response> => {
-  // Registrar CADA llegada antes de validar el método. Así también quedan
-  // visibles solicitudes OPTIONS/HEAD/POST y errores de configuración.
   const requestId = crypto.randomUUID();
-  const requestUrl = new URL(req.url);
+  const incomingUrl = new URL(req.url);
+
+  // Este log se ejecuta ANTES de cualquier validación o acceso a secretos.
+  // No registra code ni state, solo su presencia.
   console.log("IG_OAUTH_CALLBACK_HTTP_IN", {
     request_id: requestId,
     method: req.method,
-    path: requestUrl.pathname,
-    query_keys: Array.from(requestUrl.searchParams.keys()),
-    has_code: requestUrl.searchParams.has("code"),
-    has_state: requestUrl.searchParams.has("state"),
-    has_error: requestUrl.searchParams.has("error") ||
-      requestUrl.searchParams.has("error_description"),
-    origin: req.headers.get("origin"),
+    pathname: incomingUrl.pathname,
+    query_keys: Array.from(incomingUrl.searchParams.keys()),
+    has_code: incomingUrl.searchParams.has("code"),
+    has_state: incomingUrl.searchParams.has("state"),
+    has_error: incomingUrl.searchParams.has("error") ||
+      incomingUrl.searchParams.has("error_description"),
     user_agent: req.headers.get("user-agent"),
   });
 
-  // El callback OAuth de Meta es GET. OPTIONS se responde para diagnósticos
-  // y comprobaciones, aunque el retorno normal no requiere preflight.
   if (req.method === "OPTIONS") {
     console.log("IG_OAUTH_CALLBACK_OPTIONS", { request_id: requestId });
     return new Response(null, {
