@@ -1,5 +1,4 @@
 
-
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 /* =========================================================
@@ -683,6 +682,3 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 });
-
-
-
