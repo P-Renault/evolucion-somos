@@ -83,8 +83,8 @@ Deno.serve(async (req) => {
   if (oauthError) return page("Autorización cancelada", "Meta no completó la autorización. Regresa a NUVORA e inténtalo nuevamente.");
   if (!code || !state) return page("Respuesta incompleta", "Meta no entregó el código o el estado OAuth.");
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const supabaseUrl = Deno.env.get("PROJECT_URL");
+  const service = Deno.env.get("PROJECT_SERVICE_ROLE_KEY");
   const appId = Deno.env.get("META_APP_ID");
   const appSecret = Deno.env.get("META_APP_SECRET");
   const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY");
