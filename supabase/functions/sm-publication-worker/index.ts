@@ -16,43 +16,31 @@ function equal(a: string, b: string) {
   return n === 0;
 }
 function encryptionKeyBytes(secret: string): Uint8Array {
-  let value = secret.trim();
+  let value = String(secret ?? "").trim();
   if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1).trim();
   if (!value) throw new Error("META_TOKEN_ENCRYPTION_KEY está vacía.");
   const hexValue = value.replace(/^(?:hex:|0x)/i, "");
-  if (/^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) return Uint8Array.from(hexValue.match(/.{2}/g)!.map((b) => parseInt(b, 16)));
-  if (/^[A-Za-z0-9+/]+={0,2}$/.test(value)) { try { const decoded = Uint8Array.from(atob(value), c => c.charCodeAt(0)); if ([16,24,32].includes(decoded.length)) return decoded; } catch { /* UTF-8 fallback */ } }
-  return new TextEncoder().encode(value);
+  // La clave generada por PowerShell tiene 32 caracteres hexadecimales = 16 bytes.
+  if (/^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) {
+    return Uint8Array.from(hexValue.match(/.{2}/g)!.map((b) => parseInt(b, 16)));
+  }
+  if (/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
+    try {
+      const decoded = Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+      if ([16, 24, 32].includes(decoded.length)) return decoded;
+    } catch { /* Continuar con UTF-8. */ }
+  }
+  const utf8 = new TextEncoder().encode(value);
+  if (![16, 24, 32].includes(utf8.length)) throw new Error(`Clave AES inválida: ${utf8.length} bytes.`);
+  return utf8;
 }
-
-async function decryptWithKey(value: string, secret: string) {
+async function decrypt(value: string, secret: string) {
   const p = value.split(".");
   if (p.length !== 3 || p[0] !== "v1") throw new Error("Formato de token cifrado no compatible.");
   const raw = encryptionKeyBytes(secret);
-  if (![16, 24, 32].includes(raw.length)) throw new Error("La clave AES no contiene 16, 24 o 32 bytes.");
   const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
   const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(p[1]) }, key, bytes(p[2]));
   return new TextDecoder().decode(clear);
-}
-async function encryptWithKey(value: string, secret: string) {
-  const raw = encryptionKeyBytes(secret);
-  if (![16, 24, 32].includes(raw.length)) throw new Error("La clave AES no contiene 16, 24 o 32 bytes.");
-  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
-  return `v1.${Array.from(iv).map(x => x.toString(16).padStart(2, "0")).join("")}.${Array.from(new Uint8Array(encrypted)).map(x => x.toString(16).padStart(2, "0")).join("")}`;
-}
-async function decryptWithRotation(value: string, currentKey: string, previousKey: string) {
-  try {
-    return { token: await decryptWithKey(value, currentKey), migrated: false };
-  } catch (currentError) {
-    if (!previousKey || previousKey === currentKey) throw new Error("No se pudo descifrar el token con la clave actual. Es necesario volver a autorizar la cuenta Meta.");
-    let previousBytes: Uint8Array;
-    try { previousBytes = encryptionKeyBytes(previousKey); } catch { throw new Error("La clave anterior no es válida. Es necesario volver a autorizar la cuenta Meta."); }
-    if (![16, 24, 32].includes(previousBytes.length)) throw new Error("La clave anterior no es AES válida. Es necesario volver a autorizar la cuenta Meta.");
-    try { return { token: await decryptWithKey(value, previousKey), migrated: true }; }
-    catch { throw new Error("No se pudo descifrar el token con ninguna de las claves. Es necesario volver a autorizar la cuenta Meta."); }
-  }
 }
 async function graph(path: string, token: string, fields?: Record<string, string>) {
   const url = new URL(`https://graph.facebook.com/${GRAPH}/${path.replace(/^\/+/, "")}`);
@@ -131,7 +119,7 @@ async function attempt(db: any, job: any, outcome: string, error?: any) {
     attempt_number: job.attempts,
   });
 }
-async function process(db: any, job: any, encryptionKey: string, previousEncryptionKey: string) {
+async function process(db: any, job: any, encryptionKey: string) {
   await attempt(db, job, "started");
   const { data: post, error: postErr } = await db.from("social_publication_calendar").select("*").eq("id", job.publication_id).single();
   if (postErr || !post) throw new Error(`No se encontró la publicación: ${postErr?.message || "sin datos"}`);
@@ -144,16 +132,7 @@ async function process(db: any, job: any, encryptionKey: string, previousEncrypt
     .eq("workspace_id", job.workspace_id).eq("platform", job.platform).eq("status", "connected")
     .order("connected_at", { ascending: false }).limit(1).maybeSingle();
   if (connErr || !conn?.encrypted_access_token) throw new Error(`No existe conexión activa de ${job.platform} con token válido.`);
-  const recovered = await decryptWithRotation(conn.encrypted_access_token, encryptionKey, previousEncryptionKey);
-  const token = recovered.token;
-  if (recovered.migrated) {
-    const migratedCiphertext = await encryptWithKey(token, encryptionKey);
-    const { error: migrationError } = await db.from("sm_connections")
-      .update({ encrypted_access_token: migratedCiphertext })
-      .eq("workspace_id", job.workspace_id).eq("platform", job.platform)
-      .eq("external_account_id", conn.external_account_id);
-    if (migrationError) throw new Error(`Token descifrado con clave anterior, pero no se pudo migrar: ${migrationError.message}`);
-  }
+  const token = await decrypt(conn.encrypted_access_token, encryptionKey);
   const result = job.platform === "facebook"
     ? await publishFacebook(db, post, conn, token)
     : await publishInstagram(db, post, conn, token);
@@ -185,18 +164,15 @@ Deno.serve(async (req: Request) => {
   const secret = Deno.env.get("SM_PUBLICATION_WORKER_SECRET") || "";
   const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!secret || !bearer || !equal(secret, bearer)) return json({ ok: false, code: "UNAUTHORIZED_WORKER" }, 401);
-  const url = Deno.env.get("SUPABASE_URL") || "", key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  const url = Deno.env.get("PROJECT_URL") || "", key = Deno.env.get("PROJECT_SERVICE_ROLE_KEY") || "";
   const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY") || "";
-  const previousEncryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY_PREVIOUS") || "";
   if (!url || !key || !encryptionKey) return json({ ok: false, code: "SERVER_CONFIG_MISSING" }, 500);
-  const currentBytes = encryptionKeyBytes(encryptionKey);
-  if (![16, 24, 32].includes(currentBytes.length)) return json({ ok: false, code: "CURRENT_ENCRYPTION_KEY_INVALID" }, 500);
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: jobs, error } = await db.rpc("sm_claim_due_publication_jobs", { p_limit: 1 });
   if (error) return json({ ok: false, code: "QUEUE_CLAIM_FAILED", message: error.message }, 500);
   const results: any[] = [];
   for (const job of jobs || []) {
-    try { results.push({ job_id: job.id, ...(await process(db, job, encryptionKey, previousEncryptionKey)) }); }
+    try { results.push({ job_id: job.id, ...(await process(db, job, encryptionKey)) }); }
     catch (e) {
       const message = e instanceof Error ? e.message : String(e), terminal = job.attempts >= job.max_attempts;
       const wait = Math.min(60, 2 ** Math.max(1, job.attempts));
