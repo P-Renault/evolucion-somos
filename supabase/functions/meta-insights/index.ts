@@ -346,7 +346,10 @@ Deno.serve(async (req) => {
 
           profile=await instagramGraph(id,token,{fields:"id,username,name,followers_count,media_count"});
           const metricNames=["reach","profile_views","total_interactions","views"];
-          const accountInsights=await instagramAccountInsights(token,id,metricNames,since,until);
+          const insightsPermissionGranted = permissionCheck.insights_granted === true;
+          const accountInsights = insightsPermissionGranted
+            ? await instagramAccountInsights(token,id,metricNames,since,until)
+            : { values:{}, errors:[] };
           const values:any=accountInsights.values;
           const metricErrors:any[]=accountInsights.errors;
           for(const name of metricNames) if(!(name in values)) values[name]=null;
@@ -392,7 +395,8 @@ Deno.serve(async (req) => {
           }
         } else {
           profile = await graph(id,token,{fields:"id,name,followers_count"});
-          const names = ["page_impressions","page_post_engagements","page_views_total","page_total_media_view","page_daily_follows","page_daily_unfollows"];
+          // Métricas vigentes de Page Insights: page_media_view y page_total_media_view_unique.
+          const names = ["page_media_view","page_post_engagements","page_views_total","page_total_media_view_unique","page_daily_follows","page_daily_unfollows"];
           const values:any={};
           const facebookMetricErrors:any[]=[];
           for(const name of names) {
@@ -403,9 +407,9 @@ Deno.serve(async (req) => {
           const row = {
             workspace_id:workspaceId,platform:"facebook",external_account_id:id,metric_date:until,
             followers:Number(profile.followers_count ?? 0),reach:null,
-            impressions:values.page_impressions,profile_views:values.page_views_total,
+            impressions:values.page_media_view,profile_views:values.page_views_total,
             accounts_engaged:values.page_post_engagements,total_interactions:values.page_post_engagements,
-            views:values.page_total_media_view,followers_gained:values.page_daily_follows,followers_lost:values.page_daily_unfollows,
+            views:values.page_total_media_view_unique,followers_gained:values.page_daily_follows,followers_lost:values.page_daily_unfollows,
             raw:{profile,insights:values,metric_errors:facebookMetricErrors},fetched_at:new Date().toISOString()
           };
           const {error}=await db.from("sm_account_insights_daily").upsert(row,{onConflict:"workspace_id,platform,external_account_id,metric_date"});
