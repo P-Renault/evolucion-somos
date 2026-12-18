@@ -229,8 +229,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const requestId = crypto.randomUUID();
   const incomingUrl = new URL(req.url);
 
-  // Este log se ejecuta ANTES de cualquier validación o acceso a secretos.
-  // No registra code ni state, solo su presencia.
+  // Primer evento del handler: permite distinguir una invocación real
+  // de un retorno que nunca llegó a esta Edge Function.
   console.log("IG_OAUTH_CALLBACK_HTTP_IN", {
     request_id: requestId,
     method: req.method,
@@ -239,7 +239,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
     has_code: incomingUrl.searchParams.has("code"),
     has_state: incomingUrl.searchParams.has("state"),
     has_error: incomingUrl.searchParams.has("error") ||
-      incomingUrl.searchParams.has("error_description"),
+      incomingUrl.searchParams.has("error_description") ||
+      incomingUrl.searchParams.has("error_reason"),
     user_agent: req.headers.get("user-agent"),
   });
 
@@ -264,10 +265,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
     ----------------------------------------------------- */
 
     if (req.method !== "GET") {
-      console.warn("IG_OAUTH_CALLBACK_UNEXPECTED_METHOD", {
-        request_id: requestId,
-        method: req.method,
-      });
       return page(
         "Método no permitido",
         "El callback OAuth requiere una solicitud GET.",
@@ -281,6 +278,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     const oauthError =
       url.searchParams.get("error_description") ||
+      url.searchParams.get("error_reason") ||
       url.searchParams.get("error");
 
     console.info("IG_OAUTH_CALLBACK_RECEIVED", {
@@ -297,7 +295,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     ----------------------------------------------------- */
 
     if (oauthError) {
-      console.warn("IG_OAUTH_AUTHORIZATION_CANCELLED");
+      console.warn("IG_OAUTH_AUTHORIZATION_CANCELLED", {
+        request_id: requestId,
+        error_present: true,
+        error_code: url.searchParams.get("error") || null,
+        error_reason: url.searchParams.get("error_reason") || null,
+      });
 
       return page(
         "Autorización cancelada",
@@ -307,6 +310,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     if (!code || !state) {
       console.error("IG_OAUTH_CALLBACK_MISSING_PARAMETERS", {
+        request_id: requestId,
         has_code: Boolean(code),
         has_state: Boolean(state),
       });
@@ -447,6 +451,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     console.info("IG_OAUTH_STATE_CONSUMED", {
+      request_id: requestId,
       workspace_id: stateRow.workspace_id,
       state_id: stateRow.id,
     });
@@ -497,11 +502,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
        8. CONSULTAR IDENTIDAD Y ACTIVOS
     ----------------------------------------------------- */
 
+    console.info("IG_OAUTH_GRAPH_IDENTITY_REQUEST", {
+      request_id: requestId,
+      graph_version: version,
+    });
+
     const me = await graphGet(
       version,
       "me?fields=id,client_business_id",
       accessToken,
     );
+
+    console.info("IG_OAUTH_GRAPH_IDENTITY_OK", {
+      request_id: requestId,
+      has_meta_user_id: Boolean(me?.id),
+      has_client_business_id: Boolean(me?.client_business_id),
+    });
 
     const assigned = await listAssignedInstagramAccounts(
       version,
@@ -515,6 +531,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     console.info("IG_OAUTH_ACCOUNTS_RECEIVED", {
+      request_id: requestId,
       count: assigned.length,
     });
 
@@ -662,6 +679,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     ----------------------------------------------------- */
 
     console.info("IG_OAUTH_CONNECTION_SUCCESS", {
+      request_id: requestId,
       workspace_id: stateRow.workspace_id,
       accounts_saved: saved,
     });
