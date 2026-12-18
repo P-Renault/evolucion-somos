@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { decryptMetaTokenWithRotation, encryptMetaToken } from "../_shared/meta-token-crypto.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": Deno.env.get("NUVORA_APP_ORIGIN") || "*",
@@ -10,78 +11,6 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 });
 const VERSION = Deno.env.get("META_GRAPH_VERSION") || "v26.0";
 
-function encryptionKeyBytes(secret: string): Uint8Array {
-  let value = String(secret ?? "").trim();
-  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1).trim();
-  if (!value) throw new Error("META_TOKEN_ENCRYPTION_KEY está vacía.");
-  const hexValue = value.replace(/^(?:hex:|0x)/i, "");
-  // 32 hex chars = 16 bytes; 48 = 24 bytes; 64 = 32 bytes.
-  if (/^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) {
-    return Uint8Array.from(hexValue.match(/.{2}/g)!.map((b) => parseInt(b, 16)));
-  }
-  // Base64 is accepted only when it decodes to a legal AES key size.
-  if (/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
-    try {
-      const decoded = Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
-      if ([16, 24, 32].includes(decoded.length)) return decoded;
-    } catch { /* Try UTF-8 below. */ }
-  }
-  const utf8 = new TextEncoder().encode(value);
-  if (![16, 24, 32].includes(utf8.length)) {
-    throw new Error(`Clave AES inválida: ${utf8.length} bytes. Debe representar 16, 24 o 32 bytes.`);
-  }
-  return utf8;
-}
-
-function hexToBytes(value: string) {
-  if (!/^[0-9a-f]{24,}$/i.test(value) || value.length % 2) throw new Error("Token cifrado inválido.");
-  return Uint8Array.from(value.match(/.{2}/g)!.map(x => parseInt(x, 16)));
-}
-async function decryptToken(value: string, secret: string): Promise<string> {
-  const parts = value.split(".");
-  if (parts.length !== 3 || parts[0] !== "v1") throw new Error("Formato de token cifrado no compatible.");
-  const raw = encryptionKeyBytes(secret);
-  if (![16, 24, 32].includes(raw.length)) throw new Error("META_TOKEN_ENCRYPTION_KEY debe contener 16, 24 o 32 bytes.");
-  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
-  const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: hexToBytes(parts[1]) }, key, hexToBytes(parts[2]));
-  return new TextDecoder().decode(clear);
-}
-async function encryptToken(value: string, secret: string): Promise<string> {
-  const raw = encryptionKeyBytes(secret);
-  if (![16, 24, 32].includes(raw.length)) throw new Error("La clave de cifrado debe contener 16, 24 o 32 bytes.");
-  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
-  const toHex = (bytes: Uint8Array) => Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
-  return `v1.${toHex(iv)}.${toHex(new Uint8Array(encrypted))}`;
-}
-async function decryptWithKeyRotation(value: string, currentKey: string, previousKey: string) {
-  // First try the active key. An invalid optional PREVIOUS secret must never
-  // prevent the active key from being used or turn the whole request into HTTP 500.
-  try {
-    return { token: await decryptToken(value, currentKey), migrated: false };
-  } catch (currentError) {
-    if (!previousKey || previousKey.trim() === currentKey.trim()) throw currentError;
-    let previousIsUsable = false;
-    try {
-      const previousBytes = encryptionKeyBytes(previousKey);
-      previousIsUsable = [16, 24, 32].includes(previousBytes.length);
-    } catch (keyError) {
-      console.warn("META_PREVIOUS_ENCRYPTION_KEY_IGNORED", {
-        reason: keyError instanceof Error ? keyError.message : "Clave anterior inválida",
-      });
-    }
-    if (!previousIsUsable) {
-      throw new Error("TOKEN_DECRYPTION_FAILED: el token fue cifrado con una clave distinta. La clave anterior configurada no es una clave AES válida. Vuelve a autorizar esta cuenta desde OAuth para guardar el token con la clave actual.");
-    }
-    try {
-      const token = await decryptToken(value, previousKey);
-      return { token, migrated: true };
-    } catch {
-      throw new Error("TOKEN_DECRYPTION_FAILED: el token no se puede descifrar con la clave actual ni con la clave anterior. Vuelve a autorizar esta cuenta desde OAuth para guardar el token con la clave actual.");
-    }
-  }
-}
 async function graph(path: string, token: string, params: Record<string,string> = {}) {
   const url = new URL(`https://graph.facebook.com/${VERSION}/${path.replace(/^\//,"")}`);
   for (const [k,v] of Object.entries(params)) url.searchParams.set(k,v);
@@ -214,16 +143,15 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ok:false,code:"METHOD_NOT_ALLOWED"},405);
   try {
     const supabaseUrl = Deno.env.get("PROJECT_URL") || "";
-    const anon = Deno.env.get("PROJECT_SERVICE_ROLE_KEY") || "";
     const service = Deno.env.get("PROJECT_SERVICE_ROLE_KEY") || "";
     const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY") || "";
     const previousEncryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY_PREVIOUS") || "";
-    if (!supabaseUrl || !anon || !service || !encryptionKey) {
+    if (!supabaseUrl || !service || !encryptionKey) {
       return json({ok:false,code:"SERVER_CONFIG_MISSING",message:"Falta configuración interna de Supabase o META_TOKEN_ENCRYPTION_KEY."},500);
     }
     const authHeader = req.headers.get("Authorization") || "";
     if (!authHeader.startsWith("Bearer ")) return json({ok:false,code:"AUTH_REQUIRED"},401);
-    const auth = createClient(supabaseUrl,anon,{auth:{persistSession:false,autoRefreshToken:false}});
+    const auth = createClient(supabaseUrl,service,{auth:{persistSession:false,autoRefreshToken:false}});
     const {data:userData,error:userError}=await auth.auth.getUser(authHeader.slice(7));
     if(userError || !userData.user) return json({ok:false,code:"INVALID_SESSION"},401);
     const body = await req.json().catch(()=>({}));
@@ -253,14 +181,14 @@ Deno.serve(async (req) => {
     await Promise.all(connections.map(async (conn) => {
       try {
         if(!conn.encrypted_access_token) throw new Error("La conexión no contiene token cifrado.");
-        const recovered = await decryptWithKeyRotation(
+        const recovered = await decryptMetaTokenWithRotation(
           conn.encrypted_access_token,
           encryptionKey,
           previousEncryptionKey,
         );
         const token = recovered.token;
         if (recovered.migrated) {
-          const migratedCiphertext = await encryptToken(token, encryptionKey);
+          const migratedCiphertext = await encryptMetaToken(token, encryptionKey);
           const { error: migrationError } = await db.from("sm_connections")
             .update({ encrypted_access_token: migratedCiphertext })
             .eq("workspace_id", workspaceId)
