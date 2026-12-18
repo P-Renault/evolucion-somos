@@ -293,8 +293,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
        3. LEER SECRETOS
     ----------------------------------------------------- */
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL");
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const supabaseUrl = Deno.env.get("PROJECT_URL");
+    const serviceKey = Deno.env.get("PROJECT_SERVICE_ROLE_KEY");
 
     const appId = Deno.env.get("META_APP_ID");
     const appSecret = Deno.env.get("META_APP_SECRET");
@@ -319,8 +319,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
     ----------------------------------------------------- */
 
     const requiredSecrets: Record<string, string | undefined> = {
-      SUPABASE_URL: supabaseUrl,
-      SUPABASE_SERVICE_ROLE_KEY: serviceKey,
+      PROJECT_URL: supabaseUrl,
+      PROJECT_SERVICE_ROLE_KEY: serviceKey,
       META_APP_ID: appId,
       META_APP_SECRET: appSecret,
       META_TOKEN_ENCRYPTION_KEY: encryptionKey,
