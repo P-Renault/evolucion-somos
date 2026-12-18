@@ -1,5 +1,4 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { encryptMetaToken } from "../_shared/meta-token-crypto.ts";
 
 const headers = { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store, max-age=0", "X-Content-Type-Options": "nosniff" };
 const hex = (b: Uint8Array) => Array.from(b).map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -19,8 +18,54 @@ function page(title: string, message: string, ok = false) {
   }
 }
 
+// Cifrado AES-GCM autocontenido para despliegue desde el editor de Supabase.
+// Mantiene exactamente el formato compartido: v1.<iv_hex>.<ciphertext_hex>.
+function cleanMetaSecret(secret: string): string {
+  let value = String(secret ?? "").trim();
+  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    value = value.slice(1, -1).trim();
+  }
+  return value;
+}
+
+function metaKeyCandidates(secret: string): Uint8Array[] {
+  const value = cleanMetaSecret(secret);
+  if (!value) throw new Error("META_TOKEN_ENCRYPTION_KEY está vacía.");
+  const candidates: Uint8Array[] = [];
+  const add = (bytes: Uint8Array) => {
+    if ([16, 24, 32].includes(bytes.length) && !candidates.some((x) =>
+      x.length === bytes.length && x.every((v, i) => v === bytes[i]))) candidates.push(bytes);
+  };
+  const hexValue = value.replace(/^(?:hex:|0x)/i, "");
+  if (/^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) {
+    add(Uint8Array.from(hexValue.match(/.{2}/g)!.map((b) => parseInt(b, 16))));
+    add(new TextEncoder().encode(value));
+    return candidates;
+  }
+  if (/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
+    try { add(Uint8Array.from(atob(value), (c) => c.charCodeAt(0))); }
+    catch { /* continuar con UTF-8 */ }
+  }
+  add(new TextEncoder().encode(value));
+  if (!candidates.length) {
+    const length = new TextEncoder().encode(value).length;
+    throw new Error(`Clave AES inválida: ${length} bytes. Debe representar 16, 24 o 32 bytes.`);
+  }
+  return candidates;
+}
+
+function metaBytesToHex(value: Uint8Array): string {
+  return Array.from(value).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 async function encryptToken(token: string, secret: string): Promise<string> {
-  return await encryptMetaToken(token, secret);
+  const raw = metaKeyCandidates(secret)[0];
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv }, key, new TextEncoder().encode(token),
+  );
+  return `v1.${metaBytesToHex(iv)}.${metaBytesToHex(new Uint8Array(encrypted))}`;
 }
 
 async function graphGet(version: string, path: string, token?: string) {
