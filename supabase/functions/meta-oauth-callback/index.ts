@@ -77,67 +77,64 @@ function page(
   message: string,
   ok = false,
 ): Response {
-  const appUrl =
-    Deno.env.get("NUVORA_APP_URL") ||
-    "https://somossoftware.net/crm.html";
+  // Destino único y explícito del CRM. No depender de un secret que pueda
+  // estar apuntando a login, localhost o a otro despliegue.
+  const appUrl = "https://somossoftware.net/crm.html";
 
-  try {
-    const target = new URL(appUrl);
+  const target = new URL(appUrl);
+  target.searchParams.set("social_oauth", ok ? "success" : "error");
+  target.searchParams.set("social_provider", "instagram");
+  target.searchParams.set("social_title", title.slice(0, 100));
+  target.searchParams.set("social_message", message.slice(0, 300));
 
-    target.searchParams.set(
-      "social_oauth",
-      ok ? "success" : "error",
-    );
+  const destination = target.toString();
+  const safeDestination = escapeHtml(destination);
+  const safeTitle = escapeHtml(title);
+  const safeMessage = escapeHtml(message);
+  const color = ok ? "#15803d" : "#b91c1c";
 
-    target.searchParams.set("social_provider", "instagram");
-    target.searchParams.set("social_title", title);
-    target.searchParams.set("social_message", message);
+  console.info("IG_OAUTH_CALLBACK_REDIRECT", {
+    result: ok ? "success" : "error",
+    destination: target.origin + target.pathname,
+    redirect_mode: "html_location_replace",
+    provider: "instagram",
+  });
 
-    console.info("IG_OAUTH_CALLBACK_REDIRECT", {
-      result: ok ? "success" : "error",
-      stage: ok ? "complete" : "redirect_error",
-      destination: target.origin + target.pathname,
-    });
-
-    return new Response(null, {
-      status: 302,
-      headers: {
-        ...htmlHeaders,
-        Location: target.toString(),
-      },
-    });
-  } catch (error) {
-    console.error("IG_OAUTH_REDIRECT_ERROR", {
-      message: error instanceof Error
-        ? error.message
-        : "Invalid CRM URL",
-    });
-
-    const color = ok ? "#15803d" : "#b91c1c";
-
-    const html = `<!doctype html>
+  // Responder HTML y navegar en el mismo contexto del navegador evita
+  // depender del manejo de redirects 302 entre proveedores/navegadores.
+  const html = `<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(title)}</title>
+<meta http-equiv="refresh" content="0;url=${safeDestination}">
+<meta name="robots" content="noindex,nofollow">
+<title>${safeTitle}</title>
 </head>
 <body style="font:16px system-ui;background:#f8fafc;padding:32px;color:#0f172a">
 <main style="max-width:540px;margin:auto;background:white;padding:28px;border-radius:16px">
-<h2>${escapeHtml(title)}</h2>
-<p style="color:${color}">${escapeHtml(message)}</p>
-<p>Puedes cerrar esta ventana y volver a NUVORA Social Media.</p>
+<h2>${safeTitle}</h2>
+<p style="color:${color}">${safeMessage}</p>
+<p>Volviendo a NUVORA…</p>
+<p><a id="crm-return" href="${safeDestination}">Continuar a NUVORA</a></p>
 </main>
+<script>
+  // replace evita dejar el callback como página anterior al volver atrás.
+  window.location.replace(${JSON.stringify(destination)});
+</script>
 </body>
 </html>`;
 
-    return new Response(html, {
-      status: 200,
-      headers: htmlHeaders,
-    });
-  }
+  return new Response(html, {
+    status: 200,
+    headers: {
+      ...htmlHeaders,
+      "Content-Security-Policy":
+        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+      "Referrer-Policy": "no-referrer",
+    },
+  });
 }
-
 /* =========================================================
    CIFRADO DEL TOKEN
 ========================================================= */
@@ -226,37 +223,6 @@ async function listAssignedInstagramAccounts(
 ========================================================= */
 
 Deno.serve(async (req: Request): Promise<Response> => {
-  const requestId = crypto.randomUUID();
-  const incomingUrl = new URL(req.url);
-
-  // Primer evento del handler: permite distinguir una invocación real
-  // de un retorno que nunca llegó a esta Edge Function.
-  console.log("IG_OAUTH_CALLBACK_HTTP_IN", {
-    request_id: requestId,
-    method: req.method,
-    pathname: incomingUrl.pathname,
-    query_keys: Array.from(incomingUrl.searchParams.keys()),
-    has_code: incomingUrl.searchParams.has("code"),
-    has_state: incomingUrl.searchParams.has("state"),
-    has_error: incomingUrl.searchParams.has("error") ||
-      incomingUrl.searchParams.has("error_description") ||
-      incomingUrl.searchParams.has("error_reason"),
-    user_agent: req.headers.get("user-agent"),
-  });
-
-  if (req.method === "OPTIONS") {
-    console.log("IG_OAUTH_CALLBACK_OPTIONS", { request_id: requestId });
-    return new Response(null, {
-      status: 204,
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "GET, OPTIONS",
-        "Access-Control-Allow-Headers": "authorization, apikey, content-type",
-        "Cache-Control": "no-store",
-      },
-    });
-  }
-
   let stage = "callback_received";
   try {
     stage = "validate_method";
@@ -278,11 +244,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     const oauthError =
       url.searchParams.get("error_description") ||
-      url.searchParams.get("error_reason") ||
       url.searchParams.get("error");
 
     console.info("IG_OAUTH_CALLBACK_RECEIVED", {
-      request_id: requestId,
       has_code: Boolean(code),
       has_state: Boolean(state),
       has_oauth_error: Boolean(oauthError),
@@ -295,12 +259,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     ----------------------------------------------------- */
 
     if (oauthError) {
-      console.warn("IG_OAUTH_AUTHORIZATION_CANCELLED", {
-        request_id: requestId,
-        error_present: true,
-        error_code: url.searchParams.get("error") || null,
-        error_reason: url.searchParams.get("error_reason") || null,
-      });
+      console.warn("IG_OAUTH_AUTHORIZATION_CANCELLED");
 
       return page(
         "Autorización cancelada",
@@ -310,7 +269,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     if (!code || !state) {
       console.error("IG_OAUTH_CALLBACK_MISSING_PARAMETERS", {
-        request_id: requestId,
         has_code: Boolean(code),
         has_state: Boolean(state),
       });
@@ -451,7 +409,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     console.info("IG_OAUTH_STATE_CONSUMED", {
-      request_id: requestId,
       workspace_id: stateRow.workspace_id,
       state_id: stateRow.id,
     });
@@ -502,22 +459,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
        8. CONSULTAR IDENTIDAD Y ACTIVOS
     ----------------------------------------------------- */
 
-    console.info("IG_OAUTH_GRAPH_IDENTITY_REQUEST", {
-      request_id: requestId,
-      graph_version: version,
-    });
-
     const me = await graphGet(
       version,
       "me?fields=id,client_business_id",
       accessToken,
     );
-
-    console.info("IG_OAUTH_GRAPH_IDENTITY_OK", {
-      request_id: requestId,
-      has_meta_user_id: Boolean(me?.id),
-      has_client_business_id: Boolean(me?.client_business_id),
-    });
 
     const assigned = await listAssignedInstagramAccounts(
       version,
@@ -531,7 +477,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     console.info("IG_OAUTH_ACCOUNTS_RECEIVED", {
-      request_id: requestId,
       count: assigned.length,
     });
 
@@ -679,7 +624,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
     ----------------------------------------------------- */
 
     console.info("IG_OAUTH_CONNECTION_SUCCESS", {
-      request_id: requestId,
       workspace_id: stateRow.workspace_id,
       accounts_saved: saved,
     });
@@ -701,7 +645,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
       : "Error inesperado al conectar Instagram.";
 
     console.error("IG_UNIFIED_CALLBACK_ERROR", {
-      request_id: requestId,
       stage,
       message,
       name: error instanceof Error ? error.name : "UnknownError",
