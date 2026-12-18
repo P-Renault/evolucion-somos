@@ -1,4 +1,52 @@
+
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// Cifrado AES-GCM integrado para despliegue individual desde Supabase Dashboard.
+// Mantiene el formato compatible: v1.<iv hexadecimal>.<ciphertext hexadecimal>.
+function cleanEncryptionSecret(secret: string): string {
+  let value = String(secret ?? "").trim();
+  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    value = value.slice(1, -1).trim();
+  }
+  return value;
+}
+
+function encryptionKeyBytes(secret: string): Uint8Array {
+  const value = cleanEncryptionSecret(secret);
+  if (!value) throw new Error("META_TOKEN_ENCRYPTION_KEY está vacía.");
+  const hexValue = value.replace(/^(?:hex:|0x)/i, "");
+  if (/^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) {
+    return Uint8Array.from(hexValue.match(/.{2}/g)!.map((b) => parseInt(b, 16)));
+  }
+  if (/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
+    try {
+      const decoded = Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+      if ([16, 24, 32].includes(decoded.length)) return decoded;
+    } catch { /* probar UTF-8 */ }
+  }
+  const utf8 = new TextEncoder().encode(value);
+  if ([16, 24, 32].includes(utf8.length)) return utf8;
+  throw new Error(`Clave AES inválida: ${utf8.length} bytes. Debe representar 16, 24 o 32 bytes.`);
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function encryptMetaToken(token: string, secret: string): Promise<string> {
+  const rawKey = encryptionKeyBytes(secret);
+  const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    new TextEncoder().encode(token),
+  );
+  return `v1.${bytesToHex(iv)}.${bytesToHex(new Uint8Array(encrypted))}`;
+}
+
+/* =========================================================
+   CONFIGURACIÓN Y UTILIDADES
+========================================================= */
 
 const htmlHeaders = {
   "Content-Type": "text/html; charset=utf-8",
@@ -6,246 +54,608 @@ const htmlHeaders = {
   "X-Content-Type-Options": "nosniff",
 };
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+const hex = (bytes: Uint8Array) =>
+  Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 
-function redirectResult(ok: boolean, title: string, message: string): Response {
-  const app = Deno.env.get("NUVORA_APP_URL") || "https://somossoftware.net/crm.html";
-  const target = new URL(app);
-  target.searchParams.set("social_oauth", ok ? "success" : "error");
-  target.searchParams.set("social_provider", "instagram");
-  target.searchParams.set("social_title", title);
-  target.searchParams.set("social_message", message);
-  return new Response(null, { status: 302, headers: { ...htmlHeaders, Location: target.toString() } });
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  }[char]!));
+
+/* =========================================================
+   RESPUESTA Y RETORNO AL CRM
+========================================================= */
+
+function page(
+  title: string,
+  message: string,
+  ok = false,
+): Response {
+  const appUrl =
+    Deno.env.get("NUVORA_APP_URL") ||
+    "https://somossoftware.net/crm.html";
+
+  try {
+    const target = new URL(appUrl);
+
+    target.searchParams.set(
+      "social_oauth",
+      ok ? "success" : "error",
+    );
+
+    target.searchParams.set("social_provider", "instagram");
+    target.searchParams.set("social_title", title);
+    target.searchParams.set("social_message", message);
+
+    console.info("IG_OAUTH_CALLBACK_REDIRECT", {
+      result: ok ? "success" : "error",
+      stage: ok ? "complete" : "redirect_error",
+      destination: target.origin + target.pathname,
+    });
+
+    return new Response(null, {
+      status: 302,
+      headers: {
+        ...htmlHeaders,
+        Location: target.toString(),
+      },
+    });
+  } catch (error) {
+    console.error("IG_OAUTH_REDIRECT_ERROR", {
+      message: error instanceof Error
+        ? error.message
+        : "Invalid CRM URL",
+    });
+
+    const color = ok ? "#15803d" : "#b91c1c";
+
+    const html = `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(title)}</title>
+</head>
+<body style="font:16px system-ui;background:#f8fafc;padding:32px;color:#0f172a">
+<main style="max-width:540px;margin:auto;background:white;padding:28px;border-radius:16px">
+<h2>${escapeHtml(title)}</h2>
+<p style="color:${color}">${escapeHtml(message)}</p>
+<p>Puedes cerrar esta ventana y volver a NUVORA Social Media.</p>
+</main>
+</body>
+</html>`;
+
+    return new Response(html, {
+      status: 200,
+      headers: htmlHeaders,
+    });
+  }
 }
 
-function keyBytes(secret: string): Uint8Array {
-  const s = secret.trim();
-  const h = s.replace(/^(hex:|0x)/i, "");
-  if (/^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(h)) {
-    return Uint8Array.from(h.match(/.{2}/g)!.map((x) => parseInt(x, 16)));
-  }
-  if (/^[A-Za-z0-9+/]+={0,2}$/.test(s)) {
-    try {
-      const b = Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-      if ([16, 24, 32].includes(b.length)) return b;
-    } catch { /* fallback to UTF-8 */ }
-  }
-  const b = new TextEncoder().encode(s);
-  if (![16, 24, 32].includes(b.length)) {
-    throw new Error("META_TOKEN_ENCRYPTION_KEY debe representar 16, 24 o 32 bytes AES.");
-  }
-  return b;
-}
+/* =========================================================
+   CIFRADO DEL TOKEN
+========================================================= */
 
 async function encryptToken(token: string, secret: string): Promise<string> {
-  const key = await crypto.subtle.importKey("raw", keyBytes(secret), "AES-GCM", false, ["encrypt"]);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const cipher = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv }, key, new TextEncoder().encode(token),
-  );
-  const hex = (b: Uint8Array) => Array.from(b).map((x) => x.toString(16).padStart(2, "0")).join("");
-  return `v1.${hex(iv)}.${hex(new Uint8Array(cipher))}`;
+  return await encryptMetaToken(token, secret);
 }
 
-async function graphGet(version: string, path: string, token: string): Promise<any> {
-  const url = new URL(`https://graph.facebook.com/${version}/${path.replace(/^\/+/, "")}`);
+/* =========================================================
+   META GRAPH API
+========================================================= */
+
+async function graphGet(
+  version: string,
+  path: string,
+  token: string,
+): Promise<any> {
+  const url = new URL(
+    `https://graph.facebook.com/${version}/${path.replace(/^\//, "")}`,
+  );
+
   url.searchParams.set("access_token", token);
+
   const response = await fetch(url);
   const data = await response.json().catch(() => ({}));
+
   if (!response.ok || data.error) {
-    throw new Error(data.error?.message || `Meta Graph API HTTP ${response.status}`);
+    throw new Error(
+      data.error?.message ||
+      `Meta Graph API respondió HTTP ${response.status}.`,
+    );
   }
+
   return data;
 }
 
-async function getAssignedInstagram(version: string, token: string): Promise<any[]> {
-  const all: any[] = [];
+/* =========================================================
+   CUENTAS PROFESIONALES DE INSTAGRAM
+========================================================= */
+
+async function listAssignedInstagramAccounts(
+  version: string,
+  token: string,
+): Promise<any[]> {
+  const accounts: any[] = [];
+
   let next: string | null =
     `https://graph.facebook.com/${version}/me/assigned_instagram_accounts?fields=id,username,name&limit=100`;
-  for (let i = 0; next && i < 20; i++) {
-    const u = new URL(next);
-    if (u.hostname !== "graph.facebook.com") throw new Error("Paginación Meta no válida.");
-    u.searchParams.set("access_token", token);
-    const r = await fetch(u);
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok || d.error) throw new Error(d.error?.message || `Instagram accounts HTTP ${r.status}`);
-    if (Array.isArray(d.data)) all.push(...d.data);
-    next = typeof d.paging?.next === "string" ? d.paging.next : null;
+
+  for (let pageNo = 0; next && pageNo < 20; pageNo++) {
+    const url = new URL(next);
+
+    if (url.hostname !== "graph.facebook.com") {
+      throw new Error(
+        "Meta devolvió una URL de paginación no válida.",
+      );
+    }
+
+    url.searchParams.set("access_token", token);
+
+    const response = await fetch(url);
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || data.error) {
+      throw new Error(
+        data.error?.message ||
+        `No se pudieron consultar las cuentas de Instagram (HTTP ${response.status}).`,
+      );
+    }
+
+    if (Array.isArray(data.data)) {
+      accounts.push(...data.data);
+    }
+
+    next =
+      typeof data.paging?.next === "string"
+        ? data.paging.next
+        : null;
   }
-  return all;
+
+  return accounts;
 }
 
-async function saveConnection(db: any, workspaceId: string, platform: "facebook" | "instagram",
-  id: string, name: string, token: string, encryptionKey: string, scopes: string[],
-  metadata: Record<string, unknown>) {
-  const now = new Date().toISOString();
-  const encrypted = await encryptToken(token, encryptionKey);
-  const row = {
-    workspace_id: workspaceId,
-    platform,
-    external_account_id: id,
-    account_name: name,
-    token_secret_ref: `encrypted:sm_connections:${workspaceId}:${platform}:${id}`,
-    encrypted_access_token: encrypted,
-    token_expires_at: null,
-    scopes,
-    status: "connected",
-    connected_at: now,
-    last_verified_at: now,
-    last_error: null,
-    metadata,
-    updated_at: now,
-  };
-  const { error } = await db.from("sm_connections").upsert(row, {
-    onConflict: "workspace_id,platform,external_account_id",
-  });
-  if (error) throw new Error(`Error guardando ${platform} ${id}: ${error.message}`);
-}
+/* =========================================================
+   CALLBACK PRINCIPAL
+========================================================= */
 
-Deno.serve(async (req) => {
+Deno.serve(async (req: Request): Promise<Response> => {
   let stage = "callback_received";
   try {
-    if (req.method !== "GET") return redirectResult(false, "Método no permitido", "Meta debe invocar el callback mediante GET.");
+    stage = "validate_method";
+    /* -----------------------------------------------------
+       1. VALIDAR MÉTODO
+    ----------------------------------------------------- */
+
+    if (req.method !== "GET") {
+      return page(
+        "Método no permitido",
+        "El callback OAuth requiere una solicitud GET.",
+      );
+    }
 
     const url = new URL(req.url);
+
     const code = url.searchParams.get("code");
     const state = url.searchParams.get("state") || "";
-    const oauthError = url.searchParams.get("error_description") || url.searchParams.get("error");
-    if (oauthError) return redirectResult(false, "Autorización cancelada", oauthError.slice(0, 500));
-    if (!code || !state) return redirectResult(false, "Respuesta OAuth incompleta", "Meta no entregó code y state.");
 
-    stage = "configuration";
+    const oauthError =
+      url.searchParams.get("error_description") ||
+      url.searchParams.get("error");
+
+    console.info("IG_OAUTH_CALLBACK_RECEIVED", {
+      has_code: Boolean(code),
+      has_state: Boolean(state),
+      has_oauth_error: Boolean(oauthError),
+      method: req.method,
+    });
+
+    stage = "read_meta_response";
+    /* -----------------------------------------------------
+       2. RESPUESTAS DE META
+    ----------------------------------------------------- */
+
+    if (oauthError) {
+      console.warn("IG_OAUTH_AUTHORIZATION_CANCELLED");
+
+      return page(
+        "Autorización cancelada",
+        "Meta no completó la autorización. Regresa a NUVORA e inténtalo nuevamente.",
+      );
+    }
+
+    if (!code || !state) {
+      console.error("IG_OAUTH_CALLBACK_MISSING_PARAMETERS", {
+        has_code: Boolean(code),
+        has_state: Boolean(state),
+      });
+
+      return page(
+        "Respuesta incompleta",
+        "Meta no entregó el código o el estado OAuth. Inicia nuevamente la conexión desde NUVORA.",
+      );
+    }
+
+    stage = "read_configuration";
+    /* -----------------------------------------------------
+       3. LEER SECRETOS
+    ----------------------------------------------------- */
+
     const supabaseUrl = Deno.env.get("PROJECT_URL") || Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("PROJECT_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
     const appId = Deno.env.get("META_APP_ID");
     const appSecret = Deno.env.get("META_APP_SECRET");
-    const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY");
-    const redirectUri = Deno.env.get("META_OAUTH_REDIRECT_URI")?.trim();
-    const version = Deno.env.get("META_GRAPH_VERSION") || "v27.0";
-    const missing = Object.entries({
-      SUPABASE_URL: supabaseUrl, SUPABASE_SERVICE_ROLE_KEY: serviceKey,
-      META_APP_ID: appId, META_APP_SECRET: appSecret,
-      META_TOKEN_ENCRYPTION_KEY: encryptionKey, META_OAUTH_REDIRECT_URI: redirectUri,
-    }).filter(([, v]) => !v?.trim()).map(([k]) => k);
-    if (missing.length) throw new Error(`Secrets faltantes: ${missing.join(", ")}`);
 
-    stage = "consume_state";
-    const db = createClient(supabaseUrl!, serviceKey!, {
-      auth: { persistSession: false, autoRefreshToken: false },
+    const encryptionKey =
+      Deno.env.get("META_TOKEN_ENCRYPTION_KEY");
+
+    const version =
+      Deno.env.get("META_GRAPH_VERSION") || "v27.0";
+
+    // Debe coincidir exactamente con el redirect_uri
+    // utilizado al iniciar el proceso OAuth.
+    const redirectUri =
+      Deno.env.get("META_OAUTH_REDIRECT_URI") ||
+      (supabaseUrl
+        ? `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/meta-oauth-callback`
+        : "");
+
+    stage = "validate_configuration";
+    /* -----------------------------------------------------
+       4. VALIDAR CONFIGURACIÓN
+    ----------------------------------------------------- */
+
+    const requiredSecrets: Record<string, string | undefined> = {
+      SUPABASE_URL: supabaseUrl,
+      SUPABASE_SERVICE_ROLE_KEY: serviceKey,
+      META_APP_ID: appId,
+      META_APP_SECRET: appSecret,
+      META_TOKEN_ENCRYPTION_KEY: encryptionKey,
+      META_OAUTH_REDIRECT_URI: redirectUri,
+    };
+
+    const missingSecrets = Object.entries(requiredSecrets)
+      .filter(([, value]) => !value || !value.trim())
+      .map(([name]) => name);
+
+    if (missingSecrets.length > 0) {
+      console.error("IG_OAUTH_CALLBACK_CONFIG_MISSING", {
+        missing: missingSecrets,
+      });
+
+      return page(
+        "Configuración incompleta",
+        `La configuración de conexión está incompleta. Variables pendientes: ${missingSecrets.join(", ")}.`,
+      );
+    }
+
+    console.info("IG_OAUTH_CALLBACK_CONFIG_OK", {
+      graph_version: version,
+      redirect_uri_configured: true,
     });
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(state));
-    const stateHash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+
+    stage = "create_supabase_client";
+    /* -----------------------------------------------------
+       5. CONECTAR CON SUPABASE
+    ----------------------------------------------------- */
+
+    const db = createClient(
+      supabaseUrl!,
+      serviceKey!,
+      {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      },
+    );
+
+    stage = "consume_oauth_state";
+    /* -----------------------------------------------------
+       6. VALIDAR Y CONSUMIR ESTADO OAUTH
+       Consumo atómico: una sola petición puede utilizarlo.
+    ----------------------------------------------------- */
+
+    const stateDigest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(state),
+    );
+
+    const stateHash = hex(new Uint8Array(stateDigest));
+
     const now = new Date().toISOString();
 
-    const { data: stateRow, error: stateError } = await db.from("sm_oauth_states")
+    const {
+      data: stateRow,
+      error: consumeError,
+    } = await db
+      .from("sm_oauth_states")
       .update({ used_at: now })
       .eq("state_hash", stateHash)
-      .in("provider", ["instagram_unified_login", "facebook_login"])
+      .eq("provider", "instagram_unified_login")
       .is("used_at", null)
       .gt("expires_at", now)
-      .select("id,workspace_id,user_id,provider")
+      .select("id,workspace_id,user_id,expires_at")
       .maybeSingle();
 
-    if (stateError) throw new Error(`No se pudo validar state: ${stateError.message}`);
-    if (!stateRow) throw new Error("State inválido, vencido o ya utilizado.");
+    if (consumeError) {
+      console.error("IG_OAUTH_STATE_CONSUME_DB_ERROR", {
+        code: consumeError.code,
+        message: consumeError.message,
+        details: consumeError.details,
+        hint: consumeError.hint,
+      });
 
-    const platform = stateRow.provider === "facebook_login" ? "facebook" : "instagram";
+      return page(
+        "Error de validación",
+        "No fue posible validar la solicitud OAuth en la base de datos.",
+      );
+    }
 
-    stage = "exchange_code";
-    const tokenUrl = new URL(`https://graph.facebook.com/${version}/oauth/access_token`);
+    if (!stateRow) {
+      console.error("IG_OAUTH_STATE_NOT_FOUND", {
+        provider: "instagram_unified_login",
+        state_hash_length: stateHash.length,
+      });
+
+      return page(
+        "Solicitud OAuth no válida",
+        "El estado no coincide, ya fue utilizado o expiró. Inicia nuevamente la conexión desde NUVORA.",
+      );
+    }
+
+    console.info("IG_OAUTH_STATE_CONSUMED", {
+      workspace_id: stateRow.workspace_id,
+      state_id: stateRow.id,
+    });
+
+    stage = "exchange_code_for_token";
+    /* -----------------------------------------------------
+       7. INTERCAMBIAR CÓDIGO POR TOKEN
+    ----------------------------------------------------- */
+
+    const tokenUrl = new URL(
+      `https://graph.facebook.com/${version}/oauth/access_token`,
+    );
+
     tokenUrl.searchParams.set("client_id", appId!);
     tokenUrl.searchParams.set("client_secret", appSecret!);
-    tokenUrl.searchParams.set("redirect_uri", redirectUri!);
+    tokenUrl.searchParams.set("redirect_uri", redirectUri);
     tokenUrl.searchParams.set("code", code);
+
     const tokenResponse = await fetch(tokenUrl);
+
     const tokenData = await tokenResponse.json().catch(() => ({}));
-    if (!tokenResponse.ok || tokenData.error || !tokenData.access_token) {
-      throw new Error(tokenData.error?.message || `Intercambio OAuth rechazado (HTTP ${tokenResponse.status}).`);
+
+    if (
+      !tokenResponse.ok ||
+      tokenData.error ||
+      !tokenData.access_token
+    ) {
+      console.error("IG_OAUTH_TOKEN_EXCHANGE_ERROR", {
+        http_status: tokenResponse.status,
+        meta_error_code: tokenData.error?.code || null,
+        meta_error_type: tokenData.error?.type || null,
+        meta_error_message:
+          tokenData.error?.message || "Token no recibido.",
+      });
+
+      throw new Error(
+        tokenData.error?.message ||
+        "Meta no pudo intercambiar el código de autorización.",
+      );
     }
-    const userToken = String(tokenData.access_token);
+
+    const accessToken = String(tokenData.access_token);
+
+    console.info("IG_OAUTH_TOKEN_EXCHANGE_OK");
+
+    stage = "fetch_instagram_accounts";
+    /* -----------------------------------------------------
+       8. CONSULTAR IDENTIDAD Y ACTIVOS
+    ----------------------------------------------------- */
+
+    const me = await graphGet(
+      version,
+      "me?fields=id,client_business_id",
+      accessToken,
+    );
+
+    const assigned = await listAssignedInstagramAccounts(
+      version,
+      accessToken,
+    );
+
+    if (!assigned.length) {
+      throw new Error(
+        "Meta no devolvió cuentas de Instagram asignadas. Revisa que la cuenta profesional esté seleccionada como activo en la configuración Unified Login y que se haya concedido instagram_basic.",
+      );
+    }
+
+    console.info("IG_OAUTH_ACCOUNTS_RECEIVED", {
+      count: assigned.length,
+    });
 
     stage = "inspect_permissions";
-    let scopes: string[] = [];
+    /* -----------------------------------------------------
+       9. INSPECCIONAR PERMISOS
+    ----------------------------------------------------- */
+
+    let grantedScopes: string[] = [];
+    let scopeInspection = "unavailable";
+
     try {
-      const debugUrl = new URL(`https://graph.facebook.com/${version}/debug_token`);
-      debugUrl.searchParams.set("input_token", userToken);
-      debugUrl.searchParams.set("access_token", `${appId}|${appSecret}`);
+      const debugUrl = new URL(
+        `https://graph.facebook.com/${version}/debug_token`,
+      );
+
+      debugUrl.searchParams.set("input_token", accessToken);
+      debugUrl.searchParams.set(
+        "access_token",
+        `${appId}|${appSecret}`,
+      );
+
       const debugResponse = await fetch(debugUrl);
+
       const debug = await debugResponse.json().catch(() => ({}));
+
       if (!debugResponse.ok || debug.error) {
-        throw new Error(debug.error?.message || `debug_token HTTP ${debugResponse.status}`);
+        throw new Error(
+          debug.error?.message ||
+          "No se pudieron inspeccionar los permisos del token.",
+        );
       }
-      scopes = Array.isArray(debug.data?.scopes) ? debug.data.scopes.filter((x: unknown) => typeof x === "string") : [];
-    } catch (e) {
-      console.warn("META_DEBUG_TOKEN_UNAVAILABLE", e instanceof Error ? e.message : "unknown");
+
+      grantedScopes = Array.isArray(debug.data?.scopes)
+        ? debug.data.scopes.filter(
+            (scope: unknown) => typeof scope === "string",
+          )
+        : [];
+
+      scopeInspection = "verified";
+
+    } catch (error) {
+      console.warn("IG_UNIFIED_SCOPE_INSPECTION_UNAVAILABLE", {
+        message: error instanceof Error
+          ? error.message
+          : "unknown",
+      });
     }
+
+    stage = "encrypt_access_token";
+    /* -----------------------------------------------------
+       10. CIFRAR TOKEN
+    ----------------------------------------------------- */
+
+    const encrypted = await encryptToken(
+      accessToken,
+      encryptionKey!,
+    );
+
+    stage = "save_connections";
+    /* -----------------------------------------------------
+       11. GUARDAR CONEXIONES
+    ----------------------------------------------------- */
+
+    const connectedAt = new Date().toISOString();
 
     let saved = 0;
-    if (platform === "instagram") {
-      stage = "fetch_assigned_instagram_accounts";
-      const me = await graphGet(version, "me?fields=id,client_business_id", userToken);
-      const accounts = await getAssignedInstagram(version, userToken);
-      if (!accounts.length) {
-        throw new Error("No hay cuentas de Instagram asignadas a esta configuración de inicio de sesión. Revisa los activos incluidos en META_LOGIN_CONFIG_ID.");
-      }
-      stage = "save_instagram_connections";
-      for (const account of accounts) {
-        if (!account?.id) continue;
-        await saveConnection(db, stateRow.workspace_id, "instagram", String(account.id),
-          account.username ? `@${account.username}` : (account.name || "Instagram profesional"),
-          userToken, encryptionKey!, scopes, {
-            auth_mode: "instagram_unified_login",
-            username: account.username || null,
-            meta_business_id: me.client_business_id ? String(me.client_business_id) : null,
-            meta_system_user_id: me.id ? String(me.id) : null,
-          });
-        saved++;
-      }
-    } else {
-      stage = "fetch_facebook_pages";
-      const pages = await graphGet(version,
-        "me/accounts?fields=id,name,access_token,tasks,instagram_business_account{id,username}&limit=100",
-        userToken);
-      const pageList = Array.isArray(pages.data) ? pages.data : [];
-      if (!pageList.length) {
-        throw new Error("Facebook no devolvió páginas. Revisa que la configuración META_FACEBOOK_LOGIN_CONFIG_ID incluya páginas y el permiso pages_show_list.");
-      }
-      stage = "save_facebook_and_instagram_connections";
-      for (const page of pageList) {
-        if (!page?.id || !page?.access_token) continue;
-        const pageToken = String(page.access_token);
-        await saveConnection(db, stateRow.workspace_id, "facebook", String(page.id),
-          page.name || "Página de Facebook", pageToken, encryptionKey!, scopes, {
-            auth_mode: "facebook_login",
-            page_id: String(page.id),
-            tasks: Array.isArray(page.tasks) ? page.tasks : [],
-          });
-        saved++;
 
-        const ig = page.instagram_business_account;
-        if (ig?.id) {
-          await saveConnection(db, stateRow.workspace_id, "instagram", String(ig.id),
-            ig.username ? `@${ig.username}` : "Instagram profesional",
-            pageToken, encryptionKey!, scopes, {
-              auth_mode: "facebook_login",
-              page_id: String(page.id),
-              page_name: page.name || null,
-              username: ig.username || null,
-            });
-          saved++;
-        }
+    for (const account of assigned) {
+      if (!account?.id) continue;
+
+      const accountId = String(account.id);
+
+      const row = {
+        workspace_id: stateRow.workspace_id,
+        platform: "instagram",
+        external_account_id: accountId,
+
+        account_name: account.username
+          ? `@${account.username}`
+          : (account.name || "Instagram profesional"),
+
+        token_secret_ref:
+          `encrypted:sm_connections:${stateRow.workspace_id}:instagram:${accountId}`,
+
+        encrypted_access_token: encrypted,
+        token_expires_at: null,
+
+        scopes: grantedScopes,
+
+        status: "connected",
+        connected_at: connectedAt,
+        last_verified_at: connectedAt,
+        last_error: null,
+
+        metadata: {
+          username: account.username || null,
+          name: account.name || null,
+
+          client_business_id: me.client_business_id
+            ? String(me.client_business_id)
+            : null,
+
+          meta_system_user_id: me.id
+            ? String(me.id)
+            : null,
+
+          token_type: "business_integration_system_user",
+          token_expiry: "not_returned_by_unified_login",
+          scope_inspection: scopeInspection,
+        },
+      };
+
+      const { error: saveError } = await db
+        .from("sm_connections")
+        .upsert(row, {
+          onConflict: "workspace_id,platform,external_account_id",
+        });
+
+      if (saveError) {
+        console.error("IG_OAUTH_CONNECTION_SAVE_ERROR", {
+          account_id: accountId,
+          code: saveError.code,
+          message: saveError.message,
+          details: saveError.details,
+        });
+
+        throw new Error(
+          `No se pudo guardar la cuenta ${accountId}: ${saveError.message}`,
+        );
       }
+
+      saved++;
     }
 
-    if (!saved) throw new Error("La autorización terminó, pero no se pudo guardar ninguna cuenta.");
-    console.info("META_OAUTH_CONNECTION_SUCCESS", {
-      workspace_id: stateRow.workspace_id, platform, saved,
+    if (!saved) {
+      throw new Error(
+        "Meta no devolvió identificadores de cuentas de Instagram utilizables.",
+      );
+    }
+
+    stage = "complete";
+    /* -----------------------------------------------------
+       12. FINALIZACIÓN EXITOSA
+    ----------------------------------------------------- */
+
+    console.info("IG_OAUTH_CONNECTION_SUCCESS", {
+      workspace_id: stateRow.workspace_id,
+      accounts_saved: saved,
     });
-    return redirectResult(true, "Meta conectado", `Conexión completada. Se guardaron ${saved} cuenta(s).`);
+
+    return page(
+      "Instagram conectado",
+      `Autorización completada. Se conectaron ${saved} cuenta(s) profesional(es) al espacio de trabajo.`,
+      true,
+    );
+
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Error inesperado.";
-    console.error("META_OAUTH_CALLBACK_ERROR", { stage, message });
-    return redirectResult(false, "No se pudo completar la conexión", `Etapa ${stage}: ${message}`);
+
+    /* -----------------------------------------------------
+       13. MANEJO CENTRALIZADO DE ERRORES
+    ----------------------------------------------------- */
+
+    const message = error instanceof Error
+      ? error.message
+      : "Error inesperado al conectar Instagram.";
+
+    console.error("IG_UNIFIED_CALLBACK_ERROR", {
+      stage,
+      message,
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
+
+    return page(
+      "No se pudo completar la conexión",
+      "Meta no permitió completar la conexión. Revisa los registros de meta-oauth-callback en Supabase.",
+    );
   }
 });
