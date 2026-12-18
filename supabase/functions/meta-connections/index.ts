@@ -15,9 +15,9 @@ Deno.serve(async (req) => {
     return json({ ok: false, code: "METHOD_NOT_ALLOWED", message: "Usa GET o POST para consultar las conexiones." }, 405);
   }
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const supabaseUrl = Deno.env.get("PROJECT_URL") || Deno.env.get("SUPABASE_URL");
   const anon = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
-  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const service = Deno.env.get("PROJECT_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!supabaseUrl || !anon || !service) {
     console.error("IG_CONNECTIONS_SERVER_CONFIG_MISSING", { has_url: !!supabaseUrl, has_anon: !!anon, has_service: !!service });
     return json({ ok: false, code: "SERVER_CONFIG_MISSING", message: "La función no tiene toda la configuración interna de Supabase." }, 500);
