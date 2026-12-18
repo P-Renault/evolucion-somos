@@ -25,28 +25,33 @@ function encryptionKeyBytes(secret: string): Uint8Array {
   return new TextEncoder().encode(value);
 }
 
-async function decrypt(value: string, secret: string) {
+async function decryptWithKey(value: string, secret: string) {
   const p = value.split(".");
   if (p.length !== 3 || p[0] !== "v1") throw new Error("Formato de token cifrado no compatible.");
   const raw = encryptionKeyBytes(secret);
-  if (![16, 24, 32].includes(raw.length)) throw new Error("La clave de descifrado no tiene una longitud AES válida.");
+  if (![16, 24, 32].includes(raw.length)) throw new Error("La clave AES no contiene 16, 24 o 32 bytes.");
   const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
   const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(p[1]) }, key, bytes(p[2]));
   return new TextDecoder().decode(clear);
 }
-async function encrypt(value: string, secret: string) {
+async function encryptWithKey(value: string, secret: string) {
   const raw = encryptionKeyBytes(secret);
-  if (![16, 24, 32].includes(raw.length)) throw new Error("La clave de cifrado no tiene una longitud AES válida.");
+  if (![16, 24, 32].includes(raw.length)) throw new Error("La clave AES no contiene 16, 24 o 32 bytes.");
   const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
-  return `v1.${Array.from(iv).map(x=>x.toString(16).padStart(2,"0")).join("")}.${Array.from(new Uint8Array(encrypted)).map(x=>x.toString(16).padStart(2,"0")).join("")}`;
+  return `v1.${Array.from(iv).map(x => x.toString(16).padStart(2, "0")).join("")}.${Array.from(new Uint8Array(encrypted)).map(x => x.toString(16).padStart(2, "0")).join("")}`;
 }
-async function decryptWithRotation(value: string, current: string, previous: string) {
-  try { return { token: await decrypt(value, current), migrated: false }; }
-  catch (currentError) {
-    if (!previous || previous === current) throw currentError;
-    return { token: await decrypt(value, previous), migrated: true };
+async function decryptWithRotation(value: string, currentKey: string, previousKey: string) {
+  try {
+    return { token: await decryptWithKey(value, currentKey), migrated: false };
+  } catch (currentError) {
+    if (!previousKey || previousKey === currentKey) throw new Error("No se pudo descifrar el token con la clave actual. Es necesario volver a autorizar la cuenta Meta.");
+    let previousBytes: Uint8Array;
+    try { previousBytes = encryptionKeyBytes(previousKey); } catch { throw new Error("La clave anterior no es válida. Es necesario volver a autorizar la cuenta Meta."); }
+    if (![16, 24, 32].includes(previousBytes.length)) throw new Error("La clave anterior no es AES válida. Es necesario volver a autorizar la cuenta Meta.");
+    try { return { token: await decryptWithKey(value, previousKey), migrated: true }; }
+    catch { throw new Error("No se pudo descifrar el token con ninguna de las claves. Es necesario volver a autorizar la cuenta Meta."); }
   }
 }
 async function graph(path: string, token: string, fields?: Record<string, string>) {
@@ -142,10 +147,12 @@ async function process(db: any, job: any, encryptionKey: string, previousEncrypt
   const recovered = await decryptWithRotation(conn.encrypted_access_token, encryptionKey, previousEncryptionKey);
   const token = recovered.token;
   if (recovered.migrated) {
-    const ciphertext = await encrypt(token, encryptionKey);
-    const { error: migrationError } = await db.from("sm_connections").update({ encrypted_access_token: ciphertext })
-      .eq("workspace_id", job.workspace_id).eq("platform", job.platform).eq("external_account_id", conn.external_account_id);
-    if (migrationError) throw new Error(`Token recuperado con clave anterior, pero no se pudo migrar: ${migrationError.message}`);
+    const migratedCiphertext = await encryptWithKey(token, encryptionKey);
+    const { error: migrationError } = await db.from("sm_connections")
+      .update({ encrypted_access_token: migratedCiphertext })
+      .eq("workspace_id", job.workspace_id).eq("platform", job.platform)
+      .eq("external_account_id", conn.external_account_id);
+    if (migrationError) throw new Error(`Token descifrado con clave anterior, pero no se pudo migrar: ${migrationError.message}`);
   }
   const result = job.platform === "facebook"
     ? await publishFacebook(db, post, conn, token)
@@ -182,6 +189,8 @@ Deno.serve(async (req: Request) => {
   const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY") || "";
   const previousEncryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY_PREVIOUS") || "";
   if (!url || !key || !encryptionKey) return json({ ok: false, code: "SERVER_CONFIG_MISSING" }, 500);
+  const currentBytes = encryptionKeyBytes(encryptionKey);
+  if (![16, 24, 32].includes(currentBytes.length)) return json({ ok: false, code: "CURRENT_ENCRYPTION_KEY_INVALID" }, 500);
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: jobs, error } = await db.rpc("sm_claim_due_publication_jobs", { p_limit: 1 });
   if (error) return json({ ok: false, code: "QUEUE_CLAIM_FAILED", message: error.message }, 500);
