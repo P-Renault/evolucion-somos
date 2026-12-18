@@ -42,6 +42,18 @@ async function encryptToken(value: string, secret: string): Promise<string> {
   const toHex = (bytes: Uint8Array) => Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
   return `v1.${toHex(iv)}.${toHex(new Uint8Array(encrypted))}`;
 }
+
+function keyDiagnostic(secret: string): { valid: boolean; bytes: number | null; format: string } {
+  try {
+    const raw = encryptionKeyBytes(secret);
+    return { valid: [16, 24, 32].includes(raw.length), bytes: raw.length, format:
+      /^(?:hex:|0x)?(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(secret.trim()) ? "hex" :
+      /^[A-Za-z0-9+/]+={0,2}$/.test(secret.trim()) ? "base64-or-text" : "text" };
+  } catch {
+    return { valid: false, bytes: null, format: "invalid" };
+  }
+}
+
 async function decryptWithKeyRotation(value: string, currentKey: string, previousKey: string) {
   try {
     return { token: await decryptToken(value, currentKey), migrated: false };
@@ -189,6 +201,20 @@ Deno.serve(async (req) => {
     const previousEncryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY_PREVIOUS") || "";
     if (!supabaseUrl || !anon || !service || !encryptionKey) {
       return json({ok:false,code:"SERVER_CONFIG_MISSING",message:"Falta configuración interna de Supabase o META_TOKEN_ENCRYPTION_KEY."},500);
+    }
+    const currentKeyInfo = keyDiagnostic(encryptionKey);
+    const previousKeyInfo = previousEncryptionKey ? keyDiagnostic(previousEncryptionKey) : null;
+    if (!currentKeyInfo.valid || (previousKeyInfo && !previousKeyInfo.valid)) {
+      console.error("META_ENCRYPTION_KEY_INVALID", {
+        current: currentKeyInfo,
+        previous: previousKeyInfo,
+      });
+      return json({
+        ok:false,
+        code:"META_ENCRYPTION_KEY_INVALID",
+        message:"La clave de cifrado configurada no tiene una longitud AES válida. Revisa los secretos de Supabase sin compartir sus valores.",
+        key_diagnostics:{ current:currentKeyInfo, previous:previousKeyInfo },
+      },500);
     }
     const authHeader = req.headers.get("Authorization") || "";
     if (!authHeader.startsWith("Bearer ")) return json({ok:false,code:"AUTH_REQUIRED"},401);
