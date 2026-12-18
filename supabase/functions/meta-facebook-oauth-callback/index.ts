@@ -19,13 +19,26 @@ function page(title: string, message: string, ok = false) {
 }
 
 function encryptionKeyBytes(secret: string): Uint8Array {
-  let value = secret.trim();
+  let value = String(secret ?? "").trim();
   if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1).trim();
   if (!value) throw new Error("META_TOKEN_ENCRYPTION_KEY está vacía.");
   const hexValue = value.replace(/^(?:hex:|0x)/i, "");
-  if (/^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) return Uint8Array.from(hexValue.match(/.{2}/g)!.map((b) => parseInt(b, 16)));
-  if (/^[A-Za-z0-9+/]+={0,2}$/.test(value)) { try { const decoded = Uint8Array.from(atob(value), c => c.charCodeAt(0)); if ([16,24,32].includes(decoded.length)) return decoded; } catch { /* UTF-8 fallback */ } }
-  return new TextEncoder().encode(value);
+  // 32 hex chars = 16 bytes; 48 = 24 bytes; 64 = 32 bytes.
+  if (/^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) {
+    return Uint8Array.from(hexValue.match(/.{2}/g)!.map((b) => parseInt(b, 16)));
+  }
+  // Base64 is accepted only when it decodes to a legal AES key size.
+  if (/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
+    try {
+      const decoded = Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+      if ([16, 24, 32].includes(decoded.length)) return decoded;
+    } catch { /* Try UTF-8 below. */ }
+  }
+  const utf8 = new TextEncoder().encode(value);
+  if (![16, 24, 32].includes(utf8.length)) {
+    throw new Error(`Clave AES inválida: ${utf8.length} bytes. Debe representar 16, 24 o 32 bytes.`);
+  }
+  return utf8;
 }
 
 async function encryptToken(token: string, secret: string) {
