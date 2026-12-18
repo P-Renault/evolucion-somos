@@ -1,83 +1,209 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-function corsHeaders(req: Request) {
-  const origin = req.headers.get("origin") || "*";
+/**
+ * NUVORA — Instagram Unified Login
+ * Edge Function: meta-oauth-start
+ *
+ * This function ONLY starts OAuth. The callback is handled by
+ * /functions/v1/meta-oauth-callback.
+ */
+
+const PROVIDER = "instagram_unified_login";
+const STATE_TTL_SECONDS = 600;
+
+function corsHeaders(req: Request): HeadersInit {
+  const origin = req.headers.get("origin");
   return {
-    "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type, x-supabase-api-version",
+    "Access-Control-Allow-Origin": origin || "*",
+    "Access-Control-Allow-Headers":
+      "authorization, apikey, x-client-info, content-type, x-supabase-api-version",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
-    "Content-Type": "application/json",
+    "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
   };
 }
-const json = (req: Request, body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: corsHeaders(req) });
-const hex = (b: Uint8Array) => Array.from(b).map(x => x.toString(16).padStart(2, "0")).join("");
-const randomState = () => hex(crypto.getRandomValues(new Uint8Array(32)));
-async function sha256(s: string) {
-  return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))));
+
+function json(req: Request, body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: corsHeaders(req),
+  });
 }
 
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(req) });
-  if (req.method !== "POST") return json(req, { ok: false, error: "METHOD_NOT_ALLOWED" }, 405);
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function createState(): string {
+  return bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return bytesToHex(new Uint8Array(digest));
+}
+
+function getEnv(...names: string[]): string | undefined {
+  for (const name of names) {
+    const value = Deno.env.get(name)?.trim();
+    if (value) return value;
+  }
+  return undefined;
+}
+
+Deno.serve(async (req: Request): Promise<Response> => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders(req) });
+  }
+
+  if (req.method !== "POST") {
+    return json(req, { ok: false, error: "METHOD_NOT_ALLOWED" }, 405);
+  }
+
   try {
-    const supabaseUrl = Deno.env.get("PROJECT_URL") || Deno.env.get("SUPABASE_URL");
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
-    const serviceKey = Deno.env.get("PROJECT_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    const appId = Deno.env.get("META_APP_ID");
-    const configId = Deno.env.get("META_LOGIN_CONFIG_ID");
-    const redirectUri = (Deno.env.get("META_OAUTH_REDIRECT_URI") ||
-      (supabaseUrl ? `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/meta-oauth-callback` : "")).trim();
-    if (!supabaseUrl || !anonKey || !serviceKey || !appId || !configId || !redirectUri)
-      return json(req, { ok: false, error: "OAUTH_CONFIGURATION_INCOMPLETE" }, 500);
+    const supabaseUrl = getEnv("PROJECT_URL", "SUPABASE_URL");
+    const anonKey = getEnv("SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEY");
+    const serviceRoleKey = getEnv(
+      "PROJECT_SERVICE_ROLE_KEY",
+      "SUPABASE_SERVICE_ROLE_KEY",
+    );
+    const appId = getEnv("META_APP_ID");
+    const configId = getEnv("META_LOGIN_CONFIG_ID");
+    const redirectUri = getEnv("META_OAUTH_REDIRECT_URI") ??
+      (supabaseUrl
+        ? `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/meta-oauth-callback`
+        : undefined);
 
-    const authHeader = req.headers.get("Authorization") || "";
-    if (!authHeader.startsWith("Bearer ")) return json(req, { ok: false, error: "AUTH_REQUIRED" }, 401);
-    const authClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: authData, error: authError } = await authClient.auth.getUser(authHeader.slice(7));
-    if (authError || !authData.user) return json(req, { ok: false, error: "INVALID_SESSION" }, 401);
+    const missing = [
+      ["PROJECT_URL / SUPABASE_URL", supabaseUrl],
+      ["SUPABASE_ANON_KEY / SUPABASE_PUBLISHABLE_KEY", anonKey],
+      ["PROJECT_SERVICE_ROLE_KEY / SUPABASE_SERVICE_ROLE_KEY", serviceRoleKey],
+      ["META_APP_ID", appId],
+      ["META_LOGIN_CONFIG_ID", configId],
+      ["META_OAUTH_REDIRECT_URI", redirectUri],
+    ].filter(([, value]) => !value).map(([name]) => name);
 
-    const body = await req.json().catch(() => ({})) as { workspace_id?: string };
-    const workspaceId = String(body.workspace_id || "").trim();
-    if (!workspaceId) return json(req, { ok: false, error: "WORKSPACE_REQUIRED" }, 400);
+    if (missing.length) {
+      console.error("IG_OAUTH_START_CONFIG_MISSING", { missing });
+      return json(req, {
+        ok: false,
+        error: "OAUTH_CONFIGURATION_INCOMPLETE",
+        missing,
+      }, 500);
+    }
 
-    const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data: member, error: memberError } = await db.from("sm_members")
-      .select("workspace_id,user_id").eq("workspace_id", workspaceId)
-      .eq("user_id", authData.user.id).maybeSingle();
-    if (memberError) {
-      console.error("IG_OAUTH_START_MEMBER_LOOKUP_ERROR", memberError.message);
+    // Validate the caller's Supabase session.
+    const authHeader = req.headers.get("Authorization") ?? "";
+    const bearer = authHeader.match(/^Bearer\s+(.+)$/i)?.[1];
+    if (!bearer) {
+      return json(req, { ok: false, error: "AUTH_REQUIRED" }, 401);
+    }
+
+    const authClient = createClient(supabaseUrl!, anonKey!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${bearer}` } },
+    });
+
+    const { data: authData, error: authError } =
+      await authClient.auth.getUser(bearer);
+
+    if (authError || !authData.user) {
+      console.warn("IG_OAUTH_START_INVALID_SESSION", {
+        message: authError?.message ?? "No authenticated user",
+      });
+      return json(req, { ok: false, error: "INVALID_SESSION" }, 401);
+    }
+
+    const body = await req.json().catch(() => ({})) as {
+      workspace_id?: string;
+      workspaceId?: string;
+    };
+    const workspaceId = String(body.workspace_id ?? body.workspaceId ?? "").trim();
+
+    if (!workspaceId) {
+      return json(req, { ok: false, error: "WORKSPACE_REQUIRED" }, 400);
+    }
+
+    const db = createClient(supabaseUrl!, serviceRoleKey!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    // Verify that the authenticated user belongs to the requested workspace.
+    const { data: membership, error: membershipError } = await db
+      .from("sm_members")
+      .select("workspace_id,user_id")
+      .eq("workspace_id", workspaceId)
+      .eq("user_id", authData.user.id)
+      .maybeSingle();
+
+    if (membershipError) {
+      console.error("IG_OAUTH_START_MEMBERSHIP_ERROR", {
+        code: membershipError.code,
+        message: membershipError.message,
+      });
       return json(req, { ok: false, error: "MEMBERSHIP_LOOKUP_FAILED" }, 500);
     }
-    if (!member) return json(req, { ok: false, error: "WORKSPACE_FORBIDDEN" }, 403);
 
-    const state = randomState();
+    if (!membership) {
+      return json(req, { ok: false, error: "WORKSPACE_FORBIDDEN" }, 403);
+    }
+
+    const state = createState();
+    const stateHash = await sha256Hex(state);
+    const expiresAt = new Date(Date.now() + STATE_TTL_SECONDS * 1000).toISOString();
+
     const { error: stateError } = await db.from("sm_oauth_states").insert({
-      state_hash: await sha256(state), workspace_id: workspaceId, user_id: authData.user.id,
-      provider: "instagram_unified_login", expires_at: new Date(Date.now() + 600000).toISOString(),
+      state_hash: stateHash,
+      workspace_id: workspaceId,
+      user_id: authData.user.id,
+      provider: PROVIDER,
+      expires_at: expiresAt,
     });
+
     if (stateError) {
-      console.error("IG_OAUTH_STATE_CREATE_FAILED", stateError.message);
+      console.error("IG_OAUTH_STATE_CREATE_FAILED", {
+        code: stateError.code,
+        message: stateError.message,
+        details: stateError.details,
+      });
       return json(req, { ok: false, error: "STATE_CREATE_FAILED" }, 500);
     }
 
-    const authUrl = new URL("https://www.facebook.com/dialog/oauth");
-    authUrl.searchParams.set("client_id", appId);
-    authUrl.searchParams.set("config_id", configId);
-    authUrl.searchParams.set("redirect_uri", redirectUri);
-    authUrl.searchParams.set("state", state);
-    authUrl.searchParams.set("response_type", "code");
-    authUrl.searchParams.set("override_default_response_type", "true");
-    console.info("IG_OAUTH_AUTHORIZATION_URL_CREATED", {
-      host: authUrl.hostname, path: authUrl.pathname,
-      redirect_uri: redirectUri, provider: "instagram_unified_login",
+    // Keep the same Meta Login for Business config-based flow expected by
+    // the existing callback: code + state are returned to meta-oauth-callback.
+    const authorizationUrl = new URL("https://www.facebook.com/dialog/oauth");
+    authorizationUrl.searchParams.set("client_id", appId!);
+    authorizationUrl.searchParams.set("config_id", configId!);
+    authorizationUrl.searchParams.set("redirect_uri", redirectUri!);
+    authorizationUrl.searchParams.set("state", state);
+    authorizationUrl.searchParams.set("response_type", "code");
+    authorizationUrl.searchParams.set("override_default_response_type", "true");
+
+    console.info("IG_OAUTH_START_CREATED", {
+      user_id: authData.user.id,
+      workspace_id: workspaceId,
+      provider: PROVIDER,
+      redirect_uri: redirectUri,
+      state_expires_at: expiresAt,
     });
-    return json(req, { ok: true, authorization_url: authUrl.toString(), url: authUrl.toString(), expires_in: 600 });
-  } catch (e) {
-    console.error("IG_OAUTH_START_ERROR", e instanceof Error ? e.message : "unknown");
+
+    const url = authorizationUrl.toString();
+    return json(req, {
+      ok: true,
+      authorization_url: url,
+      url,
+      state_expires_in: STATE_TTL_SECONDS,
+    });
+  } catch (error) {
+    console.error("IG_OAUTH_START_UNHANDLED", {
+      message: error instanceof Error ? error.message : "Unknown error",
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
     return json(req, { ok: false, error: "INTERNAL_ERROR" }, 500);
   }
 });
