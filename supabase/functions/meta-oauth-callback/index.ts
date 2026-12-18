@@ -1,7 +1,6 @@
 
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { encryptMetaToken } from "../_shared/meta-token-crypto.ts";
 
 /* =========================================================
    CONFIGURACIÓN Y UTILIDADES
@@ -100,6 +99,51 @@ function page(
 /* =========================================================
    CIFRADO DEL TOKEN
 ========================================================= */
+
+
+function cleanEncryptionSecret(secret: string): string {
+  let value = String(secret ?? "").trim();
+  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    value = value.slice(1, -1).trim();
+  }
+  return value;
+}
+
+function encryptionKeyBytes(secret: string): Uint8Array {
+  const value = cleanEncryptionSecret(secret);
+  if (!value) throw new Error("META_TOKEN_ENCRYPTION_KEY está vacía.");
+  const hexValue = value.replace(/^(?:hex:|0x)/i, "");
+  if (/^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) {
+    return Uint8Array.from(hexValue.match(/.{2}/g)!.map((b) => parseInt(b, 16)));
+  }
+  if (/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
+    try {
+      const decoded = Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+      if ([16, 24, 32].includes(decoded.length)) return decoded;
+    } catch { /* use UTF-8 below */ }
+  }
+  const raw = new TextEncoder().encode(value);
+  if (![16, 24, 32].includes(raw.length)) {
+    throw new Error(`Clave AES inválida: ${raw.length} bytes. Debe representar 16, 24 o 32 bytes.`);
+  }
+  return raw;
+}
+
+function bytesToHex(value: Uint8Array): string {
+  return Array.from(value).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function encryptMetaToken(token: string, secret: string): Promise<string> {
+  const raw = encryptionKeyBytes(secret);
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    new TextEncoder().encode(token),
+  );
+  return `v1.${bytesToHex(iv)}.${bytesToHex(new Uint8Array(encrypted))}`;
+}
 
 async function encryptToken(token: string, secret: string): Promise<string> {
   return await encryptMetaToken(token, secret);
@@ -639,5 +683,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
   }
 });
+
 
 
