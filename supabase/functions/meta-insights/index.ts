@@ -194,7 +194,19 @@ async function instagramGraph(path: string, token: string, params: Record<string
   try {
     const response = await fetch(url,{signal:controller.signal});
     const body = await response.json().catch(()=>({}));
-    if(!response.ok || body?.error) throw new Error(body?.error?.message || `Meta Graph API HTTP ${response.status}`);
+    if(!response.ok || body?.error) {
+      const metaError = body?.error || {};
+      const diagnostic = {
+        http_status: response.status,
+        code: metaError.code ?? null,
+        error_subcode: metaError.error_subcode ?? null,
+        type: metaError.type ?? null,
+        fbtrace_id: metaError.fbtrace_id ?? null,
+        message: metaError.message || `Meta Graph API HTTP ${response.status}`,
+      };
+      console.error("META_INSTAGRAM_GRAPH_ERROR", diagnostic);
+      throw new Error(JSON.stringify(diagnostic));
+    }
     return body;
   } catch(error) {
     if(error instanceof Error && error.name==="AbortError") throw new Error("Meta tardó más de 10 segundos en responder a Instagram.");
@@ -250,12 +262,9 @@ async function instagramMediaInsights(token:string,mediaId:string) {
 const day = (d: Date) => d.toISOString().slice(0,10);
 
 Deno.serve(async (req) => {
-  let diagnosticStage = "request_received";
-  const diagnosticId = crypto.randomUUID();
   if (req.method === "OPTIONS") return new Response(null,{status:204,headers:cors});
   if (req.method !== "POST") return json({ok:false,code:"METHOD_NOT_ALLOWED"},405);
   try {
-    diagnosticStage = "read_environment";
     const supabaseUrl = Deno.env.get("PROJECT_URL") || "";
     const service = Deno.env.get("PROJECT_SERVICE_ROLE_KEY") || "";
     const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY") || "";
@@ -263,26 +272,20 @@ Deno.serve(async (req) => {
     if (!supabaseUrl || !service || !encryptionKey) {
       return json({ok:false,code:"SERVER_CONFIG_MISSING",message:"Falta configuración interna de Supabase o META_TOKEN_ENCRYPTION_KEY."},500);
     }
-    diagnosticStage = "validate_authorization";
     const authHeader = req.headers.get("Authorization") || "";
     if (!authHeader.startsWith("Bearer ")) return json({ok:false,code:"AUTH_REQUIRED"},401);
-    diagnosticStage = "validate_user_session";
     const auth = createClient(supabaseUrl,service,{auth:{persistSession:false,autoRefreshToken:false}});
     const {data:userData,error:userError}=await auth.auth.getUser(authHeader.slice(7));
     if(userError || !userData.user) return json({ok:false,code:"INVALID_SESSION"},401);
-    diagnosticStage = "parse_request";
     const body = await req.json().catch(()=>({}));
     const workspaceId = typeof body.workspace_id === "string" ? body.workspace_id : "";
     if(!workspaceId) return json({ok:false,code:"WORKSPACE_REQUIRED",message:"No se recibió workspace_id."},400);
-    diagnosticStage = "create_database_client";
     const db = createClient(supabaseUrl,service,{auth:{persistSession:false,autoRefreshToken:false}});
-    diagnosticStage = "check_workspace_membership";
     const {data:member,error:memberError}=await db.from("sm_members").select("id")
       .eq("workspace_id",workspaceId).eq("user_id",userData.user.id).maybeSingle();
     if(memberError) return json({ok:false,code:"MEMBERSHIP_QUERY_FAILED",message:memberError.message},500);
     if(!member) return json({ok:false,code:"WORKSPACE_FORBIDDEN"},403);
 
-    diagnosticStage = "load_meta_connections";
     const {data:connections,error:connError}=await db.from("sm_connections")
       .select("platform,external_account_id,account_name,encrypted_access_token,scopes,status")
       .eq("workspace_id",workspaceId).eq("status","connected")
@@ -298,21 +301,16 @@ Deno.serve(async (req) => {
     const errors:any[]=[];
     const warnings:any[]=[];
 
-    diagnosticStage = "sync_meta_accounts";
     await Promise.all(connections.map(async (conn) => {
-      let accountStage = "validate_encrypted_token";
       try {
         if(!conn.encrypted_access_token) throw new Error("La conexión no contiene token cifrado.");
-        accountStage = "decrypt_meta_token";
         const recovered = await decryptMetaTokenWithRotation(
           conn.encrypted_access_token,
           encryptionKey,
           previousEncryptionKey,
         );
-        accountStage = "token_recovered";
         const token = recovered.token;
         if (recovered.migrated) {
-          accountStage = "migrate_encrypted_token";
           const migratedCiphertext = await encryptMetaToken(token, encryptionKey);
           const { error: migrationError } = await db.from("sm_connections")
             .update({ encrypted_access_token: migratedCiphertext })
@@ -324,20 +322,30 @@ Deno.serve(async (req) => {
           }
           console.info("META_TOKEN_REENCRYPTED", { platform: conn.platform, account_suffix: String(conn.external_account_id).slice(-4) });
         }
-        accountStage = "fetch_meta_profile";
         const id = String(conn.external_account_id);
         let profile:any={};
         if(conn.platform==="instagram") {
           let permissionCheck:any={ok:false,permissions:[],error:null};
           try {
             const permissionPayload=await instagramGraph("me/permissions",token);
-            permissionCheck={ok:true,permissions:(permissionPayload.data||[]).map((p:any)=>({permission:p.permission,status:p.status}))};
+            const permissionRows = Array.isArray(permissionPayload.data) ? permissionPayload.data : [];
+            permissionCheck = {
+              ok: true,
+              permissions: permissionRows.map((p:any)=>({permission:p.permission,status:p.status})),
+              insights_granted: permissionRows.some((p:any)=>p.permission === "instagram_manage_insights" && p.status === "granted"),
+            };
+            if (!permissionCheck.insights_granted) {
+              warnings.push({
+                platform: "instagram",
+                stage: "permissions",
+                code: "INSTAGRAM_INSIGHTS_PERMISSION_NOT_GRANTED",
+                message: "El token consultado no tiene instagram_manage_insights con estado granted. Las métricas de cuenta pueden ser rechazadas por Meta.",
+              });
+            }
           } catch(e) { permissionCheck.error=e instanceof Error?e.message:String(e); }
 
-          accountStage = "instagram_profile";
           profile=await instagramGraph(id,token,{fields:"id,username,name,followers_count,media_count"});
           const metricNames=["reach","profile_views","total_interactions","views"];
-          accountStage = "instagram_account_insights";
           const accountInsights=await instagramAccountInsights(token,id,metricNames,since,until);
           const values:any=accountInsights.values;
           const metricErrors:any[]=accountInsights.errors;
@@ -354,7 +362,6 @@ Deno.serve(async (req) => {
             raw:{profile,permissions:permissionCheck,insights:values,metric_errors:metricErrors},
             fetched_at:new Date().toISOString()
           };
-          accountStage = "save_instagram_account_insights";
           const {error}=await db.from("sm_account_insights_daily").upsert(row,{onConflict:"workspace_id,platform,external_account_id,metric_date"});
           if(error) throw new Error("No se guardaron métricas de Instagram: "+error.message);
           accountResults.push({platform:"instagram",account:id,metrics:row,diagnostics:{permissions:permissionCheck,metric_errors:metricErrors}});
@@ -384,11 +391,8 @@ Deno.serve(async (req) => {
             warnings.push({platform:"instagram",stage:"publicaciones",message:postSyncError instanceof Error?postSyncError.message:String(postSyncError)});
           }
         } else {
-          accountStage = "facebook_profile";
           profile = await graph(id,token,{fields:"id,name,followers_count"});
-          accountStage = "facebook_account_insights";
-          // Graph API v26: use current media-view metrics instead of retired/invalid impression names.
-          const names = ["page_media_view","page_post_engagements","page_views_total","page_daily_follows","page_daily_unfollows_unique"];
+          const names = ["page_impressions","page_post_engagements","page_views_total","page_total_media_view","page_daily_follows","page_daily_unfollows"];
           const values:any={};
           const facebookMetricErrors:any[]=[];
           for(const name of names) {
@@ -399,14 +403,11 @@ Deno.serve(async (req) => {
           const row = {
             workspace_id:workspaceId,platform:"facebook",external_account_id:id,metric_date:until,
             followers:Number(profile.followers_count ?? 0),reach:null,
-            // page_media_view counts content displays/plays; it is not legacy page_impressions.
-            impressions:null,profile_views:values.page_views_total,
+            impressions:values.page_impressions,profile_views:values.page_views_total,
             accounts_engaged:values.page_post_engagements,total_interactions:values.page_post_engagements,
-            views:values.page_media_view,followers_gained:values.page_daily_follows,followers_lost:values.page_daily_unfollows_unique,
+            views:values.page_total_media_view,followers_gained:values.page_daily_follows,followers_lost:values.page_daily_unfollows,
             raw:{profile,insights:values,metric_errors:facebookMetricErrors},fetched_at:new Date().toISOString()
           };
-          accountStage = "save_instagram_account_insights";
-          accountStage = "save_facebook_account_insights";
           const {error}=await db.from("sm_account_insights_daily").upsert(row,{onConflict:"workspace_id,platform,external_account_id,metric_date"});
           if(error) throw new Error("No se guardaron métricas de Facebook: "+error.message);
           accountResults.push({platform:"facebook",account:id,metrics:row,diagnostics:{metric_errors:facebookMetricErrors}});
@@ -415,13 +416,13 @@ Deno.serve(async (req) => {
           try {
             const posts=await graph(`${id}/posts`,token,{fields:"id,permalink_url,created_time,message",limit:"30"});
             for(const item of (posts.data||[])) {
-              const namesPost=["post_media_view","post_clicks","post_reactions_like_total"];
+              const namesPost=["post_media_view","post_clicks","post_reactions_like_total","post_impressions"];
               const vals:any={};
               for(const name of namesPost) vals[name]=await metric(token,String(item.id),name,"lifetime");
               const post={
                 workspace_id:workspaceId,platform:"facebook",external_account_id:id,external_post_id:String(item.id),
                 permalink_url:item.permalink_url||null,published_at:item.created_time||null,media_type:"POST",
-                impressions:null,views:vals.post_media_view,likes:vals.post_reactions_like_total,
+                impressions:vals.post_impressions,views:vals.post_media_view,likes:vals.post_reactions_like_total,
                 clicks:vals.post_clicks,total_interactions:null,raw:{post:item,insights:vals},fetched_at:new Date().toISOString()
               };
               const {error:postError}=await db.from("sm_post_insights").upsert(post,{onConflict:"workspace_id,platform,external_post_id"});
@@ -436,21 +437,17 @@ Deno.serve(async (req) => {
         const message = e instanceof Error ? e.message : String(e);
         console.error("META_INSIGHTS_ACCOUNT_ERROR", {
           platform: conn.platform,
-          stage: accountStage,
-          diagnostic_id: diagnosticId,
           account_suffix: String(conn.external_account_id).slice(-4),
           message,
         });
         errors.push({platform:conn.platform,account:conn.external_account_id,message});
       }
     }));
-    diagnosticStage = "response_success";
-    return json({ok:errors.length===0,partial:errors.length>0||warnings.length>0,diagnostic_id:diagnosticId,workspace_id:workspaceId,period:{since,until},
+    return json({ok:errors.length===0,partial:errors.length>0||warnings.length>0,workspace_id:workspaceId,period:{since,until},
       accounts_synced:accountResults.length,posts_synced:postResults.length,accounts:accountResults,errors,warnings,
       fetched_at:new Date().toISOString()});
   } catch(e) {
-    const safeMessage = e instanceof Error ? e.message : String(e);
-    console.error("META_INSIGHTS_FATAL", { diagnostic_id: diagnosticId, stage: diagnosticStage, error_name: e instanceof Error ? e.name : "UnknownError", message: safeMessage });
-    return json({ok:false,code:"INTERNAL_ERROR",diagnostic_id:diagnosticId,stage:diagnosticStage,message:safeMessage},500);
+    console.error("META_INSIGHTS_ERROR",e);
+    return json({ok:false,code:"INTERNAL_ERROR",message:e instanceof Error?e.message:String(e)},500);
   }
 });
