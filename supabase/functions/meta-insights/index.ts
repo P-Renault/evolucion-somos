@@ -33,6 +33,24 @@ async function decryptToken(value: string, secret: string): Promise<string> {
   const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: hexToBytes(parts[1]) }, key, hexToBytes(parts[2]));
   return new TextDecoder().decode(clear);
 }
+async function encryptToken(value: string, secret: string): Promise<string> {
+  const raw = encryptionKeyBytes(secret);
+  if (![16, 24, 32].includes(raw.length)) throw new Error("La clave de cifrado debe contener 16, 24 o 32 bytes.");
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
+  const toHex = (bytes: Uint8Array) => Array.from(bytes).map(b => b.toString(16).padStart(2, "0")).join("");
+  return `v1.${toHex(iv)}.${toHex(new Uint8Array(encrypted))}`;
+}
+async function decryptWithKeyRotation(value: string, currentKey: string, previousKey: string) {
+  try {
+    return { token: await decryptToken(value, currentKey), migrated: false };
+  } catch (currentError) {
+    if (!previousKey || previousKey === currentKey) throw currentError;
+    const token = await decryptToken(value, previousKey);
+    return { token, migrated: true };
+  }
+}
 async function graph(path: string, token: string, params: Record<string,string> = {}) {
   const url = new URL(`https://graph.facebook.com/${VERSION}/${path.replace(/^\//,"")}`);
   for (const [k,v] of Object.entries(params)) url.searchParams.set(k,v);
@@ -168,6 +186,7 @@ Deno.serve(async (req) => {
     const anon = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
     const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
     const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY") || "";
+    const previousEncryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY_PREVIOUS") || "";
     if (!supabaseUrl || !anon || !service || !encryptionKey) {
       return json({ok:false,code:"SERVER_CONFIG_MISSING",message:"Falta configuración interna de Supabase o META_TOKEN_ENCRYPTION_KEY."},500);
     }
@@ -203,7 +222,24 @@ Deno.serve(async (req) => {
     await Promise.all(connections.map(async (conn) => {
       try {
         if(!conn.encrypted_access_token) throw new Error("La conexión no contiene token cifrado.");
-        const token = await decryptToken(conn.encrypted_access_token,encryptionKey);
+        const recovered = await decryptWithKeyRotation(
+          conn.encrypted_access_token,
+          encryptionKey,
+          previousEncryptionKey,
+        );
+        const token = recovered.token;
+        if (recovered.migrated) {
+          const migratedCiphertext = await encryptToken(token, encryptionKey);
+          const { error: migrationError } = await db.from("sm_connections")
+            .update({ encrypted_access_token: migratedCiphertext })
+            .eq("workspace_id", workspaceId)
+            .eq("platform", conn.platform)
+            .eq("external_account_id", conn.external_account_id);
+          if (migrationError) {
+            throw new Error(`Token ${conn.platform} descifrado con clave anterior, pero no se pudo migrar: ${migrationError.message}`);
+          }
+          console.info("META_TOKEN_REENCRYPTED", { platform: conn.platform, account_suffix: String(conn.external_account_id).slice(-4) });
+        }
         const id = String(conn.external_account_id);
         let profile:any={};
         if(conn.platform==="instagram") {
