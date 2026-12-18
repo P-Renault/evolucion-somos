@@ -1,18 +1,136 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { decryptMetaTokenWithRotation, encryptMetaToken } from "../_shared/meta-token-crypto.ts";
+
+function cleanSecret(secret: string): string {
+  let value = String(secret ?? "").trim();
+  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+    value = value.slice(1, -1).trim();
+  }
+  return value;
+}
+
+function keyCandidates(secret: string): Uint8Array[] {
+  const value = cleanSecret(secret);
+  if (!value) throw new Error("META_TOKEN_ENCRYPTION_KEY está vacía.");
+  const candidates: Uint8Array[] = [];
+  const add = (bytes: Uint8Array) => {
+    if ([16, 24, 32].includes(bytes.length) && !candidates.some((x) =>
+      x.length === bytes.length && x.every((v, i) => v === bytes[i]))) candidates.push(bytes);
+  };
+  const hexValue = value.replace(/^(?:hex:|0x)/i, "");
+  if (/^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) {
+    add(Uint8Array.from(hexValue.match(/.{2}/g)!.map((b) => parseInt(b, 16))));
+    // Legacy deployments treated hex text itself as raw UTF-8 AES material.
+    add(new TextEncoder().encode(value));
+    return candidates;
+  }
+  if (/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
+    try {
+      const decoded = Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+      add(decoded);
+    } catch { /* fall through to UTF-8 */ }
+  }
+  add(new TextEncoder().encode(value));
+  if (!candidates.length) {
+    const length = new TextEncoder().encode(value).length;
+    throw new Error(`Clave AES inválida: ${length} bytes. Debe representar 16, 24 o 32 bytes.`);
+  }
+  return candidates;
+}
+
+function hexToBytes(value: string): Uint8Array {
+  if (!/^(?:[0-9a-f]{2})+$/i.test(value)) throw new Error("Formato hexadecimal de token cifrado inválido.");
+  return Uint8Array.from(value.match(/.{2}/g)!.map((x) => parseInt(x, 16)));
+}
+function toHex(value: Uint8Array): string {
+  return Array.from(value).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function decryptWithCandidates(ciphertext: string, candidates: Uint8Array[]): Promise<string> {
+  const parts = ciphertext.split(".");
+  if (parts.length !== 3 || parts[0] !== "v1") throw new Error("Formato de token cifrado no compatible.");
+  const iv = hexToBytes(parts[1]);
+  const encrypted = hexToBytes(parts[2]);
+  if (iv.length !== 12) throw new Error("Vector IV AES-GCM inválido.");
+  let lastError: unknown;
+  for (const raw of candidates) {
+    try {
+      const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+      const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, encrypted);
+      return new TextDecoder().decode(clear);
+    } catch (error) { lastError = error; }
+  }
+  throw lastError instanceof Error ? lastError : new Error("No se pudo descifrar el token Meta.");
+}
+
+export async function encryptMetaToken(token: string, secret: string): Promise<string> {
+  const raw = keyCandidates(secret)[0];
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(token));
+  return `v1.${toHex(iv)}.${toHex(new Uint8Array(encrypted))}`;
+}
+
+export async function decryptMetaTokenWithRotation(
+  ciphertext: string,
+  currentSecret: string,
+  previousSecret = "",
+): Promise<{ token: string; migrated: boolean; keyFormat: "current" | "legacy-current" | "previous" | "legacy-previous" }> {
+  const currentCandidates = keyCandidates(currentSecret);
+  try {
+    const token = await decryptWithCandidates(ciphertext, [currentCandidates[0]]);
+    return { token, migrated: false, keyFormat: "current" };
+  } catch {
+    if (currentCandidates.length > 1) {
+      try {
+        const token = await decryptWithCandidates(ciphertext, currentCandidates.slice(1));
+        return { token, migrated: true, keyFormat: "legacy-current" };
+      } catch { /* try a valid previous key */ }
+    }
+    if (previousSecret && cleanSecret(previousSecret) !== cleanSecret(currentSecret)) {
+      let previousCandidates: Uint8Array[] = [];
+      try { previousCandidates = keyCandidates(previousSecret); }
+      catch (error) {
+        console.warn("META_PREVIOUS_ENCRYPTION_KEY_IGNORED", {
+          reason: error instanceof Error ? error.message : "Clave anterior inválida",
+        });
+      }
+      if (previousCandidates.length) {
+        try {
+          const token = await decryptWithCandidates(ciphertext, [previousCandidates[0]]);
+          return { token, migrated: true, keyFormat: "previous" };
+        } catch {
+          if (previousCandidates.length > 1) {
+            try {
+              const token = await decryptWithCandidates(ciphertext, previousCandidates.slice(1));
+              return { token, migrated: true, keyFormat: "legacy-previous" };
+            } catch { /* return a controlled error below */ }
+          }
+        }
+      }
+    }
+    throw new Error("TOKEN_DECRYPTION_FAILED: el token no se pudo descifrar con la clave actual ni con los formatos heredados compatibles. Si fue cifrado con una clave distinta que ya no está disponible, será necesario renovar la autorización Meta para guardar un token nuevo.");
+  }
+}
+
 
 const GRAPH = Deno.env.get("META_GRAPH_VERSION") || "v27.0";
 const SIGNED_URL_TTL = 86400;
-function equal(a: string, b: string) {
-  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
-  if (x.length !== y.length) return false;
-  let n = 0;
-  for (let i = 0; i < x.length; i++) n |= x[i] ^ y[i];
-  return n === 0;
-}
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
 });
+const bytes = (hex: string) => {
+  if (!/^(?:[0-9a-f]{2})+$/i.test(hex)) throw new Error("Formato hexadecimal inválido.");
+  return Uint8Array.from(hex.match(/.{2}/g)!.map((v) => parseInt(v, 16)));
+};
+function equal(a: string, b: string) {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
+  if (x.length !== y.length) return false;
+  let n = 0; for (let i = 0; i < x.length; i++) n |= x[i] ^ y[i];
+  return n === 0;
+}
+async function decrypt(value: string, secret: string, previousSecret = ""): Promise<string> {
+  return (await decryptMetaTokenWithRotation(value, secret, previousSecret)).token;
+}
 async function graph(path: string, token: string, fields?: Record<string, string>) {
   const url = new URL(`https://graph.facebook.com/${GRAPH}/${path.replace(/^\/+/, "")}`);
   const init: RequestInit = {};
@@ -90,7 +208,7 @@ async function attempt(db: any, job: any, outcome: string, error?: any) {
     attempt_number: job.attempts,
   });
 }
-async function process(db: any, job: any, encryptionKey: string, previousEncryptionKey: string) {
+async function process(db: any, job: any, encryptionKey: string, previousEncryptionKey = "") {
   await attempt(db, job, "started");
   const { data: post, error: postErr } = await db.from("social_publication_calendar").select("*").eq("id", job.publication_id).single();
   if (postErr || !post) throw new Error(`No se encontró la publicación: ${postErr?.message || "sin datos"}`);
@@ -99,20 +217,11 @@ async function process(db: any, job: any, encryptionKey: string, previousEncrypt
     return { skipped: true };
   }
   const { data: conn, error: connErr } = await db.from("sm_connections")
-    .select("id,external_account_id,encrypted_access_token,status")
+    .select("external_account_id,encrypted_access_token,status")
     .eq("workspace_id", job.workspace_id).eq("platform", job.platform).eq("status", "connected")
     .order("connected_at", { ascending: false }).limit(1).maybeSingle();
   if (connErr || !conn?.encrypted_access_token) throw new Error(`No existe conexión activa de ${job.platform} con token válido.`);
-  const recovered = await decryptMetaTokenWithRotation(conn.encrypted_access_token, encryptionKey, previousEncryptionKey);
-  const token = recovered.token;
-  if (recovered.migrated) {
-    const migratedCiphertext = await encryptMetaToken(token, encryptionKey);
-    const { error: migrationError } = await db.from("sm_connections")
-      .update({ encrypted_access_token: migratedCiphertext, last_error: null, last_verified_at: new Date().toISOString() })
-      .eq("id", conn.id).eq("workspace_id", job.workspace_id);
-    if (migrationError) throw new Error(`Token Meta descifrado pero no se pudo migrar al formato actual: ${migrationError.message}`);
-    console.info("META_TOKEN_REENCRYPTED_BY_PUBLICATION_WORKER", { platform: job.platform, account_suffix: String(conn.external_account_id).slice(-4), key_format: recovered.keyFormat });
-  }
+  const token = await decrypt(conn.encrypted_access_token, encryptionKey, previousEncryptionKey);
   const result = job.platform === "facebook"
     ? await publishFacebook(db, post, conn, token)
     : await publishInstagram(db, post, conn, token);
@@ -144,7 +253,7 @@ Deno.serve(async (req: Request) => {
   const secret = Deno.env.get("SM_PUBLICATION_WORKER_SECRET") || "";
   const bearer = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!secret || !bearer || !equal(secret, bearer)) return json({ ok: false, code: "UNAUTHORIZED_WORKER" }, 401);
-  const url = Deno.env.get("PROJECT_URL") || "", key = Deno.env.get("PROJECT_SERVICE_ROLE_KEY") || "";
+  const url = Deno.env.get("PROJECT_URL") || Deno.env.get("SUPABASE_URL") || "", key = Deno.env.get("PROJECT_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY") || "";
   const previousEncryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY_PREVIOUS") || "";
   if (!url || !key || !encryptionKey) return json({ ok: false, code: "SERVER_CONFIG_MISSING" }, 500);
