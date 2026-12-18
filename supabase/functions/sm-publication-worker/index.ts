@@ -29,10 +29,25 @@ async function decrypt(value: string, secret: string) {
   const p = value.split(".");
   if (p.length !== 3 || p[0] !== "v1") throw new Error("Formato de token cifrado no compatible.");
   const raw = encryptionKeyBytes(secret);
-  if (![16, 24, 32].includes(raw.length)) throw new Error("META_TOKEN_ENCRYPTION_KEY debe tener 16, 24 o 32 bytes.");
+  if (![16, 24, 32].includes(raw.length)) throw new Error("La clave de descifrado no tiene una longitud AES válida.");
   const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
   const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(p[1]) }, key, bytes(p[2]));
   return new TextDecoder().decode(clear);
+}
+async function encrypt(value: string, secret: string) {
+  const raw = encryptionKeyBytes(secret);
+  if (![16, 24, 32].includes(raw.length)) throw new Error("La clave de cifrado no tiene una longitud AES válida.");
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
+  return `v1.${Array.from(iv).map(x=>x.toString(16).padStart(2,"0")).join("")}.${Array.from(new Uint8Array(encrypted)).map(x=>x.toString(16).padStart(2,"0")).join("")}`;
+}
+async function decryptWithRotation(value: string, current: string, previous: string) {
+  try { return { token: await decrypt(value, current), migrated: false }; }
+  catch (currentError) {
+    if (!previous || previous === current) throw currentError;
+    return { token: await decrypt(value, previous), migrated: true };
+  }
 }
 async function graph(path: string, token: string, fields?: Record<string, string>) {
   const url = new URL(`https://graph.facebook.com/${GRAPH}/${path.replace(/^\/+/, "")}`);
@@ -111,7 +126,7 @@ async function attempt(db: any, job: any, outcome: string, error?: any) {
     attempt_number: job.attempts,
   });
 }
-async function process(db: any, job: any, encryptionKey: string) {
+async function process(db: any, job: any, encryptionKey: string, previousEncryptionKey: string) {
   await attempt(db, job, "started");
   const { data: post, error: postErr } = await db.from("social_publication_calendar").select("*").eq("id", job.publication_id).single();
   if (postErr || !post) throw new Error(`No se encontró la publicación: ${postErr?.message || "sin datos"}`);
@@ -124,7 +139,14 @@ async function process(db: any, job: any, encryptionKey: string) {
     .eq("workspace_id", job.workspace_id).eq("platform", job.platform).eq("status", "connected")
     .order("connected_at", { ascending: false }).limit(1).maybeSingle();
   if (connErr || !conn?.encrypted_access_token) throw new Error(`No existe conexión activa de ${job.platform} con token válido.`);
-  const token = await decrypt(conn.encrypted_access_token, encryptionKey);
+  const recovered = await decryptWithRotation(conn.encrypted_access_token, encryptionKey, previousEncryptionKey);
+  const token = recovered.token;
+  if (recovered.migrated) {
+    const ciphertext = await encrypt(token, encryptionKey);
+    const { error: migrationError } = await db.from("sm_connections").update({ encrypted_access_token: ciphertext })
+      .eq("workspace_id", job.workspace_id).eq("platform", job.platform).eq("external_account_id", conn.external_account_id);
+    if (migrationError) throw new Error(`Token recuperado con clave anterior, pero no se pudo migrar: ${migrationError.message}`);
+  }
   const result = job.platform === "facebook"
     ? await publishFacebook(db, post, conn, token)
     : await publishInstagram(db, post, conn, token);
@@ -158,13 +180,14 @@ Deno.serve(async (req: Request) => {
   if (!secret || !bearer || !equal(secret, bearer)) return json({ ok: false, code: "UNAUTHORIZED_WORKER" }, 401);
   const url = Deno.env.get("SUPABASE_URL") || "", key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY") || "";
+  const previousEncryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY_PREVIOUS") || "";
   if (!url || !key || !encryptionKey) return json({ ok: false, code: "SERVER_CONFIG_MISSING" }, 500);
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: jobs, error } = await db.rpc("sm_claim_due_publication_jobs", { p_limit: 1 });
   if (error) return json({ ok: false, code: "QUEUE_CLAIM_FAILED", message: error.message }, 500);
   const results: any[] = [];
   for (const job of jobs || []) {
-    try { results.push({ job_id: job.id, ...(await process(db, job, encryptionKey)) }); }
+    try { results.push({ job_id: job.id, ...(await process(db, job, encryptionKey, previousEncryptionKey)) }); }
     catch (e) {
       const message = e instanceof Error ? e.message : String(e), terminal = job.attempts >= job.max_attempts;
       const wait = Math.min(60, 2 ** Math.max(1, job.attempts));
