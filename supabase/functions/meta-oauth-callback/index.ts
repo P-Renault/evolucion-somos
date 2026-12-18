@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { encryptMetaToken } from "../_shared/meta-token-crypto.ts";
 
 /* =========================================================
    CONFIGURACIÓN Y UTILIDADES
@@ -97,60 +98,6 @@ function page(
 /* =========================================================
    CIFRADO DEL TOKEN
 ========================================================= */
-
-function encryptionKeyBytes(secret: string): Uint8Array {
-  let value = String(secret ?? "").trim();
-  if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1).trim();
-  if (!value) throw new Error("META_TOKEN_ENCRYPTION_KEY está vacía.");
-  const hexValue = value.replace(/^(?:hex:|0x)/i, "");
-  // 32 hex chars = 16 bytes; 48 = 24 bytes; 64 = 32 bytes.
-  if (/^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) {
-    return Uint8Array.from(hexValue.match(/.{2}/g)!.map((b) => parseInt(b, 16)));
-  }
-  // Base64 is accepted only when it decodes to a legal AES key size.
-  if (/^[A-Za-z0-9+/]+={0,2}$/.test(value)) {
-    try {
-      const decoded = Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
-      if ([16, 24, 32].includes(decoded.length)) return decoded;
-    } catch { /* Try UTF-8 below. */ }
-  }
-  const utf8 = new TextEncoder().encode(value);
-  if (![16, 24, 32].includes(utf8.length)) {
-    throw new Error(`Clave AES inválida: ${utf8.length} bytes. Debe representar 16, 24 o 32 bytes.`);
-  }
-  return utf8;
-}
-
-async function encryptToken(
-  token: string,
-  secret: string,
-): Promise<string> {
-  const raw = encryptionKeyBytes(secret);
-
-  if (![16, 24, 32].includes(raw.length)) {
-    throw new Error(
-      "META_TOKEN_ENCRYPTION_KEY debe tener 16, 24 o 32 bytes. Se recomienda 32 bytes hexadecimales.",
-    );
-  }
-
-  const key = await crypto.subtle.importKey(
-    "raw",
-    raw,
-    "AES-GCM",
-    false,
-    ["encrypt"],
-  );
-
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-
-  const encrypted = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
-    key,
-    new TextEncoder().encode(token),
-  );
-
-  return `v1.${hex(iv)}.${hex(new Uint8Array(encrypted))}`;
-}
 
 /* =========================================================
    META GRAPH API
@@ -540,7 +487,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
        10. CIFRAR TOKEN
     ----------------------------------------------------- */
 
-    const encrypted = await encryptToken(
+    const encrypted = await encryptMetaToken(
       accessToken,
       encryptionKey!,
     );
