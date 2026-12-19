@@ -5,14 +5,13 @@ const hex = (b: Uint8Array) => Array.from(b).map((x) => x.toString(16).padStart(
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
 function page(title: string, message: string, ok = false) {
-  const appUrl = "https://somossoftware.net/crm.html"; // Destino fijo: retorno al CRM, sin depender de secretos de entorno.
+  const appUrl = Deno.env.get("NUVORA_APP_URL") || "https://somossoftware.net/crm.html";
   try {
     const target = new URL(appUrl);
     target.searchParams.set("social_oauth", ok ? "success" : "error");
     target.searchParams.set("social_provider", "facebook");
     target.searchParams.set("social_title", title.slice(0, 80));
     target.searchParams.set("social_message", message.slice(0, 240));
-    console.info("FB_OAUTH_CALLBACK_REDIRECT", { destination: target.origin + target.pathname, result: ok ? "success" : "error" });
     return new Response(null, { status: 302, headers: { ...headers, Location: target.toString() } });
   } catch {
     return new Response(`<!doctype html><html lang="es"><meta charset="utf-8"><title>${escapeHtml(title)}</title><body><h2>${escapeHtml(title)}</h2><p>${escapeHtml(message)}</p></body></html>`, { headers });
@@ -108,8 +107,9 @@ Deno.serve(async (req) => {
   const appSecret = Deno.env.get("META_APP_SECRET");
   const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY");
   const version = Deno.env.get("META_GRAPH_VERSION") || "v27.0";
-  const defaultRedirectUri = `${(supabaseUrl || "").replace(/\/+$/, "")}/functions/v1/meta-facebook-oauth-callback`;
-  const redirectUri = (Deno.env.get("META_FACEBOOK_OAUTH_REDIRECT_URI") || defaultRedirectUri).trim().replace(/\/+$/, "");
+  // Debe ser idéntico al redirect_uri enviado por meta-facebook-oauth-start.
+  // Se fija explícitamente para evitar diferencias causadas por Secrets antiguos.
+  const redirectUri = "https://yhfwuipuhavhngubmxxm.supabase.co/functions/v1/meta-facebook-oauth-callback";
   if (!supabaseUrl || !service || !appId || !appSecret || !encryptionKey) {
     return page("Configuración incompleta", "Faltan secretos requeridos en Supabase para conectar Facebook.");
   }
