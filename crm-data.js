@@ -11,7 +11,6 @@ let socialWorkspacePromise = null;
 let crmWorkspaces = [];
 let crmWorkspaceId = null;
 const crmWorkspaceStorageKey = 'nuvora_crm_active_workspace';
-function withTimeout(promise,ms,label='La solicitud'){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(`${label}: tiempo de espera agotado (${Math.round(ms/1000)} s).`)),ms)})]).finally(()=>clearTimeout(timer))}
 async function loadCrmWorkspaces(){
  if(!sb||!authUser){crmWorkspaces=[];crmWorkspaceId=null;return[];}
  const {data,error}=await sb.rpc('crm_list_my_workspaces');
@@ -84,7 +83,7 @@ export const CRMStore={
   try{
    const workspaceId=await ensureSocialWorkspace();
    if(!workspaceId)return{ok:false,error:'No fue posible obtener el workspace de Social Media.',connections:[]};
-   const{data,error}=await withTimeout(sb.functions.invoke('meta-connections',{body:{workspace_id:workspaceId}}),12000,'Consulta de conexiones Meta');
+   const{data,error}=await sb.functions.invoke('meta-connections',{body:{workspace_id:workspaceId}});
    if(error)return{ok:false,error:error.message||'No fue posible consultar las conexiones.',connections:[]};
    const connections=Array.isArray(data?.connections)?data.connections:(Array.isArray(data?.data?.connections)?data.data.connections:[]);
    return{ok:data?.ok!==false,connections,error:data?.error||data?.message||null};
@@ -102,9 +101,6 @@ export const CRMStore={
  async listLeadIntelligence(){if(!sb||!authUser)return[];const{data,error}=await sb.from('lead_intelligence').select('*');if(error){console.warn('lead_intelligence:',error);return[]}return data||[]},
  async listSocialAccounts(){if(!sb||!authUser)return[];const{data,error}=await sb.from('social_accounts').select('*').order('platform');if(error){console.warn('social_accounts:',error);return[]}return data||[]},
  async listSocialMetrics(days=90){if(!sb||!authUser)return[];const from=new Date(Date.now()-days*86400000).toISOString().slice(0,10);const{data,error}=await sb.from('social_metrics').select('*').gte('metric_date',from).order('metric_date',{ascending:true});if(error){console.warn('social_metrics:',error);return[]}return data||[]},
- async listSocialAccountInsights(days=30){if(!sb||!authUser)return[];const workspaceId=await ensureSocialWorkspace();if(!workspaceId)return[];const from=new Date(Date.now()-days*86400000).toISOString().slice(0,10);const{data,error}=await sb.from('sm_account_insights_daily').select('*').eq('workspace_id',workspaceId).gte('metric_date',from).order('metric_date',{ascending:true});if(error){console.warn('sm_account_insights_daily:',error);return[]}return data||[]},
- async listSocialPostInsights(limit=50){if(!sb||!authUser)return[];const workspaceId=await ensureSocialWorkspace();if(!workspaceId)return[];const{data,error}=await sb.from('sm_post_insights').select('*').eq('workspace_id',workspaceId).order('published_at',{ascending:false}).limit(limit);if(error){console.warn('sm_post_insights:',error);return[]}return data||[]},
- async syncSocialInsights(){if(!sb||!authUser)return{ok:false,error:'Debes iniciar sesión en el CRM.'};const workspaceId=await ensureSocialWorkspace();if(!workspaceId)return{ok:false,error:'No se pudo determinar el workspace de Social Media.'};try{const{data,error}=await withTimeout(sb.functions.invoke('meta-insights',{body:{workspace_id:workspaceId}}),25000,'Sincronización de Insights');if(error)return{ok:false,error:error.message||'No fue posible consultar Insights de Meta.'};return data||{ok:false,error:'Meta no devolvió datos.'}}catch(e){return{ok:false,error:e?.message||String(e)}}},
  async saveSocialMetric(metric){if(!sb||!authUser)return false;const{error}=await sb.from('social_metrics').upsert(metric,{onConflict:'platform,account_id,metric_date'});if(error){console.warn('social_metrics:',error);return false}return true},
  async listEvents(days=90){if(!sb||!authUser||!crmWorkspaceId)return[];const from=new Date(Date.now()-days*86400000).toISOString();const{data,error}=await sb.from('commercial_events').select('*').eq('workspace_id',crmWorkspaceId).gte('created_at',from).order('created_at',{ascending:false});if(error){console.warn('commercial_events:',error);return[]}return data||[]},
  async listSocialSyncLogs(limit=20){if(!sb||!authUser)return[];const{data,error}=await sb.from('social_sync_logs').select('*').order('started_at',{ascending:false}).limit(limit);if(error){console.warn('social_sync_logs:',error);return[]}return data||[]},
@@ -163,6 +159,26 @@ export const CRMStore={
  },
  async updatePublication(id,patch){if(!sb||!authUser||!id)return null;const org=await ensureSocialWorkspace();if(!org)return null;const safePatch={...patch};delete safePatch.organization_id;const{data,error}=await sb.from('social_publication_calendar').update(safePatch).eq('id',id).eq('organization_id',org).select().single();if(error){console.warn('publication calendar update:',error);return null}return data},
  async deletePublication(id){if(!sb||!authUser||!id)return false;const org=await ensureSocialWorkspace();if(!org)return false;const{error}=await sb.from('social_publication_calendar').delete().eq('id',id).eq('organization_id',org);if(error){console.warn('publication calendar delete:',error);return false}return true},
+ async listCalendarEvents(from,to){
+  if(!sb||!authUser||!crmWorkspaceId)return[];
+  let q=sb.from('crm_calendar_events').select('*').eq('workspace_id',crmWorkspaceId).order('starts_at',{ascending:true}).limit(1500);
+  if(from)q=q.gte('starts_at',from);if(to)q=q.lt('starts_at',to);
+  const{data,error}=await q;if(error){console.warn('crm_calendar_events list:',error);throw new Error(error.message||'No fue posible cargar la agenda.')}return data||[];
+ },
+ async saveCalendarEvent(event){
+  if(!sb||!authUser||!crmWorkspaceId)return null;
+  const payload={...event,workspace_id:crmWorkspaceId,created_by:authUser.id};delete payload.id;
+  const{data,error}=await sb.from('crm_calendar_events').insert(payload).select().single();if(error){console.warn('crm_calendar_events insert:',error);throw new Error(error.message||'No fue posible guardar el evento.')}return data;
+ },
+ async updateCalendarEvent(id,event){
+  if(!sb||!authUser||!crmWorkspaceId||!id)return null;
+  const payload={...event};delete payload.id;delete payload.workspace_id;delete payload.created_by;
+  const{data,error}=await sb.from('crm_calendar_events').update(payload).eq('workspace_id',crmWorkspaceId).eq('id',id).select().single();if(error){console.warn('crm_calendar_events update:',error);throw new Error(error.message||'No fue posible actualizar el evento.')}return data;
+ },
+ async deleteCalendarEvent(id){
+  if(!sb||!authUser||!crmWorkspaceId||!id)return false;
+  const{error}=await sb.from('crm_calendar_events').delete().eq('workspace_id',crmWorkspaceId).eq('id',id);if(error){console.warn('crm_calendar_events delete:',error);throw new Error(error.message||'No fue posible eliminar el evento.')}return true;
+ },
  async listContactsRange(days=3650){
   if(!sb||!authUser||!crmWorkspaceId)return[];
   const from=new Date(Date.now()-days*86400000).toISOString();
@@ -212,7 +228,7 @@ export const CRMStore={
  async syncMeta(){
   if(!sb||!authUser)return{ok:false,error:'Debes iniciar sesión en el CRM.'};
   try{
-   const {data,error}=await withTimeout(sb.functions.invoke('meta-sync',{body:{}}),25000,'Sincronización Meta');
+   const {data,error}=await sb.functions.invoke('meta-sync',{body:{}});
    if(error)return{ok:false,error:error.message||'No fue posible ejecutar la sincronización Meta.'};
    return data||{ok:false,error:'La función Meta no devolvió datos.'};
   }catch(e){return{ok:false,error:e?.message||String(e)}}
@@ -371,29 +387,25 @@ export const CRMStore={
  },
  async listExpenses(){
   if(!sb||!authUser)return[];
-  // crm_expenses no tiene workspace_id: el aislamiento lo aplica RLS por created_by.
-  // Generar primero las ocurrencias vencidas para que el listado y todos los KPI
-  // consuman la misma fuente de movimientos reales.
-  try{await this.generateDueRecurringExpenses()}catch(err){console.error('crm recurring generation:',err)}
   const{data,error}=await sb.from('crm_expenses').select('*').order('expense_date',{ascending:false});
-  if(error){console.error('crm_expenses list:',error);throw new Error(error.message||'No fue posible consultar los gastos.')}return data||[];
+  if(error){console.warn('crm_expenses list:',error);return[]}return data||[];
  },
  async saveExpense(expense){
   if(!sb||!authUser)return null;
-  const payload={...expense,created_by:authUser.id};delete payload.id;delete payload.workspace_id;
+  const payload={...expense,created_by:authUser.id};delete payload.id;
   const{data,error}=await sb.from('crm_expenses').insert(payload).select().single();
-  if(error){console.error('crm_expenses save:',error);return{__error:true,message:error.message,code:error.code,details:error.details,hint:error.hint}}return data;
+  if(error){console.warn('crm_expenses save:',error);return null}return data;
  },
  async updateExpense(id,patch){
   if(!sb||!authUser||!id)return null;
-  const payload={...patch,updated_at:new Date().toISOString()};delete payload.id;delete payload.workspace_id;
-  const{data,error}=await sb.from('crm_expenses').update(payload).eq('id',id).select().maybeSingle();
-  if(error){console.error('crm_expenses update:',error);return null}return data||null;
+  const payload={...patch,updated_at:new Date().toISOString()};delete payload.id;
+  const{data,error}=await sb.from('crm_expenses').update(payload).eq('id',id).select().single();
+  if(error){console.warn('crm_expenses update:',error);return null}return data;
  },
  async deleteExpense(id){
   if(!sb||!authUser||!id)return false;
-  const{data,error}=await sb.from('crm_expenses').delete().eq('id',id).select('id');
-  if(error){console.error('crm_expenses delete:',error);return false}return Array.isArray(data)&&data.length>0;
+  const{error}=await sb.from('crm_expenses').delete().eq('id',id);
+  if(error){console.warn('crm_expenses delete:',error);return false}return true;
  },
  async listExpenseCategories(){
   if(!sb||!authUser)return[];
@@ -413,60 +425,14 @@ export const CRMStore={
  },
  async listRecurringExpenses(){
   if(!sb||!authUser)return[];
-  const{data,error}=await sb.from('crm_recurring_expenses').select('*').order('created_at',{ascending:true});
-  if(error){console.error('crm recurring expenses:',error);throw new Error(error.message||'No fue posible consultar las reglas recurrentes.')}
-  // Consolida duplicados idénticos existentes en la vista, conservando el registro más antiguo.
-  const unique=new Map();
-  for(const row of (data||[])){
-   const key=[row.created_by||'',String(row.description||'').trim().toLocaleLowerCase(),String(row.category||'').trim().toLocaleLowerCase(),Number(row.amount||0),row.frequency||'',Number(row.interval_count||1),row.start_date||'',row.end_date||''].join('|');
-   if(!unique.has(key))unique.set(key,row);
-  }
-  return [...unique.values()].sort((a,b)=>String(a.next_run_date||'').localeCompare(String(b.next_run_date||'')));
+  const{data,error}=await sb.from('crm_recurring_expenses').select('*').order('next_run_date');
+  if(error){console.warn('crm recurring expenses:',error);return[]}return data||[];
  },
  async saveRecurringExpense(rule){
   if(!sb||!authUser)return null;
-  // Idempotencia de aplicación: una regla idéntica activa no se inserta otra vez.
-  const existing=await this.listRecurringExpenses();
-  const signature=x=>[authUser.id,String(x.description||'').trim().toLocaleLowerCase(),String(x.category||'').trim().toLocaleLowerCase(),Number(x.amount||0),x.frequency||'',Number(x.interval_count||1),x.start_date||'',x.end_date||''].join('|');
-  const wanted=signature(rule),match=existing.find(x=>signature(x)===wanted&&x.status==='Activo');
-  if(match)return match;
-  const payload={...rule,created_by:authUser.id};delete payload.id;delete payload.workspace_id;
+  const payload={...rule,created_by:authUser.id};delete payload.id;
   const{data,error}=await sb.from('crm_recurring_expenses').insert(payload).select().single();
-  if(error){console.error('crm save recurring expense:',error);return{__error:true,message:error.message,code:error.code,details:error.details,hint:error.hint}}return data;
- },
- async generateDueRecurringExpenses(today=new Date().toISOString().slice(0,10)){
-  if(!sb||!authUser)return{created:0};
-  const rules=await this.listRecurringExpenses();let created=0;
-  const addPeriod=(date,frequency,interval)=>{
-   const [y,m,d]=String(date).split('-').map(Number),n=Math.max(1,Number(interval)||1);let dt;
-   if(frequency==='Semanal')dt=new Date(Date.UTC(y,m-1,d+7*n));
-   else if(frequency==='Quincenal')dt=new Date(Date.UTC(y,m-1,d+14*n));
-   else if(frequency==='Mensual'||frequency==='Trimestral'||frequency==='Semestral'||frequency==='Anual'){
-    const months=(frequency==='Mensual'?1:frequency==='Trimestral'?3:frequency==='Semestral'?6:12)*n;
-    const first=new Date(Date.UTC(y,m-1+months,1));const lastDay=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();dt=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),Math.min(d,lastDay)));
-   }else return null;
-   return dt.toISOString().slice(0,10);
-  };
-  for(const rule of rules){
-   if(rule.status!=='Activo'||!rule.next_run_date)continue;
-   let due=String(rule.next_run_date).slice(0,10),loops=0;
-   while(due<=today&&loops<24&&(!rule.end_date||due<=String(rule.end_date).slice(0,10))){
-    const payload={expense_date:due,due_date:due,description:rule.description,category:rule.category,expense_type:rule.expense_type||'Fijo',vendor_name:rule.vendor_name||null,amount:Number(rule.amount||0),currency:rule.currency||'CLP',payment_method:rule.payment_method||null,status:'Pendiente',notes:rule.notes||null,recurrence_frequency:rule.frequency||'Unico',recurrence_interval:Number(rule.interval_count||1),recurring_expense_id:rule.id,recurrence_period_date:due,created_by:authUser.id};
-    const{data,error}=await sb.from('crm_expenses').insert(payload).select('id').maybeSingle();
-    if(error&&error.code!=='23505'){console.error('crm recurring occurrence:',error);throw new Error(error.message||'No fue posible generar el gasto recurrente.')}
-    if(data?.id)created++;
-    const next=addPeriod(due,rule.frequency,rule.interval_count);
-    if(!next)break;
-    due=next;loops++;
-   }
-   if(loops>0){
-    const patch={next_run_date:due,updated_at:new Date().toISOString()};
-    if(rule.end_date&&due>String(rule.end_date).slice(0,10))patch.status='Finalizado';
-    const{error}=await sb.from('crm_recurring_expenses').update(patch).eq('id',rule.id);
-    if(error){console.error('crm recurring schedule:',error);throw new Error(error.message||'No fue posible actualizar la próxima fecha recurrente.')}
-   }
-  }
-  return{created};
+  if(error){console.warn('crm save recurring expense:',error);return null}return data;
  },
  async updateRecurringExpense(id,patch){
   if(!sb||!authUser||!id)return null;
@@ -557,6 +523,7 @@ export const CRMStore={
     .on('postgres_changes',{event:'*',schema:'public',table:'whatsapp_messages'},payload=>callback({table:'whatsapp_messages',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'contact_activities'},payload=>callback({table:'contact_activities',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'social_publication_calendar'},payload=>callback({table:'social_publication_calendar',payload}))
+    .on('postgres_changes',{event:'*',schema:'public',table:'crm_calendar_events'},payload=>callback({table:'crm_calendar_events',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'social_posts'},payload=>callback({table:'social_posts',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'social_metrics'},payload=>callback({table:'social_metrics',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'crm_catalog'},payload=>callback({table:'crm_catalog',payload}))
@@ -564,21 +531,6 @@ export const CRMStore={
     .on('postgres_changes',{event:'*',schema:'public',table:'crm_sales'},payload=>callback({table:'crm_sales',payload}))
     .subscribe((status,error)=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('CRM Realtime:',status,error)});
   return channel;
- },
- async listMailAccounts(){
-  if(!sb||!authUser||!crmWorkspaceId)return[];
-  const{data,error}=await sb.from('crm_mail_accounts').select('id,email_address,display_name,connection_status,last_sync_at,created_at').eq('workspace_id',crmWorkspaceId).order('created_at',{ascending:false});
-  if(error)throw error;return data||[];
- },
- async listMailThreads(limit=150){
-  if(!sb||!authUser||!crmWorkspaceId)return[];
-  const{data,error}=await sb.from('crm_mail_threads').select('id,account_id,subject,status,category,participants,last_message_at,created_at,contact_id,lead_id').eq('workspace_id',crmWorkspaceId).order('last_message_at',{ascending:false}).limit(Math.min(Math.max(Number(limit)||150,1),250));
-  if(error)throw error;return data||[];
- },
- async listMailMessages(threadId){
-  if(!sb||!authUser||!crmWorkspaceId||!threadId)return[];
-  const{data,error}=await sb.from('crm_mail_messages').select('id,thread_id,direction,delivery_status,from_email,from_name,to_recipients,cc_recipients,subject,body_text,body_html,received_at,sent_at,created_at').eq('workspace_id',crmWorkspaceId).eq('thread_id',threadId).order('received_at',{ascending:true}).limit(250);
-  if(error)throw error;return data||[];
  },
  get authenticated(){return!!authUser},get requiresLogin(){return!!sb},mode:'local',get ready(){return authReady},onStateChange:null
 };
