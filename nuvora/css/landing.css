@@ -131,3 +131,11 @@
 @media(max-width:900px){.features-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.features-section{padding:62px 22px 68px}}
 @media(max-width:520px){.features-section{padding:48px 16px 54px;scroll-margin-top:66px}.features-heading{margin-bottom:22px}.features-heading h2{font-size:25px}.features-heading p{font-size:11px}.features-grid{gap:9px}.feature-card{min-height:0;padding:14px 12px;border-radius:11px}.feature-icon{width:32px;height:32px;margin-bottom:9px}.feature-icon svg{width:18px;height:18px}.feature-card h3{font-size:11px}.feature-card p{font-size:9px;line-height:1.45}}
 @media(prefers-reduced-motion:reduce){.feature-card{transition:none}.feature-card:hover{transform:none}}
+
+/* Iconografía vectorial para tarjetas de planes */
+.plans article .plan-icon{width:42px;height:42px;display:grid;place-items:center;margin:0 0 13px;border-radius:12px;background:linear-gradient(145deg,#0c3b50,#0a2033);border:1px solid #1acbd34d;color:#16cfe0;box-shadow:inset 0 1px 0 #ffffff0a}
+.plans article .plan-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.plans article.plan-team .plan-icon{color:#18e0c3;background:linear-gradient(145deg,#0b514c,#0a2b3d);border-color:#13ddc477;box-shadow:0 0 22px #08d8c322}
+.plans article.plan-business .plan-icon{color:#36baff;background:linear-gradient(145deg,#103d5e,#0a2038);border-color:#249df266}
+.plans article .plan-icon+small{display:block}
+@media(max-width:720px){.plans article .plan-icon{width:39px;height:39px;margin-bottom:11px}}
