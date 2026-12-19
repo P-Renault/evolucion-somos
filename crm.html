@@ -887,9 +887,6 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 </header>
 
 <nav class="navtabs" aria-label="Módulos CRM">
- <div class="crm-sidebar-brand" aria-label="NUVORA CRM">
-  <img src="assets/logo-nuvora-sidebar.png" alt="NUVORA CRM">
- </div>
  <button class="tabx" data-tab="executive"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-6h6v6"/></svg><span>CENTRO EJECUTIVO</span></button>
  <button class="tabx" data-tab="workflows"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4a2 2 0 0 1 2 2V14M14 17.5h-4a2 2 0 0 1-2-2V10"/></svg><span>WORKFLOWS</span></button>
 
@@ -3015,95 +3012,117 @@ html,body{max-width:100%;overflow-x:hidden}
 
 
 
-
-
-/* NUVORA FINAL LAYOUT FIX — selectors aligned with actual DOM */
+/* NUVORA UI FIX · calendario responsive + navegación lateral */
 @media (min-width: 701px) {
-  main.crm {
-    box-sizing: border-box !important;
-    width: auto !important;
-    max-width: none !important;
-    margin: 0 22px 0 266px !important;
-    padding: 18px 0 40px !important;
+  .crm {
+    width: calc(100% - 286px) !important;
+    max-width: 1500px;
+    margin: 0 20px 0 266px !important;
+    padding-top: 18px;
   }
-  main.crm > nav.navtabs {
-    position: fixed !important;
-    z-index: 999 !important;
-    inset: 0 auto 0 0 !important;
-    width: 238px !important;
-    height: 100vh !important;
-    box-sizing: border-box !important;
+  .crm > .navtabs {
+    position: fixed;
+    z-index: 120;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 238px;
+    box-sizing: border-box;
     display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 5px !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    margin: 0 !important;
-    padding: 18px 14px 24px !important;
-    border-right: 1px solid var(--crm-line) !important;
-    background: #07111d !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    margin: 0;
+    padding: 22px 14px 24px;
+    border-right: 1px solid var(--crm-line);
+    background: #07111d;
   }
-  main.crm > nav.navtabs > .crm-sidebar-brand {
-    display: flex !important;
-    flex: 0 0 78px !important;
-    width: 100% !important;
-    min-height: 78px !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    box-sizing: border-box !important;
-    padding: 0 4px 14px !important;
-    margin: 0 0 10px !important;
-    border-bottom: 1px solid var(--crm-line) !important;
+  .crm > .navtabs .tabx {
+    width: 100%;
+    min-height: 42px;
+    justify-content: flex-start;
+    text-align: left;
+    white-space: normal;
+    padding: 10px 12px;
+    font-size: 9px;
+    letter-spacing: .045em;
+    border-radius: 10px;
   }
-  main.crm > nav.navtabs > .crm-sidebar-brand img {
-    display: block !important;
-    width: 100% !important;
-    max-width: 194px !important;
-    max-height: 64px !important;
-    height: auto !important;
-    object-fit: contain !important;
-    object-position: left center !important;
-  }
-  main.crm > nav.navtabs > .tabx {
-    display: flex !important;
-    flex: 0 0 auto !important;
-    width: 100% !important;
-    min-height: 42px !important;
-    justify-content: flex-start !important;
-    text-align: left !important;
-    white-space: normal !important;
-    padding: 10px 12px !important;
-    font-size: 9px !important;
-    border-radius: 10px !important;
-  }
-  main.crm > nav.navtabs > .tabx .crm-nav-svg { width: 18px; height: 18px; flex: 0 0 18px; }
-  main.crm > header.top {
-    display: flex !important;
-    margin-bottom: 18px !important;
-  }
-  main.crm > .crm-mobile-bottom-nav,
-  main.crm > .crm-mobile-sheet,
-  main.crm > .crm-mobile-sheet-backdrop { display: none !important; }
+  .crm > .navtabs .tabx .crm-nav-svg { width: 18px; height: 18px; }
+  .crm > .top { align-items: center; }
+  .crm > .crm-mobile-bottom-nav,
+  .crm > .crm-mobile-sheet,
+  .crm > .crm-mobile-sheet-backdrop { display: none !important; }
 }
 @media (min-width: 701px) and (max-width: 1050px) {
-  main.crm { margin-left: 206px !important; }
-  main.crm > nav.navtabs { width: 184px !important; padding-left: 9px !important; padding-right: 9px !important; }
-  main.crm > nav.navtabs > .crm-sidebar-brand img { max-width: 154px !important; max-height: 54px !important; }
-  main.crm > nav.navtabs > .tabx { font-size: 8px !important; padding: 9px 8px !important; }
+  .crm { width: calc(100% - 226px) !important; margin-left: 206px !important; }
+  .crm > .navtabs { width: 184px; padding-left: 9px; padding-right: 9px; }
+  .crm > .navtabs .tabx { font-size: 8px; padding: 9px 8px; }
+}
+
+/* Calendario: siete columnas reales, sin desbordamiento horizontal */
+#view-calendar,
+#view-calendar .intel-panel,
+#view-calendar .calendar-head,
+#view-calendar .calendar-grid { min-width: 0; max-width: 100%; box-sizing: border-box; }
+#view-calendar .calendar-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  overflow: hidden;
+}
+#view-calendar .calendar-day {
+  min-width: 0;
+  min-height: 104px;
+  box-sizing: border-box;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background .15s ease, box-shadow .15s ease;
+}
+#view-calendar .calendar-day:focus-visible {
+  outline: 2px solid #35c9ff;
+  outline-offset: -2px;
+}
+#view-calendar .calendar-day.has-publications { background: #0a1b2a; }
+#view-calendar .calendar-day.selected {
+  background: #103047;
+  box-shadow: inset 0 0 0 2px #35c9ff;
+}
+#view-calendar .calendar-event { min-width: 0; max-width: 100%; }
+#view-calendar .calendar-publication-list { min-width: 0; }
+#view-calendar .calendar-publication-card { min-width: 0; scroll-margin-top: 22px; }
+#view-calendar .calendar-publication-card.calendar-card-highlight {
+  border-color: #35c9ff;
+  box-shadow: 0 0 0 2px rgba(53,201,255,.22);
 }
 @media (max-width: 700px) {
-  main.crm > nav.navtabs > .crm-sidebar-brand { display: none !important; }
-  #view-calendar .calendar-grid { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; width: 100% !important; }
-  #view-calendar .calendar-day { min-width: 0 !important; min-height: 66px !important; padding: 4px 2px !important; }
-  #view-calendar .calendar-event { font-size: 6px !important; padding: 3px 2px !important; }
-  #view-calendar .calendar-event small { display: none !important; }
-  #view-calendar .calendar-publication-list { grid-template-columns: minmax(0, 1fr) !important; }
+  #view-calendar .calendar-head { align-items: flex-start; flex-wrap: wrap; }
+  #view-calendar .calendar-head > div:first-child { min-width: 0; flex: 1 1 100%; }
+  #view-calendar .calendar-head .module-toolbar { width: 100%; justify-content: flex-end; }
+  #view-calendar .calendar-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  #view-calendar .calendar-day {
+    min-height: 66px;
+    padding: 4px 2px;
+  }
+  #view-calendar .calendar-day-num { font-size: 10px; }
+  #view-calendar .calendar-event {
+    margin-top: 3px;
+    padding: 3px 2px;
+    font-size: 6px;
+    line-height: 1.15;
+  }
+  #view-calendar .calendar-event b { font-size: 6px; }
+  #view-calendar .calendar-event small { display: none; }
+  #view-calendar .calendar-publication-list { grid-template-columns: minmax(0, 1fr); }
+  #view-calendar .calendar-filters { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  #view-calendar .calendar-filters select { min-width: 0; width: 100%; }
 }
-#view-calendar .calendar-grid { width: 100% !important; max-width: 100% !important; min-width: 0 !important; grid-template-columns: repeat(7, minmax(0, 1fr)) !important; overflow: hidden !important; }
-#view-calendar .calendar-day { min-width: 0 !important; box-sizing: border-box !important; cursor: pointer !important; }
-#view-calendar .calendar-day.selected { background: #103047 !important; box-shadow: inset 0 0 0 2px #35c9ff !important; }
-#view-calendar .calendar-publication-card.calendar-card-highlight { border-color: #35c9ff !important; box-shadow: 0 0 0 2px rgba(53,201,255,.22) !important; }
+@media (max-width: 380px) {
+  #view-calendar .calendar-day { min-height: 58px; }
+  #view-calendar .calendar-event { font-size: 5px; }
+}
 
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){
