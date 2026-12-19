@@ -175,3 +175,16 @@
  #planes .plans article .btn{min-height:36px;font-size:10px}
  #planes .plans .featured{transform:none}
 }
+
+
+/* CTA posterior a planes: banner nativo, responsive y sin imagen de fondo */
+.post-plans-cta{padding-top:0;padding-bottom:28px}
+.plans-cta-banner{position:relative;isolation:isolate;overflow:hidden;width:min(960px,100%);min-height:88px;margin:0 auto;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:22px;border:1px solid #1a526b;border-radius:15px;background:radial-gradient(ellipse at 82% 50%,#087db533 0%,transparent 48%),linear-gradient(105deg,#102a40 0%,#0a1d30 55%,#071827 100%);box-shadow:inset 0 1px 0 #ffffff0b,0 12px 30px #0003}
+.plans-cta-banner:before{content:"";position:absolute;z-index:-1;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#19e0c3,#159cf5)}
+.plans-cta-copy{min-width:0}
+.plans-cta-copy h2{margin:0 0 4px;color:#f4f8fc;font:800 clamp(14px,1.65vw,19px)/1.25 Manrope,sans-serif;letter-spacing:-.45px}
+.plans-cta-copy h2 em{font-style:normal;color:#22d6cf}
+.plans-cta-copy p{margin:0;color:#b3c4d2;font-size:11px;line-height:1.45}
+.plans-cta-button{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:38px;padding:10px 17px;border-radius:9px;font-size:10px;white-space:nowrap;box-shadow:0 6px 18px #009ed633}
+.plans-cta-button span{font-size:15px;line-height:1}
+@media(max-width:720px){.post-plans-cta{padding:0 16px 24px}.plans-cta-banner{width:100%;padding:16px;align-items:flex-start;flex-direction:column;gap:13px;border-radius:12px}.plans-cta-copy h2{font-size:15px;max-width:420px}.plans-cta-copy p{font-size:10px}.plans-cta-button{width:100%;min-height:38px;font-size:10px}}
