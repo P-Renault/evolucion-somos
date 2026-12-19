@@ -485,7 +485,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
           )
         : [];
 
-      scopeInspection = "verified";
+      scopeInspection = grantedScopes.length > 0
+        ? "verified_with_scopes"
+        : "verified_empty_scopes";
+
+      console.info("IG_UNIFIED_SCOPE_INSPECTION_RESULT", {
+        inspection: scopeInspection,
+        scope_count: grantedScopes.length,
+        instagram_manage_insights_granted: grantedScopes.includes("instagram_manage_insights"),
+      });
 
     } catch (error) {
       console.warn("IG_UNIFIED_SCOPE_INSPECTION_UNAVAILABLE", {
@@ -556,6 +564,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
           token_type: "business_integration_system_user",
           token_expiry: "not_returned_by_unified_login",
           scope_inspection: scopeInspection,
+          scope_count: grantedScopes.length,
+          instagram_manage_insights_granted: grantedScopes.includes("instagram_manage_insights"),
         },
       };
 
