@@ -325,9 +325,18 @@ Deno.serve(async (req) => {
 
     await Promise.all(connections.map(async (conn) => {
       try {
-        if(!conn.encrypted_access_token) throw new Error("La conexión no contiene token cifrado.");
+        // Instagram Graph API con Facebook Login debe usar el token de la Página
+        // vinculada cuando éste conserva instagram_manage_insights. La fila
+        // Instagram puede contener un token distinto y sin ese permiso.
+        const instagramPageTokenConnection = conn.platform === "instagram"
+          ? connections.find((candidate:any) => candidate.platform === "facebook"
+              && Array.isArray(candidate.scopes)
+              && candidate.scopes.includes("instagram_manage_insights"))
+          : null;
+        const tokenConnection = instagramPageTokenConnection || conn;
+        if(!tokenConnection.encrypted_access_token) throw new Error("La conexión no contiene token cifrado.");
         const recovered = await decryptMetaTokenWithRotation(
-          conn.encrypted_access_token,
+          tokenConnection.encrypted_access_token,
           encryptionKey,
           previousEncryptionKey,
         );
@@ -337,40 +346,30 @@ Deno.serve(async (req) => {
           const { error: migrationError } = await db.from("sm_connections")
             .update({ encrypted_access_token: migratedCiphertext })
             .eq("workspace_id", workspaceId)
-            .eq("platform", conn.platform)
-            .eq("external_account_id", conn.external_account_id);
+            .eq("platform", tokenConnection.platform)
+            .eq("external_account_id", tokenConnection.external_account_id);
           if (migrationError) {
-            throw new Error(`Token ${conn.platform} descifrado con clave anterior, pero no se pudo migrar: ${migrationError.message}`);
+            throw new Error(`Token ${tokenConnection.platform} descifrado con clave anterior, pero no se pudo migrar: ${migrationError.message}`);
           }
-          console.info("META_TOKEN_REENCRYPTED", { platform: conn.platform, account_suffix: String(conn.external_account_id).slice(-4) });
+          console.info("META_TOKEN_REENCRYPTED", { platform: tokenConnection.platform, account_suffix: String(tokenConnection.external_account_id).slice(-4) });
         }
         const id = String(conn.external_account_id);
         let profile:any={};
         if(conn.platform==="instagram") {
-          let permissionCheck:any={ok:false,permissions:[],error:null};
-          try {
-            const permissionPayload=await instagramGraph("me/permissions",token,{}, {
-        accountId: id, operation: "inspect_token_permissions",
-      });
-            const permissionRows = Array.isArray(permissionPayload.data) ? permissionPayload.data : [];
-            permissionCheck = {
-              ok: true,
-              permissions: permissionRows.map((p:any)=>({permission:p.permission,status:p.status})),
-              insights_granted: permissionRows.some((p:any)=>p.permission === "instagram_manage_insights" && p.status === "granted"),
-            };
-            if (!permissionCheck.insights_granted) {
-              warnings.push({
-                platform: "instagram",
-                stage: "permissions",
-                code: "INSTAGRAM_INSIGHTS_PERMISSION_NOT_GRANTED",
-                message: "El token consultado no tiene instagram_manage_insights con estado granted. Las métricas de cuenta pueden ser rechazadas por Meta.",
-              });
-            }
-          } catch(e) {
-            permissionCheck.error=e instanceof Error?e.message:String(e);
-            console.warn("META_INSTAGRAM_PERMISSION_INSPECTION_FAILED", {
-              graph_version: VERSION, endpoint: "/me/permissions", account_id: id,
-              error: permissionCheck.error,
+          const grantedScopes = Array.isArray(tokenConnection.scopes) ? tokenConnection.scopes : [];
+          const permissionCheck:any = {
+            ok: true,
+            source: tokenConnection.platform === "facebook" ? "facebook_page_connection_scopes" : "instagram_connection_scopes",
+            token_platform: tokenConnection.platform,
+            permissions: grantedScopes.map((permission:string)=>({permission,status:"granted"})),
+            insights_granted: grantedScopes.includes("instagram_manage_insights"),
+          };
+          if (!permissionCheck.insights_granted) {
+            warnings.push({
+              platform: "instagram",
+              stage: "permissions",
+              code: "INSTAGRAM_INSIGHTS_PERMISSION_NOT_GRANTED",
+              message: "Ninguna conexión disponible registra instagram_manage_insights. Se omiten las métricas de cuenta; revisa la concesión de permisos registrada durante OAuth.",
             });
           }
 
