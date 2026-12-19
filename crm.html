@@ -916,6 +916,111 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 }
 </style>
 
+
+<style id="nuvora-layout-hard-fix-20261219">
+@media screen and (min-width:701px) {
+  html, body { margin:0 !important; width:100% !important; max-width:100% !important; overflow-x:hidden !important; }
+  body > main.crm, main.crm {
+    display:block !important;
+    width:auto !important;
+    min-width:0 !important;
+    max-width:none !important;
+    margin:0 22px 40px 254px !important;
+    padding:18px 0 40px !important;
+    box-sizing:border-box !important;
+  }
+  body > main.crm > nav.navtabs, main.crm > nav.navtabs, nav.navtabs {
+    position:fixed !important;
+    top:0 !important; left:0 !important; right:auto !important; bottom:0 !important;
+    z-index:2147483000 !important;
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    justify-content:flex-start !important;
+    width:232px !important; min-width:232px !important; max-width:232px !important;
+    height:100vh !important; max-height:100vh !important;
+    margin:0 !important; padding:15px 12px 20px !important;
+    overflow-x:hidden !important; overflow-y:auto !important;
+    box-sizing:border-box !important;
+    background:#071521 !important;
+    border:0 !important; border-right:1px solid rgba(85,190,220,.22) !important;
+    border-radius:0 !important;
+  }
+  nav.navtabs .crm-sidebar-brand {
+    display:flex !important;
+    flex:0 0 78px !important;
+    width:100% !important; min-width:0 !important; max-width:100% !important;
+    height:78px !important; min-height:78px !important; max-height:78px !important;
+    align-items:center !important; justify-content:flex-start !important;
+    margin:0 0 10px !important; padding:0 4px 12px !important;
+    box-sizing:border-box !important;
+    border-bottom:1px solid rgba(130,180,205,.2) !important;
+    overflow:hidden !important;
+  }
+  nav.navtabs .crm-sidebar-brand img {
+    display:block !important;
+    width:190px !important; min-width:0 !important; max-width:190px !important;
+    height:58px !important; max-height:58px !important;
+    object-fit:contain !important; object-position:left center !important;
+  }
+  nav.navtabs > .tabx {
+    display:flex !important; flex:0 0 auto !important;
+    width:100% !important; min-width:0 !important; max-width:100% !important;
+    min-height:42px !important; height:auto !important;
+    align-items:center !important; justify-content:flex-start !important;
+    margin:0 0 5px !important; padding:9px 10px !important;
+    box-sizing:border-box !important; white-space:normal !important;
+    text-align:left !important; border-radius:10px !important;
+  }
+  main.crm > header.top { display:flex !important; min-width:0 !important; justify-content:flex-end !important; }
+  main.crm > header.top > .brand { display:none !important; }
+  main.crm > header.top > .actions { width:auto !important; max-width:100% !important; margin-left:auto !important; }
+  .crm-mobile-bottom-nav { display:none !important; }
+}
+@media screen and (min-width:701px) and (max-width:1050px) {
+  body > main.crm, main.crm { margin-left:202px !important; margin-right:12px !important; }
+  body > main.crm > nav.navtabs, main.crm > nav.navtabs, nav.navtabs {
+    width:184px !important; min-width:184px !important; max-width:184px !important;
+  }
+  nav.navtabs .crm-sidebar-brand img { width:154px !important; max-width:154px !important; }
+}
+@media screen and (max-width:700px) {
+  body, html { width:100% !important; max-width:100% !important; overflow-x:hidden !important; }
+  body > main.crm, main.crm { width:100% !important; max-width:100% !important; min-width:0 !important; margin:0 !important; padding:10px 10px 86px !important; box-sizing:border-box !important; }
+  nav.navtabs { display:none !important; }
+  nav.navtabs .crm-sidebar-brand { display:none !important; }
+}
+/* El calendario no debe ensanchar el documento ni requerir scroll lateral. */
+#view-calendar, #view-calendar * { box-sizing:border-box !important; }
+#view-calendar, #view-calendar > .intel-panel,
+#view-calendar .calendar-head, #view-calendar .calendar-grid,
+#view-calendar .calendar-publication-list {
+  width:100% !important; min-width:0 !important; max-width:100% !important;
+}
+#view-calendar { overflow-x:hidden !important; }
+#view-calendar .calendar-grid {
+  display:grid !important;
+  grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+  width:100% !important; overflow:hidden !important;
+}
+#view-calendar .calendar-day {
+  min-width:0 !important; max-width:100% !important; overflow:hidden !important;
+}
+#view-calendar .calendar-event, #view-calendar .calendar-event * {
+  max-width:100% !important; min-width:0 !important; overflow-wrap:anywhere !important;
+}
+#view-calendar .calendar-publication-list {
+  display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:12px !important;
+}
+#view-calendar .calendar-publication-card { min-width:0 !important; max-width:100% !important; }
+@media screen and (max-width:700px) {
+  #view-calendar .calendar-grid { grid-template-columns:repeat(7,minmax(0,1fr)) !important; }
+  #view-calendar .calendar-day { min-height:52px !important; padding:3px 1px !important; }
+  #view-calendar .calendar-event { font-size:6px !important; line-height:1.1 !important; }
+  #view-calendar .calendar-publication-list { grid-template-columns:minmax(0,1fr) !important; }
+}
+</style>
+
 </head>
 <body>
 <div class="login open" id="login">
