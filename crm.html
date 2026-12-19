@@ -837,6 +837,85 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 @media(max-width:800px){#view-mail .mail-hero{align-items:flex-start;flex-direction:column;padding:17px}#view-mail .mail-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#view-mail .mail-layout{grid-template-columns:1fr;min-height:0}#view-mail .mail-thread-list{max-height:330px}#view-mail .mail-detail-panel{min-height:320px}#view-mail .mail-conversation{padding:12px}#view-mail .mail-toolbar{display:grid;grid-template-columns:1fr}#view-mail .mail-toolbar select{width:100%}}
 
 </style>
+
+<style id="nuvora-sidebar-calendar-fix">
+/* Desktop: convert the existing module navigation into a persistent left rail. */
+@media (min-width: 701px) {
+  html, body { width:100% !important; min-width:0 !important; overflow-x:hidden !important; }
+  main.crm {
+    display:block !important; width:auto !important; max-width:none !important; min-width:0 !important;
+    margin:0 24px 0 258px !important; padding:18px 0 48px !important; box-sizing:border-box !important;
+  }
+  main.crm > nav.navtabs {
+    position:fixed !important; z-index:10000 !important; inset:0 auto 0 0 !important;
+    width:232px !important; height:100vh !important; max-height:100vh !important;
+    display:flex !important; flex-direction:column !important; align-items:stretch !important;
+    justify-content:flex-start !important; gap:6px !important;
+    margin:0 !important; padding:16px 12px 24px !important; box-sizing:border-box !important;
+    overflow-x:hidden !important; overflow-y:auto !important;
+    border:0 !important; border-right:1px solid rgba(85,190,220,.2) !important; border-radius:0 !important;
+    background:linear-gradient(180deg,#071521 0%,#08111c 100%) !important;
+    box-shadow:10px 0 32px rgba(0,0,0,.24) !important;
+  }
+  main.crm > nav.navtabs > .crm-sidebar-brand {
+    display:flex !important; flex:0 0 82px !important; width:100% !important; min-height:82px !important;
+    align-items:center !important; justify-content:flex-start !important;
+    margin:0 0 10px !important; padding:0 5px 13px !important; box-sizing:border-box !important;
+    border-bottom:1px solid rgba(130,180,205,.18) !important;
+  }
+  main.crm > nav.navtabs > .crm-sidebar-brand img {
+    display:block !important; width:100% !important; max-width:198px !important; max-height:62px !important;
+    height:auto !important; object-fit:contain !important; object-position:left center !important;
+  }
+  main.crm > nav.navtabs > .tabx {
+    display:flex !important; flex:0 0 auto !important; width:100% !important; min-height:42px !important;
+    align-items:center !important; justify-content:flex-start !important; gap:10px !important;
+    margin:0 !important; padding:9px 10px !important; box-sizing:border-box !important;
+    border-radius:10px !important; white-space:normal !important; text-align:left !important;
+  }
+  main.crm > header.top { min-width:0 !important; display:flex !important; align-items:center !important;
+    justify-content:flex-end !important; gap:12px !important; margin:0 0 18px !important; padding:0 0 13px !important; }
+  main.crm > header.top > .brand { display:none !important; }
+  main.crm > header.top > .actions { width:auto !important; max-width:100% !important; justify-content:flex-end !important; margin-left:auto !important; }
+}
+@media (min-width:701px) and (max-width:1050px) {
+  main.crm { margin-left:204px !important; margin-right:14px !important; }
+  main.crm > nav.navtabs { width:184px !important; padding-left:9px !important; padding-right:9px !important; }
+  main.crm > nav.navtabs > .crm-sidebar-brand img { max-width:158px !important; }
+  main.crm > nav.navtabs > .tabx { gap:7px !important; padding:8px 7px !important; font-size:8px !important; }
+}
+/* Calendar: seven equal fluid columns; no horizontal scrolling at any breakpoint. */
+#view-calendar, #view-calendar > .intel-panel, #view-calendar .calendar-head,
+#view-calendar .calendar-grid, #view-calendar .calendar-publication-list {
+  width:100% !important; max-width:100% !important; min-width:0 !important; box-sizing:border-box !important;
+}
+#view-calendar, #view-calendar > .intel-panel { overflow-x:clip !important; }
+#view-calendar .calendar-grid { display:grid !important; grid-template-columns:repeat(7,minmax(0,1fr)) !important; overflow:hidden !important; }
+#view-calendar .calendar-day { min-width:0 !important; max-width:100% !important; min-height:clamp(64px,8vw,110px) !important; padding:clamp(3px,.6vw,8px) !important; box-sizing:border-box !important; overflow:hidden !important; cursor:pointer !important; }
+#view-calendar .calendar-day *, #view-calendar .calendar-event { min-width:0 !important; max-width:100% !important; overflow-wrap:anywhere !important; word-break:break-word !important; }
+#view-calendar .calendar-event { white-space:normal !important; }
+#view-calendar .calendar-event b { display:-webkit-box !important; -webkit-box-orient:vertical !important; -webkit-line-clamp:2 !important; overflow:hidden !important; }
+#view-calendar .calendar-day.selected { background:#0b2634 !important; box-shadow:inset 0 0 0 2px #18c8f4 !important; }
+#view-calendar .calendar-publication-list { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:12px !important; }
+#view-calendar .calendar-publication-card { min-width:0 !important; max-width:100% !important; width:100% !important; box-sizing:border-box !important; scroll-margin:24px !important; }
+#view-calendar .calendar-publication-card.calendar-card-highlight { border-color:#35c9ff !important; box-shadow:0 0 0 3px rgba(53,201,255,.25) !important; }
+@media (max-width:700px) {
+  html, body { width:100% !important; min-width:0 !important; overflow-x:hidden !important; }
+  main.crm { width:calc(100% - 16px) !important; max-width:none !important; min-width:0 !important; margin:0 auto !important; padding:10px 0 88px !important; box-sizing:border-box !important; }
+  main.crm > nav.navtabs { display:none !important; }
+  #view-calendar, #view-calendar > .intel-panel { width:100% !important; max-width:100% !important; min-width:0 !important; }
+  #view-calendar .calendar-grid { grid-template-columns:repeat(7,minmax(0,1fr)) !important; }
+  #view-calendar .calendar-day { min-height:clamp(48px,13vw,70px) !important; padding:3px 1px !important; }
+  #view-calendar .calendar-day-num { font-size:9px !important; }
+  #view-calendar .calendar-event { margin-top:2px !important; padding:2px 1px !important; font-size:6px !important; line-height:1.1 !important; }
+  #view-calendar .calendar-event b { font-size:6px !important; -webkit-line-clamp:1 !important; }
+  #view-calendar .calendar-event small { display:none !important; }
+  #view-calendar .calendar-publication-list { grid-template-columns:minmax(0,1fr) !important; gap:10px !important; }
+  #view-calendar .calendar-filters { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:7px !important; }
+  #view-calendar .calendar-filters select { width:100% !important; min-width:0 !important; max-width:100% !important; }
+}
+</style>
+
 </head>
 <body>
 <div class="login open" id="login">
@@ -2048,40 +2127,38 @@ async function renderCalendar(){
   const key=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
   const items=rows.filter(r=>r.scheduled_at&&new Intl.DateTimeFormat('en-CA',{timeZone:r.scheduled_timezone||'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.scheduled_at))===key);
   const today=new Date().toISOString().slice(0,10);
-  cells.push(`<div class="calendar-day ${muted?'muted':''} ${key===today?'today':''} ${items.length?'has-publications':''}" data-calendar-date="${key}" role="button" tabindex="0" aria-label="${key}: ${items.length} publicaciones"><div class="calendar-day-num">${day}</div>${items.map(x=>`<span class="calendar-event" title="${esc(x.title||'Publicación')}"><b>${esc(x.title||x.content_type||'Publicación')}</b><small>${esc(x.status||'Planificada')}</small></span>`).join('')}</div>`);
+  cells.push(`<div class="calendar-day ${muted?'muted':''} ${key===today?'today':''} ${items.length?'has-publications':''}" data-calendar-date="${key}" role="button" tabindex="0" aria-label="${key}: ${items.length} publicaciones"><div class="calendar-day-num">${day}</div>${items.map(x=>`<span class="calendar-event" data-calendar-publication-id="${esc(x.id)}" title="${esc(x.title||'Publicación')}"><b>${esc(x.title||x.content_type||'Publicación')}</b><small>${esc(x.status||'Planificada')}</small></span>`).join('')}</div>`);
  }
  $('#calendarGrid').innerHTML=cells.join('');
- const selectCalendarDate=(key)=>{
+ const selectCalendarDate=(key,publicationId=null)=>{
   $$('#calendarGrid .calendar-day').forEach(day=>{
    const selected=day.dataset.calendarDate===key;
    day.classList.toggle('selected',selected);
    day.setAttribute('aria-pressed',selected?'true':'false');
   });
-  const targetRow=rows.find(row=>{
+  const matching=rows.filter(row=>{
    if(!row.scheduled_at)return false;
    const rowKey=new Intl.DateTimeFormat('en-CA',{
-    timeZone:row.scheduled_timezone||'America/Santiago',
-    year:'numeric',month:'2-digit',day:'2-digit'
+    timeZone:row.scheduled_timezone||'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'
    }).format(new Date(row.scheduled_at));
    return rowKey===key;
   });
-  if(!targetRow)return;
-  const target=document.getElementById(`calendar-publication-${targetRow.id}`);
+  const chosen=publicationId?matching.find(row=>String(row.id)===String(publicationId)):matching[0];
+  if(!chosen)return;
+  const target=document.getElementById(`calendar-publication-${chosen.id}`);
   if(!target)return;
-  $$('#calendarPublicationCards .calendar-publication-card').forEach(card=>{
-   card.classList.remove('calendar-card-highlight');
-  });
+  $$('#calendarPublicationCards .calendar-publication-card').forEach(card=>card.classList.remove('calendar-card-highlight'));
   target.classList.add('calendar-card-highlight');
   target.scrollIntoView({behavior:'smooth',block:'center',inline:'nearest'});
   target.focus({preventScroll:true});
  };
  $$('#calendarGrid .calendar-day').forEach(day=>{
-  day.addEventListener('click',()=>selectCalendarDate(day.dataset.calendarDate));
+  day.addEventListener('click',event=>{
+   const eventCard=event.target.closest('[data-calendar-publication-id]');
+   selectCalendarDate(day.dataset.calendarDate,eventCard?.dataset.calendarPublicationId||null);
+  });
   day.addEventListener('keydown',event=>{
-   if(event.key==='Enter'||event.key===' '){
-    event.preventDefault();
-    selectCalendarDate(day.dataset.calendarDate);
-   }
+   if(event.key==='Enter'||event.key===' '){event.preventDefault();selectCalendarDate(day.dataset.calendarDate);}
   });
  });
  const cards=$('#calendarPublicationCards');
@@ -3138,144 +3215,6 @@ html,body{max-width:100%;overflow-x:hidden}
 @media (max-width: 380px) {
   #view-calendar .calendar-day { min-height: 58px; }
   #view-calendar .calendar-event { font-size: 5px; }
-}
-
-
-
-/* NUVORA FINAL LAYOUT — sidebar + calendar viewport fit */
-@media (min-width:701px) {
-  html, body { width:100% !important; min-width:0 !important; overflow-x:hidden !important; }
-  main.crm, .crm {
-    display:block !important;
-    width:auto !important;
-    max-width:none !important;
-    min-width:0 !important;
-    margin:0 24px 0 258px !important;
-    padding:18px 0 48px !important;
-    box-sizing:border-box !important;
-  }
-  main.crm > nav.navtabs, .crm > .navtabs {
-    position:fixed !important;
-    z-index:9999 !important;
-    top:0 !important; left:0 !important; right:auto !important; bottom:0 !important;
-    width:232px !important; height:100vh !important; max-height:100vh !important;
-    display:flex !important; flex-direction:column !important;
-    align-items:stretch !important; justify-content:flex-start !important;
-    gap:6px !important;
-    margin:0 !important; padding:16px 12px 24px !important;
-    overflow-x:hidden !important; overflow-y:auto !important;
-    box-sizing:border-box !important;
-    border:0 !important; border-right:1px solid rgba(85,190,220,.20) !important;
-    border-radius:0 !important;
-    background:linear-gradient(180deg,#071521 0%,#08111c 100%) !important;
-    box-shadow:10px 0 32px rgba(0,0,0,.24) !important;
-  }
-  main.crm > nav.navtabs .crm-sidebar-brand, .crm > .navtabs .crm-sidebar-brand {
-    display:flex !important; flex:0 0 82px !important;
-    width:100% !important; min-height:82px !important;
-    align-items:center !important; justify-content:flex-start !important;
-    margin:0 0 10px !important; padding:0 5px 13px !important;
-    box-sizing:border-box !important;
-    border-bottom:1px solid rgba(130,180,205,.18) !important;
-  }
-  main.crm > nav.navtabs .crm-sidebar-brand img, .crm > .navtabs .crm-sidebar-brand img {
-    display:block !important; width:100% !important; max-width:198px !important;
-    max-height:62px !important; height:auto !important;
-    object-fit:contain !important; object-position:left center !important;
-  }
-  main.crm > nav.navtabs > .tabx, .crm > .navtabs > .tabx {
-    display:flex !important; flex:0 0 auto !important;
-    width:100% !important; min-height:42px !important;
-    align-items:center !important; justify-content:flex-start !important;
-    gap:10px !important; margin:0 !important; padding:9px 10px !important;
-    box-sizing:border-box !important; border-radius:10px !important;
-    white-space:normal !important; text-align:left !important;
-  }
-  main.crm > header.top, .crm > .top {
-    min-width:0 !important; display:flex !important;
-    align-items:center !important; justify-content:flex-end !important;
-    gap:12px !important; margin:0 0 18px !important;
-    padding:0 0 13px !important;
-  }
-  main.crm > header.top > .brand, .crm > .top > .brand { display:none !important; }
-  main.crm > header.top > .actions, .crm > .top > .actions {
-    width:auto !important; max-width:100% !important;
-    justify-content:flex-end !important; margin-left:auto !important;
-  }
-}
-@media (min-width:701px) and (max-width:1050px) {
-  main.crm, .crm { margin-left:204px !important; margin-right:14px !important; }
-  main.crm > nav.navtabs, .crm > .navtabs { width:184px !important; padding-left:9px !important; padding-right:9px !important; }
-  main.crm > nav.navtabs .crm-sidebar-brand img, .crm > .navtabs .crm-sidebar-brand img { max-width:158px !important; }
-  main.crm > nav.navtabs > .tabx, .crm > .navtabs > .tabx { gap:7px !important; padding:8px 7px !important; font-size:8px !important; }
-}
-/* Calendar uses the full available content width and never creates a
-   horizontal page scrollbar. All seven weekday tracks have equal width. */
-#view-calendar, #view-calendar > .intel-panel,
-#view-calendar .calendar-head, #view-calendar .calendar-grid,
-#view-calendar .calendar-publication-list {
-  width:100% !important; max-width:100% !important; min-width:0 !important;
-  box-sizing:border-box !important;
-}
-#view-calendar { overflow-x:clip !important; }
-#view-calendar > .intel-panel { overflow-x:clip !important; padding-left:clamp(8px,1.2vw,18px) !important; padding-right:clamp(8px,1.2vw,18px) !important; }
-#view-calendar .calendar-grid {
-  display:grid !important;
-  grid-template-columns:repeat(7,minmax(0,1fr)) !important;
-  overflow:hidden !important;
-}
-#view-calendar .calendar-day {
-  min-width:0 !important; max-width:100% !important;
-  min-height:clamp(76px,8vw,116px) !important;
-  padding:clamp(3px,.6vw,8px) !important;
-  box-sizing:border-box !important; overflow:hidden !important;
-}
-#view-calendar .calendar-day *, #view-calendar .calendar-event,
-#view-calendar .calendar-event b {
-  min-width:0 !important; max-width:100% !important;
-  overflow-wrap:anywhere !important; word-break:break-word !important;
-}
-#view-calendar .calendar-event { white-space:normal !important; }
-#view-calendar .calendar-event b {
-  display:-webkit-box !important; -webkit-box-orient:vertical !important;
-  -webkit-line-clamp:2 !important; overflow:hidden !important;
-}
-#view-calendar .calendar-publication-list {
-  display:grid !important;
-  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
-  gap:12px !important;
-}
-#view-calendar .calendar-publication-card {
-  width:100% !important; min-width:0 !important; max-width:100% !important;
-  box-sizing:border-box !important; scroll-margin:22px !important;
-}
-#view-calendar .calendar-publication-card.calendar-card-highlight {
-  border-color:#35c9ff !important;
-  box-shadow:0 0 0 2px rgba(53,201,255,.28) !important;
-  animation:nuvoraCardFocus 1.1s ease-out 1;
-}
-@keyframes nuvoraCardFocus {
-  0% { box-shadow:0 0 0 5px rgba(53,201,255,.35); }
-  100% { box-shadow:0 0 0 2px rgba(53,201,255,.16); }
-}
-@media (max-width:700px) {
-  html, body { width:100% !important; min-width:0 !important; overflow-x:hidden !important; }
-  main.crm, .crm { width:calc(100% - 16px) !important; max-width:none !important; min-width:0 !important; margin:0 auto !important; padding:10px 0 88px !important; box-sizing:border-box !important; }
-  main.crm > nav.navtabs .crm-sidebar-brand, .crm > .navtabs .crm-sidebar-brand { display:none !important; }
-  #view-calendar, #view-calendar > .intel-panel { width:100% !important; min-width:0 !important; max-width:100% !important; }
-  #view-calendar .calendar-grid { grid-template-columns:repeat(7,minmax(0,1fr)) !important; }
-  #view-calendar .calendar-day { min-height:clamp(48px,13vw,70px) !important; padding:3px 1px !important; }
-  #view-calendar .calendar-day-num { font-size:9px !important; }
-  #view-calendar .calendar-event { padding:2px 1px !important; margin-top:2px !important; font-size:6px !important; line-height:1.1 !important; }
-  #view-calendar .calendar-event b { font-size:6px !important; -webkit-line-clamp:1 !important; }
-  #view-calendar .calendar-event small { display:none !important; }
-  #view-calendar .calendar-publication-list { grid-template-columns:minmax(0,1fr) !important; gap:10px !important; }
-  #view-calendar .calendar-filters { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:7px !important; }
-  #view-calendar .calendar-filters select { width:100% !important; min-width:0 !important; max-width:100% !important; }
-}
-@media (max-width:380px) {
-  #view-calendar .calendar-day { min-height:52px !important; }
-  #view-calendar .calendar-event b { -webkit-line-clamp:1 !important; }
 }
 
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
