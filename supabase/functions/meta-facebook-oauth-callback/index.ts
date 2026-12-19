@@ -107,8 +107,9 @@ Deno.serve(async (req) => {
   const appSecret = Deno.env.get("META_APP_SECRET");
   const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY");
   const version = Deno.env.get("META_GRAPH_VERSION") || "v27.0";
-  const defaultRedirectUri = `${(supabaseUrl || "").replace(/\/+$/, "")}/functions/v1/meta-facebook-oauth-callback`;
-  const redirectUri = defaultRedirectUri;
+  // Debe ser idéntico al redirect_uri enviado por meta-facebook-oauth-start.
+  // Se fija explícitamente para evitar diferencias causadas por Secrets antiguos.
+  const redirectUri = "https://yhfwuipuhavhngubmxxm.supabase.co/functions/v1/meta-facebook-oauth-callback";
   if (!supabaseUrl || !service || !appId || !appSecret || !encryptionKey) {
     return page("Configuración incompleta", "Faltan secretos requeridos en Supabase para conectar Facebook.");
   }
