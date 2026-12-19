@@ -15,3 +15,17 @@ const featureItems=[
 ];
 const grid=document.getElementById('nuvoraFeatures');
 if(grid)grid.innerHTML=featureItems.map((item,i)=>`<article class="feature-card"><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24">${item[2]}</svg></span><h3>${item[0]}</h3><p>${item[1]}</p></article>`).join('');
+
+
+// Ecosistema visual de canales: iconografía vectorial dinámica, sin imágenes externas.
+const channelNodes=[
+  {id:'wa',name:'WhatsApp Business',className:'wa',color:'#25D366',svg:'<path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3 20l1-4.7a8.5 8.5 0 1 1 16.5-3.6Z"/><path d="M8.2 8.1c.3-.6.6-.6 1-.6h.5c.2 0 .4.1.5.4l.8 1.9c.1.3.1.5-.1.7l-.6.7c-.2.2-.2.4 0 .7.7 1.1 1.6 1.9 2.8 2.4.3.1.5.1.7-.1l.8-.9c.2-.2.4-.3.7-.2l1.8.9c.3.1.4.3.4.5 0 .5-.3 1.4-.9 1.8-.6.5-1.4.7-2.2.5-1.2-.3-2.7-1-4.2-2.3-1.3-1.2-2.2-2.6-2.5-3.7-.3-.9 0-1.9.5-2.7Z"/>'},
+  {id:'facebook',name:'Facebook',className:'fb',color:'#1877F2',svg:'<path fill="currentColor" stroke="none" d="M13.4 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.2V13H10v8z"/>'},
+  {id:'instagram',name:'Instagram',className:'ig',color:'#E4405F',svg:'<rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5.2"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.8" cy="6.4" r="1" fill="currentColor" stroke="none"/>'},
+  {id:'email',name:'Correo electrónico',className:'mail',color:'#39C7E8',svg:'<rect x="2.8" y="5" width="18.4" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>'},
+  {id:'meta',name:'Meta',className:'meta',color:'#0866FF',svg:'<path d="M3.2 15.8c2.2-6.1 5-10.1 7.4-10.1 3.4 0 7 12.6 10.2 12.6 1.2 0 2.1-1.1 2.1-3.1 0-4.4-3.4-9.5-7.1-9.5-3.5 0-7 9.5-9.5 13.1-1.1 1.5-2 2-3 2-1.7 0-2.6-1.5-2.6-3.5 0-.5.1-1 .2-1.5"/>'}
+];
+const channelContainer=document.getElementById('nuvoraChannelNodes');
+if(channelContainer){
+  channelContainer.innerHTML=channelNodes.map(item=>`<div class="channel-node ${item.className}" role="img" aria-label="${item.name}" title="${item.name}" style="--channel-color:${item.color}"><svg viewBox="0 0 24 24" aria-hidden="true">${item.svg}</svg></div>`).join('');
+}
