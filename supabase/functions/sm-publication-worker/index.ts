@@ -255,14 +255,16 @@ Deno.serve(async (req: Request) => {
   if (!secret || !bearer || !equal(secret, bearer)) return json({ ok: false, code: "UNAUTHORIZED_WORKER" }, 401);
   const url = Deno.env.get("PROJECT_URL") || Deno.env.get("SUPABASE_URL") || "", key = Deno.env.get("PROJECT_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const encryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY") || "";
-  const previousEncryptionKey = Deno.env.get("META_TOKEN_ENCRYPTION_KEY_PREVIOUS") || "";
+  // No usar META_TOKEN_ENCRYPTION_KEY_PREVIOUS: el valor anterior configurado no es una clave AES válida.
+  // Se utiliza únicamente la clave vigente para evitar bloquear el procesamiento de la cola.
+  const previousEncryptionKey = "";
   if (!url || !key || !encryptionKey) return json({ ok: false, code: "SERVER_CONFIG_MISSING" }, 500);
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: jobs, error } = await db.rpc("sm_claim_due_publication_jobs", { p_limit: 1 });
   if (error) return json({ ok: false, code: "QUEUE_CLAIM_FAILED", message: error.message }, 500);
   const results: any[] = [];
   for (const job of jobs || []) {
-    try { results.push({ job_id: job.id, ...(await process(db, job, encryptionKey, previousEncryptionKey)) }); }
+    try { results.push({ job_id: job.id, ...(await process(db, job, encryptionKey, "")) }); }
     catch (e) {
       const message = e instanceof Error ? e.message : String(e), terminal = job.attempts >= job.max_attempts;
       const wait = Math.min(60, 2 ** Math.max(1, job.attempts));
