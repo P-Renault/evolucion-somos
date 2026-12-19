@@ -108,3 +108,10 @@
 @media(max-width:1000px){.device-visual{width:100%;min-height:0;max-width:760px;margin:0 auto;padding:8px 0 15px}.device-art{width:108%;max-width:108%;transform:none}}
 @media(max-width:720px){.device-visual{padding:5px 0 8px;min-height:0}.device-art{width:110%;max-width:110%;margin-left:-5%;filter:drop-shadow(0 16px 22px #0008)}}
 @media(max-width:390px){.device-art{width:114%;max-width:114%;margin-left:-7%}}
+
+
+/* SECCIÓN FUNCIONALIDADES — banner visual proporcionado */
+.features-banner-section{width:100%;padding:54px 24px 62px;background:radial-gradient(ellipse at 50% 50%,#09243a88,transparent 68%),#050d18;border-block:1px solid #8bbbd51a;scroll-margin-top:82px}
+.features-banner-wrap{width:min(1180px,100%);margin:0 auto;display:flex;justify-content:center;align-items:center}
+.features-banner-wrap img{display:block;width:100%;height:auto;max-height:430px;object-fit:contain;border-radius:14px;filter:drop-shadow(0 20px 34px #0006)}
+@media(max-width:720px){.features-banner-section{padding:30px 14px 36px;scroll-margin-top:66px}.features-banner-wrap img{border-radius:9px}}
