@@ -77,60 +77,29 @@ function page(
   message: string,
   ok = false,
 ): Response {
-  // Destino único y explícito del CRM. No depender de un secret que pueda
-  // estar apuntando a login, localhost o a otro despliegue.
-  const appUrl = "https://somossoftware.net/crm.html";
-
-  const target = new URL(appUrl);
+  // Redirección HTTP real: el navegador navega directamente al CRM.
+  // Se conserva el resultado OAuth para que el CRM pueda procesarlo.
+  const target = new URL("https://somossoftware.net/crm.html");
   target.searchParams.set("social_oauth", ok ? "success" : "error");
   target.searchParams.set("social_provider", "instagram");
   target.searchParams.set("social_title", title.slice(0, 100));
   target.searchParams.set("social_message", message.slice(0, 300));
 
   const destination = target.toString();
-  const safeDestination = escapeHtml(destination);
-  const safeTitle = escapeHtml(title);
-  const safeMessage = escapeHtml(message);
-  const color = ok ? "#15803d" : "#b91c1c";
 
   console.info("IG_OAUTH_CALLBACK_REDIRECT", {
     result: ok ? "success" : "error",
     destination: target.origin + target.pathname,
-    redirect_mode: "html_location_replace",
+    redirect_mode: "http_302",
     provider: "instagram",
   });
 
-  // Responder HTML y navegar en el mismo contexto del navegador evita
-  // depender del manejo de redirects 302 entre proveedores/navegadores.
-  const html = `<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="refresh" content="0;url=${safeDestination}">
-<meta name="robots" content="noindex,nofollow">
-<title>${safeTitle}</title>
-</head>
-<body style="font:16px system-ui;background:#f8fafc;padding:32px;color:#0f172a">
-<main style="max-width:540px;margin:auto;background:white;padding:28px;border-radius:16px">
-<h2>${safeTitle}</h2>
-<p style="color:${color}">${safeMessage}</p>
-<p>Volviendo a NUVORA…</p>
-<p><a id="crm-return" href="${safeDestination}">Continuar a NUVORA</a></p>
-</main>
-<script>
-  // replace evita dejar el callback como página anterior al volver atrás.
-  window.location.replace(${JSON.stringify(destination)});
-</script>
-</body>
-</html>`;
-
-  return new Response(html, {
-    status: 200,
+  return new Response(null, {
+    status: 302,
     headers: {
-      ...htmlHeaders,
-      "Content-Security-Policy":
-        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+      "Location": destination,
+      "Cache-Control": "no-store, max-age=0",
+      "Pragma": "no-cache",
       "Referrer-Policy": "no-referrer",
     },
   });
@@ -369,82 +338,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     const now = new Date().toISOString();
 
-    // Diagnóstico separado: identificar por qué no coincide el estado antes
-    // de intentar consumirlo. Nunca registrar el state original ni su hash.
-    const { data: matchingState, error: lookupError } = await db
-      .from("sm_oauth_states")
-      .select("id,workspace_id,user_id,provider,expires_at,used_at")
-      .eq("state_hash", stateHash)
-      .maybeSingle();
-
-    if (lookupError) {
-      console.error("IG_OAUTH_STATE_LOOKUP_DB_ERROR", {
-        code: lookupError.code,
-        message: lookupError.message,
-        details: lookupError.details,
-        hint: lookupError.hint,
-      });
-      return page(
-        "Error de validación",
-        "No fue posible consultar el estado OAuth en la base de datos.",
-      );
-    }
-
-    if (!matchingState) {
-      console.error("IG_OAUTH_STATE_HASH_NOT_FOUND", {
-        provider_expected: "instagram_unified_login",
-        state_hash_length: stateHash.length,
-        database_url_host: new URL(supabaseUrl!).host,
-      });
-      return page(
-        "Estado OAuth no encontrado",
-        "El estado recibido no existe en la base de datos utilizada por el callback. Verifica que ambas funciones usen el mismo proyecto y las mismas credenciales de Supabase.",
-      );
-    }
-
-    if (matchingState.provider !== "instagram_unified_login") {
-      console.error("IG_OAUTH_STATE_PROVIDER_MISMATCH", {
-        state_id: matchingState.id,
-        provider_found: matchingState.provider,
-        provider_expected: "instagram_unified_login",
-      });
-      return page(
-        "Proveedor OAuth incorrecto",
-        "El estado existe, pero fue creado para otro proveedor OAuth.",
-      );
-    }
-
-    if (matchingState.used_at) {
-      console.error("IG_OAUTH_STATE_ALREADY_USED", {
-        state_id: matchingState.id,
-        used_at: matchingState.used_at,
-      });
-      return page(
-        "Solicitud OAuth ya utilizada",
-        "Este estado ya fue procesado. Inicia una nueva conexión desde NUVORA.",
-      );
-    }
-
-    if (!matchingState.expires_at || new Date(matchingState.expires_at).getTime() <= Date.now()) {
-      console.error("IG_OAUTH_STATE_EXPIRED", {
-        state_id: matchingState.id,
-        expires_at: matchingState.expires_at,
-        callback_time: now,
-      });
-      return page(
-        "Solicitud OAuth expirada",
-        "El estado de autorización venció. Inicia nuevamente la conexión desde NUVORA.",
-      );
-    }
-
-    // Consumo atómico: evita que dos callbacks procesen el mismo estado.
     const {
       data: stateRow,
       error: consumeError,
     } = await db
       .from("sm_oauth_states")
       .update({ used_at: now })
-      .eq("id", matchingState.id)
       .eq("state_hash", stateHash)
       .eq("provider", "instagram_unified_login")
       .is("used_at", null)
@@ -459,20 +358,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
         details: consumeError.details,
         hint: consumeError.hint,
       });
+
       return page(
         "Error de validación",
-        "No fue posible consumir el estado OAuth en la base de datos.",
+        "No fue posible validar la solicitud OAuth en la base de datos.",
       );
     }
 
     if (!stateRow) {
-      console.error("IG_OAUTH_STATE_ATOMIC_CONSUME_FAILED", {
-        state_id: matchingState.id,
-        reason: "changed_between_lookup_and_consume",
+      console.error("IG_OAUTH_STATE_NOT_FOUND", {
+        provider: "instagram_unified_login",
+        state_hash_length: stateHash.length,
       });
+
       return page(
-        "Estado OAuth no disponible",
-        "El estado cambió o fue procesado por otra solicitud. Inicia nuevamente la conexión desde NUVORA.",
+        "Solicitud OAuth no válida",
+        "El estado no coincide, ya fue utilizado o expiró. Inicia nuevamente la conexión desde NUVORA.",
       );
     }
 
