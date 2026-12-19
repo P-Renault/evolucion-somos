@@ -185,7 +185,12 @@ function instagramInsightMap(payload: any): Record<string, number | null> {
   }
   return result;
 }
-async function instagramGraph(path: string, token: string, params: Record<string,string> = {}) {
+async function instagramGraph(
+  path: string,
+  token: string,
+  params: Record<string,string> = {},
+  context: { accountId?: string; metric?: string; operation?: string } = {},
+) {
   const url = new URL(`https://graph.facebook.com/${VERSION}/${path.replace(/^\//,"")}`);
   for (const [key,value] of Object.entries(params)) url.searchParams.set(key,value);
   url.searchParams.set("access_token",token);
@@ -197,6 +202,17 @@ async function instagramGraph(path: string, token: string, params: Record<string
     if(!response.ok || body?.error) {
       const metaError = body?.error || {};
       const diagnostic = {
+        operation: context.operation || "instagram_graph",
+        graph_version: VERSION,
+        endpoint: `/${path.replace(/^\\//, "")}`,
+        account_id: context.accountId || null,
+        metric: context.metric || params.metric || null,
+        // Solo parámetros no sensibles: nunca registrar access_token.
+        request_params: Object.fromEntries(
+          Object.entries(params).filter(([key]) =>
+            !["access_token", "appsecret_proof", "client_secret"].includes(key.toLowerCase())
+          ),
+        ),
         http_status: response.status,
         code: metaError.code ?? null,
         error_subcode: metaError.error_subcode ?? null,
@@ -223,7 +239,9 @@ async function instagramAccountInsights(token: string,node: string,names: string
       if (totalValueMetrics.has(name)) params.metric_type = "total_value";
       if (since) params.since = since;
       if (until) params.until = until;
-      const payload = await instagramGraph(`${node}/insights`,token,params);
+      const payload = await instagramGraph(`${node}/insights`,token,params, {
+        accountId: node, metric: name, operation: "account_insights",
+      });
       return [name,instagramInsightMap(payload)[name]??null,null] as const;
     } catch(error) {
       return [name,null,error instanceof Error?error.message:String(error)] as const;
@@ -239,14 +257,18 @@ async function instagramAccountInsights(token: string,node: string,names: string
 async function instagramMediaInsights(token:string,mediaId:string) {
   const names=["views","reach","likes","comments","shares","saved","total_interactions"];
   try {
-    const payload=await instagramGraph(`${mediaId}/insights`,token,{metric:names.join(",")});
+    const payload=await instagramGraph(`${mediaId}/insights`,token,{metric:names.join(",")}, {
+      accountId: mediaId, metric: names.join(","), operation: "media_insights_batch",
+    });
     const values=instagramInsightMap(payload);
     for(const name of names) if(!(name in values)) values[name]=null;
     return {values,errors:[] as any[]};
   } catch(batchError) {
     const entries=await Promise.all(names.map(async name=>{
       try {
-        const payload=await instagramGraph(`${mediaId}/insights`,token,{metric:name});
+        const payload=await instagramGraph(`${mediaId}/insights`,token,{metric:name}, {
+          accountId: mediaId, metric: name, operation: "media_insights_single",
+        });
         return [name,instagramInsightMap(payload)[name]??null,null] as const;
       } catch(error) {
         return [name,null,error instanceof Error?error.message:String(error)] as const;
@@ -327,7 +349,9 @@ Deno.serve(async (req) => {
         if(conn.platform==="instagram") {
           let permissionCheck:any={ok:false,permissions:[],error:null};
           try {
-            const permissionPayload=await instagramGraph("me/permissions",token);
+            const permissionPayload=await instagramGraph("me/permissions",token,{}, {
+        accountId: id, operation: "inspect_token_permissions",
+      });
             const permissionRows = Array.isArray(permissionPayload.data) ? permissionPayload.data : [];
             permissionCheck = {
               ok: true,
@@ -342,9 +366,17 @@ Deno.serve(async (req) => {
                 message: "El token consultado no tiene instagram_manage_insights con estado granted. Las métricas de cuenta pueden ser rechazadas por Meta.",
               });
             }
-          } catch(e) { permissionCheck.error=e instanceof Error?e.message:String(e); }
+          } catch(e) {
+            permissionCheck.error=e instanceof Error?e.message:String(e);
+            console.warn("META_INSTAGRAM_PERMISSION_INSPECTION_FAILED", {
+              graph_version: VERSION, endpoint: "/me/permissions", account_id: id,
+              error: permissionCheck.error,
+            });
+          }
 
-          profile=await instagramGraph(id,token,{fields:"id,username,name,followers_count,media_count"});
+          profile=await instagramGraph(id,token,{fields:"id,username,name,followers_count,media_count"}, {
+            accountId: id, operation: "read_instagram_profile",
+          });
           const metricNames=["reach","profile_views","total_interactions","views"];
           const insightsPermissionGranted = permissionCheck.insights_granted === true;
           const accountInsights = insightsPermissionGranted
@@ -371,7 +403,9 @@ Deno.serve(async (req) => {
 
           // Post-level sync is optional: a failure here must not discard valid account Insights.
           try {
-            const media=await instagramGraph(`${id}/media`,token,{fields:"id,permalink,timestamp,media_type,like_count,comments_count",limit:"10"});
+            const media=await instagramGraph(`${id}/media`,token,{fields:"id,permalink,timestamp,media_type,like_count,comments_count",limit:"10"}, {
+              accountId: id, operation: "list_instagram_media",
+            });
             const mediaItems=Array.isArray(media.data)?media.data.slice(0,10):[];
             const processedPosts=await Promise.all(mediaItems.map(async (item:any)=>{
               const mediaId=String(item.id);
