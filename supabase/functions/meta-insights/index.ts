@@ -204,7 +204,7 @@ async function instagramGraph(
       const diagnostic = {
         operation: context.operation || "instagram_graph",
         graph_version: VERSION,
-        endpoint: `/${path.replace(/^\\//, "")}`,
+        endpoint: `/${path.replace(/^\//, "")}`,
         account_id: context.accountId || null,
         metric: context.metric || params.metric || null,
         // Solo parámetros no sensibles: nunca registrar access_token.
