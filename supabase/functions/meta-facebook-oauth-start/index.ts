@@ -21,8 +21,9 @@ Deno.serve(async (req) => {
   const anon = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
   const service = Deno.env.get("PROJECT_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const appId = Deno.env.get("META_APP_ID");
-  const defaultRedirectUri = `${(supabaseUrl || "").replace(/\/+$/, "")}/functions/v1/meta-facebook-oauth-callback`;
-  const redirectUri = defaultRedirectUri;
+  // URI canónica del callback de Facebook. No permitir que un Secret antiguo
+  // sobrescriba el redirect_uri y provoque URL_BLOCKED en Meta.
+  const redirectUri = "https://yhfwuipuhavhngubmxxm.supabase.co/functions/v1/meta-facebook-oauth-callback";
   if (!supabaseUrl || !anon || !service || !appId || !redirectUri) {
     return json({ ok: false, code: "SERVER_CONFIG_MISSING", message: "Falta configuración interna de Supabase o META_APP_ID." }, 500);
   }
@@ -65,7 +66,7 @@ Deno.serve(async (req) => {
   authorize.searchParams.set("auth_type", "rerequest");
   console.info("FB_OAUTH_START_READY", {
     redirect_uri: redirectUri,
-    redirect_source: "supabase_default",
+    redirect_source: "canonical_constant",
     app_id_suffix: appId.slice(-4),
   });
   return json({ ok: true, authorization_url: authorize.toString(), redirect_uri: redirectUri, expires_in: 600 });
