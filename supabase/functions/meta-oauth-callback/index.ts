@@ -369,12 +369,82 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     const now = new Date().toISOString();
 
+    // Diagnóstico separado: identificar por qué no coincide el estado antes
+    // de intentar consumirlo. Nunca registrar el state original ni su hash.
+    const { data: matchingState, error: lookupError } = await db
+      .from("sm_oauth_states")
+      .select("id,workspace_id,user_id,provider,expires_at,used_at")
+      .eq("state_hash", stateHash)
+      .maybeSingle();
+
+    if (lookupError) {
+      console.error("IG_OAUTH_STATE_LOOKUP_DB_ERROR", {
+        code: lookupError.code,
+        message: lookupError.message,
+        details: lookupError.details,
+        hint: lookupError.hint,
+      });
+      return page(
+        "Error de validación",
+        "No fue posible consultar el estado OAuth en la base de datos.",
+      );
+    }
+
+    if (!matchingState) {
+      console.error("IG_OAUTH_STATE_HASH_NOT_FOUND", {
+        provider_expected: "instagram_unified_login",
+        state_hash_length: stateHash.length,
+        database_url_host: new URL(supabaseUrl!).host,
+      });
+      return page(
+        "Estado OAuth no encontrado",
+        "El estado recibido no existe en la base de datos utilizada por el callback. Verifica que ambas funciones usen el mismo proyecto y las mismas credenciales de Supabase.",
+      );
+    }
+
+    if (matchingState.provider !== "instagram_unified_login") {
+      console.error("IG_OAUTH_STATE_PROVIDER_MISMATCH", {
+        state_id: matchingState.id,
+        provider_found: matchingState.provider,
+        provider_expected: "instagram_unified_login",
+      });
+      return page(
+        "Proveedor OAuth incorrecto",
+        "El estado existe, pero fue creado para otro proveedor OAuth.",
+      );
+    }
+
+    if (matchingState.used_at) {
+      console.error("IG_OAUTH_STATE_ALREADY_USED", {
+        state_id: matchingState.id,
+        used_at: matchingState.used_at,
+      });
+      return page(
+        "Solicitud OAuth ya utilizada",
+        "Este estado ya fue procesado. Inicia una nueva conexión desde NUVORA.",
+      );
+    }
+
+    if (!matchingState.expires_at || new Date(matchingState.expires_at).getTime() <= Date.now()) {
+      console.error("IG_OAUTH_STATE_EXPIRED", {
+        state_id: matchingState.id,
+        expires_at: matchingState.expires_at,
+        callback_time: now,
+      });
+      return page(
+        "Solicitud OAuth expirada",
+        "El estado de autorización venció. Inicia nuevamente la conexión desde NUVORA.",
+      );
+    }
+
+    // Consumo atómico: evita que dos callbacks procesen el mismo estado.
     const {
       data: stateRow,
       error: consumeError,
     } = await db
       .from("sm_oauth_states")
       .update({ used_at: now })
+      .eq("id", matchingState.id)
       .eq("state_hash", stateHash)
       .eq("provider", "instagram_unified_login")
       .is("used_at", null)
@@ -389,22 +459,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
         details: consumeError.details,
         hint: consumeError.hint,
       });
-
       return page(
         "Error de validación",
-        "No fue posible validar la solicitud OAuth en la base de datos.",
+        "No fue posible consumir el estado OAuth en la base de datos.",
       );
     }
 
     if (!stateRow) {
-      console.error("IG_OAUTH_STATE_NOT_FOUND", {
-        provider: "instagram_unified_login",
-        state_hash_length: stateHash.length,
+      console.error("IG_OAUTH_STATE_ATOMIC_CONSUME_FAILED", {
+        state_id: matchingState.id,
+        reason: "changed_between_lookup_and_consume",
       });
-
       return page(
-        "Solicitud OAuth no válida",
-        "El estado no coincide, ya fue utilizado o expiró. Inicia nuevamente la conexión desde NUVORA.",
+        "Estado OAuth no disponible",
+        "El estado cambió o fue procesado por otra solicitud. Inicia nuevamente la conexión desde NUVORA.",
       );
     }
 
