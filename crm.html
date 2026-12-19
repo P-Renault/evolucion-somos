@@ -823,6 +823,19 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
  #view-workorders #workOrderCards{display:none!important}
 }
 
+
+/* NUVORA AI MAIL — estilos integrados en CRM */
+#view-mail{max-width:1600px;margin:0 auto;padding-bottom:24px}
+#view-mail .mail-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;padding:22px 24px;margin:4px 0 14px;border:1px solid rgba(66,157,194,.22);border-radius:20px;background:radial-gradient(ellipse at 88% 0%,rgba(0,159,205,.16),transparent 42%),linear-gradient(135deg,#0b2031,#07121e 72%)}
+#view-mail .mail-kicker{font-size:9px;letter-spacing:.17em;font-weight:850;color:#48c4eb}#view-mail .mail-hero h1{font-size:clamp(23px,2.4vw,34px);letter-spacing:-.04em;margin:7px 0;color:#edf8ff}#view-mail .mail-hero p{margin:0;color:#8fa8ba;font-size:12px}#view-mail .mail-hero-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}#view-mail .mail-status{font-size:9px;color:#9ed9e7;padding:8px 10px;border:1px solid rgba(24,200,244,.18);border-radius:999px;background:rgba(24,200,244,.06)}
+#view-mail .mail-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 12px}#view-mail .mail-kpi{padding:14px;border:1px solid var(--crm-line);border-radius:14px;background:#08111b}#view-mail .mail-kpi b{display:block;font-size:22px;color:#eaf6ff}#view-mail .mail-kpi span{display:block;color:var(--crm-muted);font-size:8px;font-weight:800;letter-spacing:.1em;margin-top:5px}
+#view-mail .mail-toolbar{display:flex;gap:8px;margin:12px 0}#view-mail .mail-toolbar input,#view-mail .mail-toolbar select{box-sizing:border-box;min-height:40px;background:#07111d;color:#e8f1f8;border:1px solid #1b2937;border-radius:9px;padding:10px;font-size:11px}#view-mail .mail-toolbar input{flex:1;min-width:0}
+#view-mail .mail-layout{display:grid;grid-template-columns:minmax(300px,.78fr) minmax(0,1.22fr);gap:10px;min-height:520px}#view-mail .mail-list-panel,#view-mail .mail-detail-panel{min-width:0;border:1px solid var(--crm-line);border-radius:15px;background:#07101a;overflow:hidden}#view-mail .mail-list-head{display:flex;justify-content:space-between;gap:10px;padding:14px;border-bottom:1px solid var(--crm-line);font-size:8px;letter-spacing:.1em}#view-mail .mail-list-head span{color:var(--crm-muted);letter-spacing:0;font-weight:500}#view-mail .mail-thread-list{max-height:650px;overflow:auto}
+#view-mail .mail-thread{display:block;width:100%;text-align:left;padding:13px 14px;border:0;border-bottom:1px solid rgba(23,36,50,.85);background:transparent;color:#dceaf5;cursor:pointer}#view-mail .mail-thread:hover,#view-mail .mail-thread.active{background:#0b2030}#view-mail .mail-thread strong{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#view-mail .mail-thread small{display:block;color:#8195a8;font-size:9px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#view-mail .mail-thread time{display:block;color:#61798d;font-size:8px;margin-top:6px}
+#view-mail .mail-conversation{padding:18px}#view-mail .mail-conversation-head{padding-bottom:14px;border-bottom:1px solid var(--crm-line);margin-bottom:14px}#view-mail .mail-conversation-head h2{font-size:17px;margin:0 0 8px;overflow-wrap:anywhere}#view-mail .mail-conversation-head p{font-size:9px;color:#8fa4b7;margin:4px 0;overflow-wrap:anywhere}#view-mail .mail-message{padding:14px;margin:10px 0;border:1px solid #1b2a38;border-radius:12px;background:#091722}#view-mail .mail-message.outgoing{border-color:#15506a;background:#0a1d2b}#view-mail .mail-message-head{display:flex;justify-content:space-between;gap:12px;font-size:9px;color:#9ed9e7}#view-mail .mail-message-head time{color:#71879a;white-space:nowrap}#view-mail .mail-message-body{margin-top:12px;color:#d5e2ec;font-size:11px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}#view-mail .mail-message-meta{font-size:8px;color:#7e91a3;margin-top:8px;overflow-wrap:anywhere}
+#view-mail .mail-empty{padding:22px;text-align:center;color:#8195a8;font-size:10px}#view-mail .mail-conversation-empty{min-height:420px;display:grid;align-content:center;justify-items:center;text-align:center;padding:24px}#view-mail .mail-conversation-empty h3{font-size:13px;margin:10px 0 4px}#view-mail .mail-conversation-empty p{font-size:10px;color:#8195a8;margin:0}#view-mail .mail-empty-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;background:#0b2938;color:#56c7ec;font-size:22px}#view-mail .mail-footnote{font-size:9px;color:#71879a;margin-top:10px}
+@media(max-width:800px){#view-mail .mail-hero{align-items:flex-start;flex-direction:column;padding:17px}#view-mail .mail-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#view-mail .mail-layout{grid-template-columns:1fr;min-height:0}#view-mail .mail-thread-list{max-height:330px}#view-mail .mail-detail-panel{min-height:320px}#view-mail .mail-conversation{padding:12px}#view-mail .mail-toolbar{display:grid;grid-template-columns:1fr}#view-mail .mail-toolbar select{width:100%}}
+
 </style>
 </head>
 <body>
@@ -874,10 +887,9 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 </header>
 
 <nav class="navtabs" aria-label="Módulos CRM">
- <div class="crm-sidebar-brand"><img src="assets/logo-nuvora-crm.png" alt="NUVORA CRM"></div>
  <button class="tabx" data-tab="executive"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-6h6v6"/></svg><span>CENTRO EJECUTIVO</span></button>
  <button class="tabx" data-tab="workflows"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4a2 2 0 0 1 2 2V14M14 17.5h-4a2 2 0 0 1-2-2V10"/></svg><span>WORKFLOWS</span></button>
- 
+
  <button class="tabx active" data-tab="commercial"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v7l-4 2v-9L3 4Z"/></svg><span>COMERCIAL</span></button>
  <button class="tabx" data-tab="intelligence"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg><span>INTELIGENCIA</span></button>
  <button class="tabx" data-tab="social"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-4a2 2 0 0 1 2-2h3l8-4v16l-8-4H6a2 2 0 0 1-2-2Z"/><path d="m8 16 2 5h4l-3-6"/><path d="M20 9a5 5 0 0 1 0 6"/></svg><span>REDES &amp; CANALES</span></button>
@@ -891,6 +903,7 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
  <button class="tabx" data-tab="catalog"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.5 13h-13L4 7Z"/><path d="M8 7a4 4 0 0 1 8 0M9 11v.01M15 11v.01"/></svg><span>CATÁLOGO</span></button>
  <button class="tabx" data-tab="expenses"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M8 17h3"/></svg><span>GASTOS</span></button>
  <button class="tabx" data-tab="documents"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 13h8M8 17h8"/></svg><span>DOCUMENTOS</span></button>
+ <button class="tabx" data-tab="mail"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><span>AI MAIL</span></button>
  <button class="tabx" data-tab="attribution"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 6.5v5M12 11.5 5 16.5M12 11.5l7 5"/></svg><span>ATRIBUCIÓN</span></button>
 </nav>
 
@@ -908,7 +921,7 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
  <div class="crm-mobile-module-grid">
   <button type="button" data-mobile-tab="executive"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-6h6v6"/></svg></span><b>Centro Ejecutivo</b><small>Panel de dirección</small></button>
   <button type="button" data-mobile-tab="workflows"><span>⇄</span><b>Workflows</b><small>Procesos y automatizaciones</small></button>
-  
+
   <button type="button" data-mobile-tab="commercial"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v7l-4 2v-9L3 4Z"/></svg></span><b>Comercial</b><small>Gestión de oportunidades</small></button>
   <button type="button" data-mobile-tab="intelligence"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></span><b>Inteligencia</b><small>Análisis comercial</small></button>
   <button type="button" data-mobile-tab="social"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-4a2 2 0 0 1 2-2h3l8-4v16l-8-4H6a2 2 0 0 1-2-2Z"/><path d="m8 16 2 5h4l-3-6"/><path d="M20 9a5 5 0 0 1 0 6"/></svg></span><b>Redes &amp; Canales</b><small>Publicaciones y WhatsApp</small></button>
@@ -922,6 +935,7 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
   <button type="button" data-mobile-tab="catalog"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.5 13h-13L4 7Z"/><path d="M8 7a4 4 0 0 1 8 0M9 11v.01M15 11v.01"/></svg></span><b>Catálogo</b><small>Productos, servicios y precios</small></button>
   <button type="button" data-mobile-tab="expenses"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5M8 17h3"/></svg></span><b>Gastos</b><small>Costos y egresos</small></button>
   <button type="button" data-mobile-tab="documents"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 13h8M8 17h8"/></svg></span><b>Facturas y documentos</b><small>Registro documental y preparación SII</small></button>
+  <button type="button" data-mobile-tab="mail"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><b>NUVORA AI MAIL</b><small>Bandeja de entrada y conversaciones</small></button>
   <button type="button" data-mobile-tab="attribution"><span><svg class="crm-module-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 6.5v5M12 11.5 5 16.5M12 11.5l7 5"/></svg></span><b>Atribución</b><small>Origen y conversión</small></button>
  </div>
 </section>
@@ -1064,14 +1078,25 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
   <button class="btnx primary" id="socialSync">Sincronizar Meta</button>
   <button class="btnx" id="socialPostsSync">Sincronizar Redes</button>
   <button class="btnx" id="socialRefresh">Actualizar datos guardados</button>
-  <button class="btnx" id="socialSeed">Cargar métrica de prueba</button>
+  <button class="btnx primary" id="socialInsightsSync" type="button">Actualizar Insights reales</button>
   <button class="btnx" id="whatsappDiag">Probar WhatsApp</button>
   <button class="btnx" id="whatsappPanelOpen">Mensajería WhatsApp</button>
   <button class="btnx" id="whatsappReceptionCheck">Verificar recepción</button>
   <button class="btnx" id="whatsappReceptionEnable">Activar recepción Meta</button>
   <span id="socialSyncStatus" class="tag">API pendiente</span>
  </div>
+
  <div class="social-grid" id="socialCards"></div>
+ <section class="intel-panel" id="socialInsightsPanel" style="margin-top:10px">
+  <div class="wa-eyebrow">META GRAPH API · INSIGHTS</div>
+  <h3>Analítica real de cuentas y publicaciones</h3>
+  <p class="muted-note">Las métricas no disponibles por permisos o tipo de cuenta se muestran como «—».</p>
+  <span class="tag" id="socialInsightsUpdated">Sin consulta</span>
+  <div class="social-grid" id="socialInsightsCards" style="margin-top:12px"></div>
+  <h3>Rendimiento de publicaciones</h3>
+  <div style="overflow:auto"><table class="intel-table"><thead><tr><th>Fecha</th><th>Canal</th><th>Formato</th><th>Alcance</th><th>Visualizaciones</th><th>Me gusta</th><th>Comentarios</th><th>Compartidos</th><th>Guardados</th><th>Interacciones</th></tr></thead><tbody id="socialInsightsPostRows"><tr><td colspan="10">Aún no hay Insights sincronizados.</td></tr></tbody></table></div>
+ </section>
+
  <section class="intel-panel wa-panel" id="whatsappMessagingPanel" style="margin-top:10px">
   <div class="wa-head">
    <div>
@@ -1119,6 +1144,12 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
     </div>
    </section>
   </div>
+  <section class="intel-panel" id="waPushPanel" style="margin-top:12px;border:1px solid rgba(37,211,102,.35)">
+   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div><div class="wa-eyebrow">NUVORA · NOTIFICACIONES PUSH</div><h3 style="margin:4px 0">Alertas WhatsApp en este teléfono</h3><p class="muted-note" style="margin:0">Recibe avisos aunque cierres el CRM. Requiere HTTPS, permiso de notificaciones y configuración VAPID.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btnx primary" id="waPushEnable" type="button">Activar notificaciones</button><button class="btnx" id="waPushTest" type="button">Probar alerta</button><button class="btnx" id="waPushDisable" type="button">Desactivar en este teléfono</button></div>
+   </div><div id="waPushStatus" class="muted-note" role="status" aria-live="polite" style="margin-top:9px">Notificaciones no configuradas.</div>
+  </section>
   <div class="wa-reception-status" id="waReceptionStatus"><span class="status-dot"></span><span>Recepción entrante: verificando configuración…</span></div>
   <div class="wa-notice"><strong>Importante:</strong> los mensajes libres están sujetos a las reglas de la ventana de atención de WhatsApp. Si Meta exige una plantilla, el panel mostrará el código y detalle exacto del rechazo.</div>
  </section>
@@ -1147,7 +1178,6 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
   <div id="calendarTitle" style="font-size:11px;font-weight:900;margin-bottom:8px"></div>
   <div class="calendar-summary" id="calendarSummary"></div>
   <div class="calendar-filters"><select id="calFilterPlatform"><option value="">Todos los canales</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="facebook+instagram">Facebook + Instagram</option></select><select id="calFilterStatus"><option value="">Todos los estados</option><option>Borrador</option><option>Planificada</option><option>Publicada</option><option>Cancelada</option></select></div>
-  <div class="calendar-weekdays" id="calendarWeekdays"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
   <div class="calendar-grid" id="calendarGrid"></div>
  </section>
  <section class="intel-panel" style="margin-top:10px">
@@ -1611,6 +1641,8 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
     <div class="field"><label>CONCEPTO / DESCRIPCIÓN</label><input name="description" maxlength="180" required placeholder="Ej. Suscripción mensual"></div>
     <div class="field"><label>CATEGORÍA</label><select name="category" id="expenseCategorySelect" required><option value="">Cargando categorías...</option></select></div>
     <div class="field"><label>TIPO DE GASTO</label><select name="expense_type"><option>Fijo</option><option>Variable</option><option>Operacional</option><option>Administrativo</option></select></div>
+    <div class="field"><label>PERIODICIDAD DEL GASTO</label><select name="recurrence_frequency"><option value="Unico">Único</option><option value="Semanal">Semanal</option><option value="Quincenal">Quincenal</option><option value="Mensual">Mensual</option><option value="Trimestral">Trimestral</option><option value="Semestral">Semestral</option><option value="Anual">Anual</option></select></div>
+    <div class="field"><label>INTERVALO</label><input name="recurrence_interval" type="number" min="1" max="24" step="1" value="1" required><small class="module-note">Ej.: cada 2 meses o cada 3 semanas.</small></div>
     <div class="field"><label>PROVEEDOR</label><input name="vendor_name" maxlength="160" placeholder="Nombre del proveedor"></div>
     <div class="field"><label>MONTO (CLP)</label><input name="amount" type="number" min="1" step="1" required></div>
     <div class="field"><label>ESTADO</label><select name="status"><option>Pagado</option><option>Pendiente</option><option>Anulado</option></select></div>
@@ -1623,6 +1655,14 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
   </form>
  </div>
 </div>
+
+<section class="view" id="view-mail">
+ <div class="mail-hero"><div><div class="mail-kicker">NUVORA · COMUNICACIONES INTELIGENTES</div><h1>AI MAIL</h1><p>Centro unificado de correo y conversaciones comerciales.</p></div><div class="mail-hero-actions"><span id="mailAccountStatus" class="mail-status">Cuenta de correo</span><button class="btnx primary" id="mailRefresh" type="button">↻ Actualizar bandeja</button></div></div>
+ <div class="mail-kpis" id="mailKpis"></div>
+ <div class="mail-toolbar"><input id="mailSearch" type="search" placeholder="Buscar asunto, remitente o participante…" autocomplete="off"><select id="mailFilter" aria-label="Filtrar conversaciones"><option value="all">Todas las conversaciones</option><option value="open">Abiertas</option><option value="closed">Cerradas</option></select></div>
+ <div class="mail-layout"><section class="mail-list-panel"><div class="mail-list-head"><strong>BANDEJA DE ENTRADA</strong><span id="mailListCount">0 conversaciones</span></div><div id="mailThreadList" class="mail-thread-list"><div class="mail-empty">Inicia sesión para consultar el correo.</div></div></section><section class="mail-detail-panel"><div id="mailConversation" class="mail-conversation-empty"><div class="mail-empty-icon">✉</div><h3>Selecciona una conversación</h3><p>El contenido del correo aparecerá aquí.</p></div></section></div>
+ <div class="mail-footnote">Bandeja de solo lectura. El envío y las respuestas automáticas permanecen desactivados.</div>
+</section>
 
 <section class="view" id="view-attribution">
  <div class="attr-grid" id="attrKpis"></div>
@@ -1662,8 +1702,36 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 <script src="supabase-config.js?v=NV-07.3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-import { CRMStore } from './crm-data.js?v=NV-07.3';
+import { CRMStore } from './crm.js?v=NV-04.5-LOGIN-BOOT-FIX';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+// Inicia Supabase al comienzo para que el formulario no quede sin cliente mientras carga el resto del CRM.
+const crmInitPromise=CRMStore.init();
+const loginFormEarly=$('#loginForm');
+if(loginFormEarly && !loginFormEarly.dataset.authHandlerReady){
+ loginFormEarly.dataset.authHandlerReady='1';
+ loginFormEarly.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const form=e.currentTarget,btn=form.querySelector('button[type=submit]');
+  const errorBox=$('#loginError');
+  errorBox.textContent='';errorBox.classList.remove('show');
+  const data=new FormData(form),email=String(data.get('email')||'').trim(),password=String(data.get('password')||'');
+  if(!email||!password){errorBox.textContent='Ingresa tu correo y contraseña.';errorBox.classList.add('show');return;}
+  btn.disabled=true;btn.textContent='Validando…';
+  try{
+   const initialized=await crmInitPromise;
+   if(!initialized){throw new Error('No se pudo inicializar Supabase. Recarga la página y revisa la conexión.');}
+   const result=await CRMStore.login(email,password);
+   if(!result?.ok){let message=result?.error||'No fue posible iniciar sesión.';
+    if(/email not confirmed|email_not_confirmed/i.test(message))message='El correo todavía no está confirmado. Revisa tu correo y confirma la cuenta antes de iniciar sesión.';
+    if(/invalid login credentials/i.test(message))message='Correo o contraseña incorrectos. Si acabas de crear la cuenta, confirma primero el correo.';
+    errorBox.textContent=message;errorBox.classList.add('show');return;
+   }
+   $('#login').classList.remove('open');
+   await load();
+  }catch(error){console.error('CRM login:',error);errorBox.textContent=error?.message||'Error inesperado al iniciar sesión.';errorBox.classList.add('show');}
+  finally{btn.disabled=false;btn.textContent='Iniciar sesión';}
+ });
+}
 const workspaceSelect=$('#workspaceSelect');
 function renderWorkspaceSelector(){
  if(!workspaceSelect)return;
@@ -1805,7 +1873,7 @@ async function getWhatsAppStatus(){
  try{
   const client=window.__SOMOS_SUPABASE_CLIENT__;
   if(!client)return{ok:false,code:'NO_SUPABASE_CLIENT',error:'Cliente Supabase no disponible.'};
-  const {data,error}=await client.functions.invoke('whatsapp-api',{body:{action:'check_meta'}});
+  const {data,error}=await Promise.race([client.functions.invoke('whatsapp-api',{body:{action:'check_meta'}}),new Promise((_,reject)=>setTimeout(()=>reject(new Error('La consulta de estado de WhatsApp superó los 12 segundos.')),12000))]);
   if(error)return{ok:false,code:'EDGE_FUNCTION_ERROR',error:error.message||String(error)};
   return data||{ok:false,code:'EMPTY_RESPONSE',error:'whatsapp-api no devolvió datos.'};
  }catch(e){return{ok:false,code:'REQUEST_ERROR',error:e?.message||String(e)}}
@@ -1894,6 +1962,26 @@ async function renderSocial(){
      : (growth==null?'Sin histórico real suficiente':((growth>=0?'+':'')+growth+' últimos registros'));
    return `<article class="social-card"><h3>${p.toUpperCase()}</h3><b>${value}</b><small>${p==='whatsapp'?'mensajería / conversiones':'seguidores registrados'}</small><div class="growth">${growthLabel}</div><div class="muted-note" style="margin-top:8px"><span class="status-dot ${connected?'ok':''}"></span>${status}</div><div class="muted-note" style="margin-top:5px;font-size:11px;opacity:.8">Origen: ${sourceLabel}</div></article>`;
  }).join('');
+
+ const accountInsights=await CRMStore.listSocialAccountInsights(30);
+ const postInsights=await CRMStore.listSocialPostInsights(50);
+ const latestByAccount={};
+ for(const row of accountInsights){const key=row.platform+'|'+row.external_account_id;if(!latestByAccount[key]||String(row.metric_date)>String(latestByAccount[key].metric_date))latestByAccount[key]=row;}
+ const latestInsights=Object.values(latestByAccount);
+ const fmtInsight=v=>v===null||v===undefined?'—':Number(v).toLocaleString('es-CL');
+ $('#socialInsightsCards').innerHTML=['facebook','instagram'].map(platform=>{
+  const row=latestInsights.find(x=>x.platform===platform);
+  const metrics=[['Seguidores',row?.followers],['Alcance',row?.reach],['Impresiones',row?.impressions],['Visitas al perfil',row?.profile_views],['Clics web',row?.website_clicks],['Visualizaciones',row?.views],['Interacciones',row?.total_interactions]];
+  const metricErrors=Array.isArray(row?.raw?.metric_errors)?row.raw.metric_errors:[];
+  const account=socialAccounts.find(x=>x.platform===platform&&x.active);
+  const diagnostic=metricErrors.length
+    ? `<details style="margin-top:10px"><summary>Ver ${metricErrors.length} incidencias de Meta</summary><div class="muted-note" style="margin-top:6px">${metricErrors.map(e=>`<div><b>${esc(e.metric||'Métrica')}:</b> ${esc(e.message||'No disponible')}</div>`).join('')}</div></details>`
+    : (!row?`<div class="muted-note" style="margin-top:10px">${account?'Cuenta conectada, pero aún no hay métricas guardadas. Pulsa «Sincronizar Meta» y revisa el diagnóstico.':'No hay una cuenta conectada de esta plataforma.'}</div>`:'');
+  return `<article class="social-card"><h3>${platform.toUpperCase()}</h3><div class="muted-note">Último registro: ${row?.metric_date||'sin datos'}</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px">${metrics.map(([label,value])=>`<div><small>${label}</small><b style="font-size:18px;display:block">${fmtInsight(value)}</b></div>`).join('')}</div>${diagnostic}</article>`;
+ }).join('');
+ $('#socialInsightsPostRows').innerHTML=postInsights.length?postInsights.map(p=>`<tr><td>${p.published_at?new Date(p.published_at).toLocaleDateString('es-CL'):'—'}</td><td>${esc(p.platform)}</td><td>${esc(p.media_type||'—')}</td><td>${fmtInsight(p.reach)}</td><td>${fmtInsight(p.views??p.impressions)}</td><td>${fmtInsight(p.likes)}</td><td>${fmtInsight(p.comments)}</td><td>${fmtInsight(p.shares)}</td><td>${fmtInsight(p.saves)}</td><td>${fmtInsight(p.total_interactions)}</td></tr>`).join(''):'<tr><td colspan="10">Sin Insights de publicaciones. Ejecuta «Actualizar Insights reales».</td></tr>';
+ const latestFetch=latestInsights.map(x=>x.fetched_at).filter(Boolean).sort().at(-1);
+ $('#socialInsightsUpdated').textContent=latestFetch?'Actualizado '+new Date(latestFetch).toLocaleString('es-CL'):'Sin consulta de Insights';
  $('#socialAccounts').innerHTML=(socialAccounts.length
    ? socialAccounts.map(a=>`<div class="alert-item" style="margin-bottom:7px"><b>${esc(a.platform.toUpperCase())} · ${esc(a.account_name||a.account_id)}</b><span>${esc(a.sync_status||'pending')} · ${a.last_sync_at?new Date(a.last_sync_at).toLocaleString('es-CL'):'sin sincronización'}</span></div>`).join('')
    : '') + `<div class="alert-item" style="margin-bottom:7px"><b>WHATSAPP · ${whatsapp?.ok?'API operativa':'pendiente'}</b><span>${whatsapp?.ok?`Conectado · ${esc(whatsapp?.meta?.display_phone_number||whatsapp?.meta?.phone_number_id||'número verificado')}`:`Diagnóstico: ${esc(whatsapp?.error||whatsapp?.code||'sin respuesta')}`}</span></div>`;
@@ -1959,15 +2047,11 @@ async function renderCalendar(){
   const key=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
   const items=rows.filter(r=>r.scheduled_at&&new Intl.DateTimeFormat('en-CA',{timeZone:r.scheduled_timezone||'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.scheduled_at))===key);
   const today=new Date().toISOString().slice(0,10);
-  cells.push(`<button type="button" class="calendar-day ${muted?'muted':''} ${key===today?'today':''} ${items.length?'has-publications':''}" data-calendar-date="${key}" aria-label="Ver publicaciones del ${key}, ${items.length} publicaciones"><span class="calendar-day-top"><span class="calendar-day-num">${day}</span>${items.length?`<span class="calendar-day-count">${items.length}</span>`:''}</span><span class="calendar-day-events">${items.slice(0,3).map(x=>`<span class="calendar-event" title="${esc(x.title||'Publicación')}"><b>${esc(x.title||x.content_type||'Publicación')}</b><small>${esc(x.status||'Planificada')}</small></span>`).join('')}${items.length>3?`<span class="calendar-more">+${items.length-3} más</span>`:''}</span></button>`);
+  cells.push(`<div class="calendar-day ${muted?'muted':''} ${key===today?'today':''} ${items.length?'has-publications':''}" data-calendar-date="${key}" role="button" tabindex="0" aria-label="${key}: ${items.length} publicaciones"><div class="calendar-day-num">${day}</div>${items.map(x=>`<span class="calendar-event" title="${esc(x.title||'Publicación')}"><b>${esc(x.title||x.content_type||'Publicación')}</b><small>${esc(x.status||'Planificada')}</small></span>`).join('')}</div>`);
  }
  $('#calendarGrid').innerHTML=cells.join('');
  const selectCalendarDate=(key)=>{
-  $$('#calendarGrid .calendar-day').forEach(day=>{
-   const selected=day.dataset.calendarDate===key;
-   day.classList.toggle('selected',selected);
-   day.setAttribute('aria-pressed',selected?'true':'false');
-  });
+  $$('#calendarGrid .calendar-day').forEach(day=>day.classList.toggle('selected',day.dataset.calendarDate===key));
   $$('#calendarPublicationCards .calendar-publication-card').forEach(card=>card.classList.remove('calendar-card-highlight'));
   const target=$$('#calendarPublicationCards .calendar-publication-card').find(card=>card.dataset.calendarCardDate===key);
   if(target){
@@ -1978,7 +2062,12 @@ async function renderCalendar(){
    if(list)list.scrollIntoView({behavior:'smooth',block:'start'});
   }
  };
- $$('#calendarGrid .calendar-day').forEach(day=>day.addEventListener('click',()=>selectCalendarDate(day.dataset.calendarDate)));
+ $$('#calendarGrid .calendar-day').forEach(day=>{
+  day.addEventListener('click',()=>selectCalendarDate(day.dataset.calendarDate));
+  day.addEventListener('keydown',event=>{
+   if(event.key==='Enter'||event.key===' '){event.preventDefault();selectCalendarDate(day.dataset.calendarDate);}
+  });
+ });
  const cards=$('#calendarPublicationCards');
  if(cards){
   $('#calendarListCount').textContent=`${rows.length} ${rows.length===1?'publicación':'publicaciones'}`;
@@ -2923,394 +3012,116 @@ html,body{max-width:100%;overflow-x:hidden}
 
 
 
-/* NUVORA: navegación lateral escritorio */
+/* NUVORA UI FIX · calendario responsive + navegación lateral */
 @media (min-width: 701px) {
-  main.crm {
-    width: auto !important;
-    max-width: none !important;
-    box-sizing: border-box !important;
-    margin: 0 26px 0 270px !important;
-    padding: 18px 0 50px !important;
+  .crm {
+    width: calc(100% - 286px) !important;
+    max-width: 1500px;
+    margin: 0 20px 0 266px !important;
+    padding-top: 18px;
   }
-  main.crm > nav.navtabs {
-    position: fixed !important;
-    z-index: 1000 !important;
-    top: 0 !important; left: 0 !important; right: auto !important; bottom: 0 !important;
-    width: 244px !important; height: 100vh !important;
-    display: flex !important; flex-direction: column !important;
-    align-items: stretch !important; justify-content: flex-start !important;
-    gap: 6px !important; overflow-x: hidden !important; overflow-y: auto !important;
-    box-sizing: border-box !important; margin: 0 !important;
-    padding: 18px 13px 24px !important;
-    border: 0 !important; border-right: 1px solid rgba(88,201,255,.18) !important;
-    border-radius: 0 !important; background: linear-gradient(180deg,#071521,#08111c) !important;
-    box-shadow: 12px 0 35px rgba(0,0,0,.18) !important;
+  .crm > .navtabs {
+    position: fixed;
+    z-index: 120;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 238px;
+    box-sizing: border-box;
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    margin: 0;
+    padding: 22px 14px 24px;
+    border-right: 1px solid var(--crm-line);
+    background: #07111d;
   }
-  main.crm > nav.navtabs .crm-sidebar-brand {
-    display: flex !important; flex: 0 0 82px !important;
-    width: 100% !important; min-height: 82px !important;
-    align-items: center !important; justify-content: flex-start !important;
-    box-sizing: border-box !important; padding: 0 5px 14px !important;
-    margin: 0 0 10px !important; border-bottom: 1px solid rgba(130,180,205,.18) !important;
+  .crm > .navtabs .tabx {
+    width: 100%;
+    min-height: 42px;
+    justify-content: flex-start;
+    text-align: left;
+    white-space: normal;
+    padding: 10px 12px;
+    font-size: 9px;
+    letter-spacing: .045em;
+    border-radius: 10px;
   }
-  main.crm > nav.navtabs .crm-sidebar-brand img {
-    display: block !important; width: 100% !important; max-width: 205px !important;
-    max-height: 64px !important; height: auto !important; object-fit: contain !important;
-    object-position: left center !important;
-  }
-  main.crm > nav.navtabs > .tabx {
-    display: flex !important; flex: 0 0 auto !important; width: 100% !important;
-    min-height: 43px !important; align-items: center !important; justify-content: flex-start !important;
-    gap: 12px !important; box-sizing: border-box !important; padding: 10px 11px !important;
-    border-radius: 11px !important; text-align: left !important; white-space: normal !important;
-  }
-  main.crm > header.top { margin: 0 0 18px !important; }
+  .crm > .navtabs .tabx .crm-nav-svg { width: 18px; height: 18px; }
+  .crm > .top { align-items: center; }
+  .crm > .crm-mobile-bottom-nav,
+  .crm > .crm-mobile-sheet,
+  .crm > .crm-mobile-sheet-backdrop { display: none !important; }
 }
 @media (min-width: 701px) and (max-width: 1050px) {
-  main.crm { margin-left: 210px !important; margin-right: 16px !important; }
-  main.crm > nav.navtabs { width: 188px !important; padding-left: 9px !important; padding-right: 9px !important; }
-  main.crm > nav.navtabs .crm-sidebar-brand img { max-width: 158px !important; }
-  main.crm > nav.navtabs > .tabx { gap: 8px !important; padding: 9px 8px !important; font-size: 8px !important; }
-}
-/* Calendario editorial reconstruido */
-#view-calendar .calendar-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:14px; }
-#view-calendar .calendar-weekdays, #view-calendar .calendar-grid {
-  display:grid !important; grid-template-columns:repeat(7,minmax(0,1fr)) !important;
-  width:100% !important; min-width:0 !important; box-sizing:border-box !important;
-}
-#view-calendar .calendar-weekdays {
-  border:1px solid var(--crm-line); border-bottom:0; border-radius:12px 12px 0 0;
-  overflow:hidden; background:#0b1b29;
-}
-#view-calendar .calendar-weekdays span {
-  padding:11px 5px; text-align:center; color:#80a4b8; font-size:9px;
-  font-weight:900; text-transform:uppercase; letter-spacing:.1em;
-}
-#view-calendar .calendar-grid { border:1px solid var(--crm-line); border-radius:0 0 12px 12px; overflow:hidden; }
-#view-calendar .calendar-day {
-  display:flex !important; flex-direction:column; align-items:stretch; gap:7px;
-  min-width:0 !important; min-height:118px; margin:0; padding:8px;
-  border:0; border-right:1px solid var(--crm-line); border-bottom:1px solid var(--crm-line);
-  border-radius:0; background:#091723; color:#dcecf5; text-align:left; font:inherit; cursor:pointer;
-}
-#view-calendar .calendar-day:nth-child(7n) { border-right:0; }
-#view-calendar .calendar-day:hover { background:#102638; }
-#view-calendar .calendar-day:focus-visible { outline:2px solid #35c9ff; outline-offset:-3px; }
-#view-calendar .calendar-day.selected { background:#103047; box-shadow:inset 0 0 0 2px #35c9ff; }
-#view-calendar .calendar-day-top { display:flex; justify-content:space-between; align-items:center; gap:4px; }
-#view-calendar .calendar-day-num { display:inline-flex; align-items:center; justify-content:center; width:25px; height:25px; border-radius:8px; font-size:11px; font-weight:900; }
-#view-calendar .calendar-day-count { min-width:19px; height:19px; display:inline-flex; justify-content:center; align-items:center; padding:0 4px; border-radius:20px; background:rgba(35,184,219,.16); color:#72e0fa; font-size:9px; font-weight:900; }
-#view-calendar .calendar-day-events { display:grid; gap:4px; min-width:0; }
-#view-calendar .calendar-event { display:block; min-width:0; margin:0; padding:5px 6px; border:1px solid rgba(63,190,222,.18); border-left:2px solid #29b9d9; border-radius:6px; background:#0b3341; color:#dff9ff; white-space:normal; overflow:hidden; font-size:8px; }
-#view-calendar .calendar-event b { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; white-space:normal; font-size:8px; line-height:1.25; }
-#view-calendar .calendar-event small { display:block; margin-top:3px; font-size:7px; color:#8edcf0; }
-#view-calendar .calendar-more { font-size:8px; color:#78cde0; font-weight:800; }
-#view-calendar .calendar-publication-card { scroll-margin-top:24px; }
-#view-calendar .calendar-publication-card.calendar-card-highlight { border-color:#35c9ff !important; box-shadow:0 0 0 2px rgba(53,201,255,.2) !important; }
-@media (max-width:1000px) { #view-calendar .calendar-day { min-height:98px; padding:6px; } }
-@media (max-width:700px) {
-  main.crm > nav.navtabs .crm-sidebar-brand { display:none !important; }
-  #view-calendar .calendar-weekdays span { padding:8px 1px; font-size:8px; letter-spacing:0; }
-  #view-calendar .calendar-day { min-height:70px; padding:4px 2px; gap:4px; }
-  #view-calendar .calendar-day-num { width:20px; height:20px; font-size:9px; }
-  #view-calendar .calendar-day-count { min-width:15px; height:15px; font-size:7px; }
-  #view-calendar .calendar-event { padding:3px 2px; font-size:6px; }
-  #view-calendar .calendar-event b { font-size:6px; -webkit-line-clamp:1; }
-  #view-calendar .calendar-event small { display:none; }
-  #view-calendar .calendar-more { font-size:6px; }
-}
-@media (max-width:380px) { #view-calendar .calendar-day { min-height:60px; } }
-
-
-/* ============================================================
-   NUVORA · DESKTOP SIDEBAR + CALENDAR FINAL OVERRIDES
-   Applied to the uploaded crm.html structure.
-   ============================================================ */
-
-/* Desktop: the module navigation is the left rail, not a top bar. */
-@media (min-width: 701px) {
-  html, body { min-width: 0 !important; width: 100% !important; overflow-x: hidden !important; }
-  body { box-sizing: border-box !important; }
-  main.crm {
-    display: block !important;
-    width: auto !important;
-    max-width: none !important;
-    min-width: 0 !important;
-    margin: 0 26px 0 264px !important;
-    padding: 18px 0 48px !important;
-    box-sizing: border-box !important;
-  }
-  main.crm > nav.navtabs {
-    position: fixed !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    justify-content: flex-start !important;
-    gap: 6px !important;
-    top: 0 !important;
-    right: auto !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    width: 238px !important;
-    height: 100vh !important;
-    max-height: 100vh !important;
-    margin: 0 !important;
-    padding: 17px 13px 24px !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    box-sizing: border-box !important;
-    border: 0 !important;
-    border-right: 1px solid rgba(83, 194, 226, .20) !important;
-    border-radius: 0 !important;
-    background: linear-gradient(180deg, #071521 0%, #08111c 100%) !important;
-    box-shadow: 12px 0 34px rgba(0,0,0,.22) !important;
-    scrollbar-width: thin;
-  }
-  main.crm > nav.navtabs .crm-sidebar-brand {
-    display: flex !important;
-    flex: 0 0 86px !important;
-    width: 100% !important;
-    min-height: 86px !important;
-    margin: 0 0 10px !important;
-    padding: 0 4px 14px !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    box-sizing: border-box !important;
-    border-bottom: 1px solid rgba(130,180,205,.18) !important;
-  }
-  main.crm > nav.navtabs .crm-sidebar-brand img {
-    display: block !important;
-    width: 100% !important;
-    max-width: 202px !important;
-    max-height: 66px !important;
-    height: auto !important;
-    object-fit: contain !important;
-    object-position: left center !important;
-  }
-  main.crm > nav.navtabs > .tabx {
-    display: flex !important;
-    flex: 0 0 auto !important;
-    width: 100% !important;
-    min-height: 43px !important;
-    margin: 0 !important;
-    padding: 10px 11px !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    gap: 11px !important;
-    box-sizing: border-box !important;
-    border-radius: 10px !important;
-    text-align: left !important;
-    white-space: normal !important;
-    line-height: 1.25 !important;
-  }
-  main.crm > nav.navtabs > .tabx .crm-nav-svg {
-    flex: 0 0 18px !important;
-    width: 18px !important;
-    height: 18px !important;
-  }
-
-  /* Keep account actions in a slim top row; move brand identity to the sidebar. */
-  main.crm > header.top {
-    min-width: 0 !important;
-    min-height: 58px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: flex-end !important;
-    gap: 12px !important;
-    margin: 0 0 18px !important;
-    padding: 0 0 13px !important;
-    border-bottom: 1px solid var(--crm-line) !important;
-  }
-  main.crm > header.top > .brand { display: none !important; }
-  main.crm > header.top > .actions {
-    width: auto !important;
-    max-width: 100% !important;
-    justify-content: flex-end !important;
-    align-items: center !important;
-    margin-left: auto !important;
-  }
-  main.crm > header.top .workspace-switcher { max-width: 270px !important; }
-}
-@media (min-width: 701px) and (max-width: 1050px) {
-  main.crm { margin-left: 210px !important; margin-right: 16px !important; }
-  main.crm > nav.navtabs { width: 188px !important; padding-left: 9px !important; padding-right: 9px !important; }
-  main.crm > nav.navtabs .crm-sidebar-brand img { max-width: 158px !important; }
-  main.crm > nav.navtabs > .tabx { gap: 8px !important; padding: 9px 8px !important; font-size: 8px !important; }
+  .crm { width: calc(100% - 226px) !important; margin-left: 206px !important; }
+  .crm > .navtabs { width: 184px; padding-left: 9px; padding-right: 9px; }
+  .crm > .navtabs .tabx { font-size: 8px; padding: 9px 8px; }
 }
 
-/* Calendar: full-width editorial month view with no horizontal overflow. */
+/* Calendario: siete columnas reales, sin desbordamiento horizontal */
 #view-calendar,
-#view-calendar > .intel-panel {
-  width: 100% !important;
-  max-width: 100% !important;
-  min-width: 0 !important;
-  box-sizing: border-box !important;
-}
-#view-calendar > .intel-panel { overflow: hidden !important; }
-#view-calendar .calendar-head {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  flex-wrap: wrap !important;
-  gap: 12px !important;
-  margin-bottom: 14px !important;
-}
-#view-calendar .calendar-head h3 { font-size: 16px !important; letter-spacing: -.02em; }
-#view-calendar .calendar-summary { display: flex !important; flex-wrap: wrap !important; gap: 7px !important; margin: 10px 0 13px !important; }
-#view-calendar .calendar-filters { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin: 12px 0 !important; }
-#view-calendar .calendar-filters select { min-width: 170px; max-width: 100%; }
-#view-calendar .calendar-weekdays,
+#view-calendar .intel-panel,
+#view-calendar .calendar-head,
+#view-calendar .calendar-grid { min-width: 0; max-width: 100%; box-sizing: border-box; }
 #view-calendar .calendar-grid {
-  display: grid !important;
-  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
-}
-#view-calendar .calendar-weekdays {
-  overflow: hidden !important;
-  border: 1px solid rgba(104,166,194,.22) !important;
-  border-bottom: 0 !important;
-  border-radius: 12px 12px 0 0 !important;
-  background: #0b1b29 !important;
-}
-#view-calendar .calendar-weekdays span {
-  min-width: 0 !important;
-  padding: 10px 3px !important;
-  text-align: center !important;
-  color: #80a4b8 !important;
-  font-size: 9px !important;
-  font-weight: 900 !important;
-  letter-spacing: .08em !important;
-  text-transform: uppercase !important;
-}
-#view-calendar .calendar-grid {
-  overflow: hidden !important;
-  border: 1px solid rgba(104,166,194,.22) !important;
-  border-radius: 0 0 12px 12px !important;
-  background: #091521 !important;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  overflow: hidden;
 }
 #view-calendar .calendar-day {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  gap: 7px !important;
-  min-width: 0 !important;
-  min-height: 116px !important;
-  margin: 0 !important;
-  padding: 8px !important;
-  box-sizing: border-box !important;
-  border: 0 !important;
-  border-right: 1px solid rgba(104,166,194,.14) !important;
-  border-bottom: 1px solid rgba(104,166,194,.14) !important;
-  border-radius: 0 !important;
-  background: #0a1723 !important;
-  color: #dcecf5 !important;
-  text-align: left !important;
-  font: inherit !important;
-  cursor: pointer !important;
-  overflow: hidden !important;
+  min-width: 0;
+  min-height: 104px;
+  box-sizing: border-box;
+  overflow: hidden;
+  cursor: pointer;
+  transition: background .15s ease, box-shadow .15s ease;
 }
-#view-calendar .calendar-day:nth-child(7n) { border-right: 0 !important; }
-#view-calendar .calendar-day:hover { background: #102638 !important; }
-#view-calendar .calendar-day:focus-visible { outline: 2px solid #35c9ff !important; outline-offset: -3px !important; }
-#view-calendar .calendar-day.muted { opacity: .40 !important; }
-#view-calendar .calendar-day.selected { background: #103047 !important; box-shadow: inset 0 0 0 2px #35c9ff !important; }
-#view-calendar .calendar-day.today .calendar-day-num { color: #54d8ff !important; background: rgba(53,201,255,.13) !important; }
-#view-calendar .calendar-day-top { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 4px !important; min-width: 0 !important; }
-#view-calendar .calendar-day-num {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 25px !important;
-  height: 25px !important;
-  flex: 0 0 25px !important;
-  border-radius: 8px !important;
-  color: #b9cfdd !important;
-  font-size: 11px !important;
-  font-weight: 900 !important;
+#view-calendar .calendar-day:focus-visible {
+  outline: 2px solid #35c9ff;
+  outline-offset: -2px;
 }
-#view-calendar .calendar-day-count {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-width: 18px !important;
-  height: 18px !important;
-  padding: 0 4px !important;
-  border-radius: 20px !important;
-  background: rgba(35,184,219,.16) !important;
-  color: #72e0fa !important;
-  font-size: 8px !important;
-  font-weight: 900 !important;
+#view-calendar .calendar-day.has-publications { background: #0a1b2a; }
+#view-calendar .calendar-day.selected {
+  background: #103047;
+  box-shadow: inset 0 0 0 2px #35c9ff;
 }
-#view-calendar .calendar-day-events { display: grid !important; gap: 4px !important; min-width: 0 !important; }
-#view-calendar .calendar-event {
-  display: block !important;
-  min-width: 0 !important;
-  margin: 0 !important;
-  padding: 5px 6px !important;
-  overflow: hidden !important;
-  border: 1px solid rgba(63,190,222,.18) !important;
-  border-left: 2px solid #29b9d9 !important;
-  border-radius: 6px !important;
-  background: rgba(11,51,65,.78) !important;
-  color: #dff9ff !important;
-  font-size: 8px !important;
-  white-space: normal !important;
-}
-#view-calendar .calendar-event b {
-  display: -webkit-box !important;
-  -webkit-box-orient: vertical !important;
-  -webkit-line-clamp: 2 !important;
-  overflow: hidden !important;
-  font-size: 8px !important;
-  line-height: 1.25 !important;
-  white-space: normal !important;
-}
-#view-calendar .calendar-event small { display: block !important; margin-top: 3px !important; color: #8edcf0 !important; font-size: 7px !important; }
-#view-calendar .calendar-more { color: #78cde0 !important; font-size: 8px !important; font-weight: 800 !important; }
-#view-calendar .calendar-publication-list {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 12px !important;
-  min-width: 0 !important;
-}
-#view-calendar .calendar-publication-card {
-  min-width: 0 !important;
-  scroll-margin-top: 22px !important;
-  border: 1px solid rgba(104,166,194,.2) !important;
-  border-radius: 14px !important;
-  background: linear-gradient(155deg,#0b1b29,#08131e) !important;
-}
+#view-calendar .calendar-event { min-width: 0; max-width: 100%; }
+#view-calendar .calendar-publication-list { min-width: 0; }
+#view-calendar .calendar-publication-card { min-width: 0; scroll-margin-top: 22px; }
 #view-calendar .calendar-publication-card.calendar-card-highlight {
-  border-color: #35c9ff !important;
-  box-shadow: 0 0 0 2px rgba(53,201,255,.20) !important;
-}
-@media (max-width: 1000px) {
-  #view-calendar .calendar-day { min-height: 96px !important; padding: 6px !important; }
-  #view-calendar .calendar-publication-list { grid-template-columns: minmax(0,1fr) !important; }
+  border-color: #35c9ff;
+  box-shadow: 0 0 0 2px rgba(53,201,255,.22);
 }
 @media (max-width: 700px) {
-  html, body { overflow-x: hidden !important; }
-  main.crm { width: calc(100% - 20px) !important; max-width: none !important; margin: 0 auto !important; padding: 10px 0 90px !important; }
-  main.crm > nav.navtabs .crm-sidebar-brand { display: none !important; }
-  #view-calendar .calendar-head { align-items: flex-start !important; }
-  #view-calendar .calendar-weekdays span { padding: 8px 1px !important; font-size: 8px !important; letter-spacing: 0 !important; }
-  #view-calendar .calendar-day { min-height: 70px !important; padding: 4px 2px !important; gap: 4px !important; }
-  #view-calendar .calendar-day-num { width: 20px !important; height: 20px !important; flex-basis: 20px !important; font-size: 9px !important; }
-  #view-calendar .calendar-day-count { min-width: 15px !important; height: 15px !important; font-size: 7px !important; }
-  #view-calendar .calendar-event { padding: 3px 2px !important; border-left-width: 1px !important; font-size: 6px !important; }
-  #view-calendar .calendar-event b { font-size: 6px !important; -webkit-line-clamp: 1 !important; }
-  #view-calendar .calendar-event small { display: none !important; }
-  #view-calendar .calendar-more { font-size: 6px !important; }
-  #view-calendar .calendar-filters { display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important; }
-  #view-calendar .calendar-filters select { min-width: 0 !important; width: 100% !important; }
-  #view-calendar .calendar-publication-list { grid-template-columns: minmax(0,1fr) !important; }
+  #view-calendar .calendar-head { align-items: flex-start; flex-wrap: wrap; }
+  #view-calendar .calendar-head > div:first-child { min-width: 0; flex: 1 1 100%; }
+  #view-calendar .calendar-head .module-toolbar { width: 100%; justify-content: flex-end; }
+  #view-calendar .calendar-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  #view-calendar .calendar-day {
+    min-height: 66px;
+    padding: 4px 2px;
+  }
+  #view-calendar .calendar-day-num { font-size: 10px; }
+  #view-calendar .calendar-event {
+    margin-top: 3px;
+    padding: 3px 2px;
+    font-size: 6px;
+    line-height: 1.15;
+  }
+  #view-calendar .calendar-event b { font-size: 6px; }
+  #view-calendar .calendar-event small { display: none; }
+  #view-calendar .calendar-publication-list { grid-template-columns: minmax(0, 1fr); }
+  #view-calendar .calendar-filters { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  #view-calendar .calendar-filters select { min-width: 0; width: 100%; }
 }
 @media (max-width: 380px) {
-  #view-calendar .calendar-day { min-height: 60px !important; }
-  #view-calendar .calendar-event b { -webkit-line-clamp: 1 !important; }
+  #view-calendar .calendar-day { min-height: 58px; }
+  #view-calendar .calendar-event { font-size: 5px; }
 }
 
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
@@ -3352,6 +3163,16 @@ async function acceptQuote(){
 let expenseRowsCache=[],expenseEditingId=null;
 const expenseMoney=x=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(Number(x||0));
 const expenseDate=x=>x?new Date(`${String(x).slice(0,10)}T12:00:00`).toLocaleDateString('es-CL',{day:'2-digit',month:'short',year:'numeric'}):'—';
+function expenseAnnualizedAmount(x){
+ const amount=Math.max(0,Number(x?.amount||0)),frequency=String(x?.recurrence_frequency||'Unico'),interval=Math.max(1,Number(x?.recurrence_interval||1));
+ const annualOccurrences={Unico:0,Semanal:52,Quincenal:26,Mensual:12,Trimestral:4,Semestral:2,Anual:1};
+ return amount*(annualOccurrences[frequency]||0)/interval;
+}
+function expensePeriodLabel(x){
+ const f=String(x?.recurrence_frequency||'Unico'),i=Math.max(1,Number(x?.recurrence_interval||1));
+ const units={Semanal:'semanas',Quincenal:'quincenas',Mensual:'meses',Trimestral:'trimestres',Semestral:'semestres',Anual:'años'};
+ return i>1?`Cada ${i} ${units[f]||'períodos'}`:f;
+}
 let documentRowsCache=[];let documentEditingId=null;let documentSaleRowsCache=[];
 const documentMoney=v=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(Number(v||0));
 function documentLinkedSaleIds(){return new Set(documentRowsCache.filter(x=>x.direction==='Emitido'&&x.sale_id&&['Boleta electrónica','Factura electrónica'].includes(x.document_type)&&x.status!=='Anulado').map(x=>String(x.sale_id)))}
@@ -3454,6 +3275,7 @@ async function renderRecurringExpenses(){
 }
 async function renderExpenses(){
  await loadExpenseConfiguration();
+ try{await CRMStore.generateDueRecurringExpenses?.()}catch(err){console.error('FIN-02 generation:',err)}
  await renderRecurringExpenses();
  expenseRowsCache=await CRMStore.listExpenses?.()||[];
  const month=$('#expenseMonth')?.value||new Date().toISOString().slice(0,7);
@@ -3461,9 +3283,12 @@ async function renderExpenses(){
  const monthRows=expenseRowsCache.filter(x=>String(x.expense_date||'').slice(0,7)===month&&x.status!=='Anulado');
  const rows=expenseRowsCache.filter(x=>(!month||String(x.expense_date||'').startsWith(month))&&(!category||x.category===category)&&(!status||x.status===status)&&(!q||[x.description,x.vendor_name,x.document_number,x.category].join(' ').toLowerCase().includes(q)));
  const total=monthRows.reduce((n,x)=>n+Number(x.amount||0),0),paid=monthRows.filter(x=>x.status==='Pagado').reduce((n,x)=>n+Number(x.amount||0),0),pending=monthRows.filter(x=>x.status==='Pendiente').reduce((n,x)=>n+Number(x.amount||0),0);
- $('#expenseKpis').innerHTML=[[expenseMoney(total),'GASTOS DEL MES'],[expenseMoney(paid),'PAGADOS'],[expenseMoney(pending),'PENDIENTES'],[monthRows.length,'MOVIMIENTOS']].map(x=>`<div class="quote-kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
- $('#expenseRows').innerHTML=rows.map(x=>`<tr><td>${expenseDate(x.expense_date)}</td><td><b>${esc(x.description)}</b><br><small>${esc(x.expense_type||'')}</small></td><td>${esc(x.vendor_name||'—')}</td><td>${esc(x.category)}</td><td>${esc(x.status)}</td><td><b>${expenseMoney(x.amount)}</b></td><td><button class="btnx" data-expense-edit="${esc(x.id)}">Editar</button><button class="btnx" data-expense-delete="${esc(x.id)}">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="7">No hay gastos para estos filtros.</td></tr>';
- $('#expenseCards').innerHTML=rows.map(x=>`<article class="expense-card"><div class="expense-card-head"><div><span class="expense-card-label">Fecha del gasto</span><strong>${expenseDate(x.expense_date)}</strong></div><b class="expense-card-amount">${expenseMoney(x.amount)}</b></div><h3>${esc(x.description)}</h3><div class="expense-card-meta"><span>${esc(x.vendor_name||'Sin proveedor')}</span><span>${esc(x.category)}</span><span class="expense-status">${esc(x.status)}</span></div>${x.expense_type?`<div class="expense-card-type">${esc(x.expense_type)}</div>`:''}<div class="expense-card-actions"><button class="btnx" data-expense-edit="${esc(x.id)}">Editar</button><button class="btnx danger" data-expense-delete="${esc(x.id)}">Eliminar</button></div></article>`).join('')||'<div class="module-note">No hay gastos para estos filtros.</div>';
+ const projectedRows=expenseRowsCache.filter(x=>!['Anulado','Cancelado'].includes(String(x.status||'')));
+ const annualProjection=projectedRows.reduce((sum,x)=>sum+expenseAnnualizedAmount(x),0);
+ const monthlyProjection=annualProjection/12;
+ $('#expenseKpis').innerHTML=[[expenseMoney(total),'GASTOS REGISTRADOS DEL MES'],[expenseMoney(paid),'PAGADOS DEL MES'],[expenseMoney(pending),'PENDIENTES DEL MES'],[expenseMoney(monthlyProjection),'PROYECCIÓN MENSUAL'],[expenseMoney(annualProjection),'PROYECCIÓN ANUAL'],[monthRows.length,'MOVIMIENTOS DEL MES']].map(x=>`<div class="quote-kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ $('#expenseRows').innerHTML=rows.map(x=>`<tr><td>${expenseDate(x.expense_date)}</td><td><b>${esc(x.description)}</b><br><small>${esc(x.expense_type||'')} · ${esc(expensePeriodLabel(x))}</small></td><td>${esc(x.vendor_name||'—')}</td><td>${esc(x.category)}</td><td>${esc(x.status)}</td><td><b>${expenseMoney(x.amount)}</b></td><td><button class="btnx" data-expense-edit="${esc(x.id)}">Editar</button><button class="btnx" data-expense-delete="${esc(x.id)}">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="7">No hay gastos para estos filtros.</td></tr>';
+ $('#expenseCards').innerHTML=rows.map(x=>`<article class="expense-card"><div class="expense-card-head"><div><span class="expense-card-label">Fecha del gasto</span><strong>${expenseDate(x.expense_date)}</strong></div><b class="expense-card-amount">${expenseMoney(x.amount)}</b></div><h3>${esc(x.description)}</h3><div class="expense-card-meta"><span>${esc(x.vendor_name||'Sin proveedor')}</span><span>${esc(x.category)}</span><span>${esc(expensePeriodLabel(x))}</span><span class="expense-status">${esc(x.status)}</span></div>${x.expense_type?`<div class="expense-card-type">${esc(x.expense_type)}</div>`:''}<div class="expense-card-actions"><button class="btnx" data-expense-edit="${esc(x.id)}">Editar</button><button class="btnx danger" data-expense-delete="${esc(x.id)}">Eliminar</button></div></article>`).join('')||'<div class="module-note">No hay gastos para estos filtros.</div>';
  const cats={};monthRows.forEach(x=>cats[x.category]=(cats[x.category]||0)+Number(x.amount||0));
  $('#expenseCategoryBreakdown').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="expense-category-row"><b>${esc(k)}</b><strong>${expenseMoney(v)}</strong></div>`).join('')||'<div class="module-note">Sin gastos registrados en este período.</div>';
  document.querySelectorAll('[data-expense-edit]').forEach(b=>b.onclick=()=>openExpenseModal(b.dataset.expenseEdit));
@@ -3472,18 +3297,25 @@ async function renderExpenses(){
 function openExpenseModal(id=''){
  expenseEditingId=id||null;const f=$('#expenseForm');f.reset();
  $('#expenseModalTitle').textContent=id?'Editar gasto':'Registrar gasto';
- if(id){const x=expenseRowsCache.find(r=>String(r.id)===String(id));if(!x)return;for(const k of ['expense_date','due_date','description','category','expense_type','vendor_name','amount','status','payment_method','document_type','document_number','notes'])if(f.elements[k])f.elements[k].value=x[k]??''}
- else{f.elements.expense_date.value=new Date().toISOString().slice(0,10);f.elements.status.value='Pagado';f.elements.amount.value=''}
+ if(id){const x=expenseRowsCache.find(r=>String(r.id)===String(id));if(!x)return;for(const k of ['expense_date','due_date','description','category','expense_type','recurrence_frequency','recurrence_interval','vendor_name','amount','status','payment_method','document_type','document_number','notes'])if(f.elements[k])f.elements[k].value=x[k]??''}
+ else{f.elements.expense_date.value=new Date().toISOString().slice(0,10);f.elements.status.value='Pagado';f.elements.amount.value='';f.elements.recurrence_frequency.value='Unico';f.elements.recurrence_interval.value='1'}
  $('#expenseModal').classList.add('open');
 }
 function closeExpenseModal(){$('#expenseModal')?.classList.remove('open')}
+let expenseSaveInFlight=false;
 async function saveExpense(e){
- e.preventDefault();const f=e.currentTarget.elements,amount=Number(f.amount.value||0);
+ e.preventDefault();if(expenseSaveInFlight)return;const form=e.currentTarget,button=form.querySelector('button[type=submit]'),f=form.elements,amount=Number(f.amount.value||0);
  if(!f.description.value.trim()||!Number.isFinite(amount)||amount<=0){alert('Ingresa concepto y monto válido mayor que cero.');return}
- const p={expense_date:f.expense_date.value,due_date:f.due_date.value||null,description:f.description.value.trim(),category:f.category.value,expense_type:f.expense_type.value,vendor_name:f.vendor_name.value.trim()||null,amount,status:f.status.value,payment_method:f.payment_method.value,document_type:f.document_type.value||null,document_number:f.document_number.value.trim()||null,notes:f.notes.value.trim()||null};
- const saved=expenseEditingId?await CRMStore.updateExpense?.(expenseEditingId,p):await CRMStore.saveExpense?.(p);
- if(!saved){alert('No fue posible guardar el gasto. Verifica que hayas ejecutado la migración NV-04 en Supabase.');return}
- closeExpenseModal();await renderExpenses();
+ const recurrenceInterval=Math.max(1,Number(f.recurrence_interval.value||1));
+ if(!Number.isInteger(recurrenceInterval)||recurrenceInterval>24){alert('El intervalo debe ser un número entero entre 1 y 24.');return}
+ const p={expense_date:f.expense_date.value,due_date:f.due_date.value||null,description:f.description.value.trim(),category:f.category.value,expense_type:f.expense_type.value,recurrence_frequency:f.recurrence_frequency.value||'Unico',recurrence_interval:recurrenceInterval,vendor_name:f.vendor_name.value.trim()||null,amount,status:f.status.value,payment_method:f.payment_method.value,document_type:f.document_type.value||null,document_number:f.document_number.value.trim()||null,notes:f.notes.value.trim()||null};
+ expenseSaveInFlight=true;if(button){button.disabled=true;button.dataset.originalText=button.textContent;button.textContent='Guardando…'}
+ try{
+  const saved=expenseEditingId?await CRMStore.updateExpense?.(expenseEditingId,p):await CRMStore.saveExpense?.(p);
+  if(!saved||saved.__error){const detail=saved?.message||'Supabase no confirmó el guardado.';alert('No fue posible guardar el gasto.\n\n'+detail);return}
+  closeExpenseModal();await renderExpenses();
+ }catch(err){console.error('expense form save:',err);alert('Error al guardar el gasto: '+(err?.message||String(err)))}
+ finally{expenseSaveInFlight=false;if(button){button.disabled=false;button.textContent=button.dataset.originalText||'Guardar'}}
 }
 async function renderWorkflows(){
  const k=$('#workflowKpis'),stages=$('#workflowStages'),rows=$('#workflowExecutions'),msg=$('#workflowMessage');
@@ -3498,12 +3330,25 @@ async function renderWorkflows(){
  rows.querySelectorAll('[data-workflow-lead]').forEach(btn=>btn.onclick=async()=>{const lead=leadsById.get(btn.dataset.workflowLead);if(!lead)return;const currentCode=({'Nuevo':'nuevo','Contactado':'contactado','Calificado':'calificado','Diagnóstico':'diagnostico','Agenda':'agenda','Cotización enviada':'cotizacion_enviada','Negociación':'negociacion','Ganado':'ganado','Perdido':'perdido','Postventa':'postventa'})[lead.state||'Nuevo'];const opts=ss.filter(s=>s.code!==currentCode);const target=prompt('Etapa destino:\n'+opts.map(s=>`${s.code} — ${s.name}`).join('\n')+'\n\nEscribe el código exacto de la etapa:');if(!target)return;const result=await CRMStore.transitionLeadWorkflow(lead.id,target.trim(),'Cambio desde panel Workflows');if(!result?.ok){alert(result?.error||'No se pudo cambiar la etapa.');return}await load();await renderWorkflows();msg.textContent=`Workflow actualizado: ${result.from_stage||'Inicio'} → ${result.to_stage||target}.`});
  msg.textContent=wf?'Definición base de leads activa. Las transiciones se autorizan en el servidor.':'Workflow no instalado: ejecuta NV-07.3-MOTOR-WORKFLOW.sql.';
 }
+let mailThreads=[],mailAccounts=[],mailSelectedThreadId=null,mailMessages=[];
+const mailEsc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mailDate=v=>{if(!v)return 'Fecha no disponible';const d=new Date(v);return Number.isNaN(d.getTime())?'Fecha no disponible':new Intl.DateTimeFormat('es-CL',{dateStyle:'medium',timeStyle:'short'}).format(d)};
+const mailParticipants=v=>{if(Array.isArray(v))return v.map(x=>typeof x==='string'?x:(x?.email||x?.name||'')).filter(Boolean).join(', ');if(v&&typeof v==='object')return Object.values(v).map(x=>typeof x==='string'?x:(x?.email||x?.name||'')).filter(Boolean).join(', ');return ''};
+function mailFilteredThreads(){const term=String($('#mailSearch')?.value||'').trim().toLowerCase(),filter=$('#mailFilter')?.value||'all';return mailThreads.filter(t=>{const closed=['closed','closed_won','resolved','archived'].includes(String(t.status||'').toLowerCase());if(filter==='open'&&closed)return false;if(filter==='closed'&&!closed)return false;return !term||[t.subject,mailParticipants(t.participants),t.category,t.status].join(' ').toLowerCase().includes(term)})}
+function mailRenderKpis(){const closed=mailThreads.filter(t=>['closed','closed_won','resolved','archived'].includes(String(t.status||'').toLowerCase())).length;$('#mailKpis').innerHTML=[['CONVERSACIONES',mailThreads.length],['ABIERTAS',mailThreads.length-closed],['CUENTAS CONECTADAS',mailAccounts.filter(a=>a.connection_status==='connected').length],['MENSAJES EN VISTA',mailMessages.length]].map(([k,v])=>`<div class="mail-kpi"><b>${Number(v).toLocaleString('es-CL')}</b><span>${k}</span></div>`).join('')}
+function mailRenderList(){const rows=mailFilteredThreads();$('#mailListCount').textContent=`${rows.length} conversaciones`;$('#mailThreadList').innerHTML=rows.length?rows.map(t=>`<button type="button" class="mail-thread${t.id===mailSelectedThreadId?' active':''}" data-mail-thread="${mailEsc(t.id)}"><strong>${mailEsc(t.subject||'(Sin asunto)')}</strong><small>${mailEsc(mailParticipants(t.participants)||'Participantes no disponibles')}</small><time>${mailEsc(mailDate(t.last_message_at||t.created_at))}</time></button>`).join(''):'<div class="mail-empty">No hay conversaciones que coincidan con el filtro.</div>'}
+function mailMessageText(m){if(m.body_text)return String(m.body_text);if(!m.body_html)return '(Este mensaje no contiene texto visible.)';const doc=new DOMParser().parseFromString(String(m.body_html),'text/html');return doc.body?.textContent?.trim()||'(Mensaje HTML sin texto extraíble.)'}
+function mailRenderConversation(){const box=$('#mailConversation'),thread=mailThreads.find(t=>t.id===mailSelectedThreadId);if(!thread){box.className='mail-conversation-empty';box.innerHTML='<div class="mail-empty-icon">✉</div><h3>Selecciona una conversación</h3><p>El contenido del correo aparecerá aquí.</p>';return}box.className='mail-conversation';box.innerHTML=`<div class="mail-conversation-head"><div class="mail-kicker">CONVERSACIÓN</div><h2>${mailEsc(thread.subject||'(Sin asunto)')}</h2><p>Participantes: ${mailEsc(mailParticipants(thread.participants)||'No disponibles')}</p><p>Último mensaje: ${mailEsc(mailDate(thread.last_message_at))}</p></div>`+(mailMessages.length?mailMessages.map(m=>{const to=Array.isArray(m.to_recipients)?m.to_recipients.map(x=>x?.email||x).join(', '):'';return `<article class="mail-message${m.direction==='outbound'?' outgoing':''}"><div class="mail-message-head"><strong>${mailEsc(m.from_name||m.from_email||'Remitente desconocido')}</strong><time>${mailEsc(mailDate(m.received_at||m.sent_at||m.created_at))}</time></div><div class="mail-message-meta">${mailEsc(m.from_email||'')}${to?' · Para: '+mailEsc(to):''}</div><div class="mail-message-body">${mailEsc(mailMessageText(m))}</div></article>`}).join(''):'<div class="mail-empty">Esta conversación todavía no tiene mensajes visibles.</div>')}
+async function mailSelectThread(id){mailSelectedThreadId=id;mailMessages=[];mailRenderList();mailRenderConversation();mailRenderKpis();try{mailMessages=await CRMStore.listMailMessages(id);mailRenderConversation();mailRenderKpis()}catch(e){$('#mailConversation').innerHTML=`<div class="mail-empty">No se pudieron cargar los mensajes: ${mailEsc(e.message||e)}</div>`}}
+async function renderMail(){const list=$('#mailThreadList');if(!CRMStore.authenticated){list.innerHTML='<div class="mail-empty">Inicia sesión para consultar el correo.</div>';return}list.innerHTML='<div class="mail-empty">Actualizando bandeja…</div>';try{[mailAccounts,mailThreads]=await Promise.all([CRMStore.listMailAccounts(),CRMStore.listMailThreads(150)]);const a=mailAccounts[0];$('#mailAccountStatus').textContent=a?`${a.email_address} · ${a.connection_status==='connected'?'Conectada':a.connection_status}`:'Sin cuenta de correo';if(!mailThreads.some(t=>t.id===mailSelectedThreadId))mailSelectedThreadId=mailThreads[0]?.id||null;mailRenderList();if(mailSelectedThreadId)await mailSelectThread(mailSelectedThreadId);else{mailMessages=[];mailRenderConversation();mailRenderKpis()}}catch(e){list.innerHTML=`<div class="mail-empty">No se pudo cargar AI MAIL: ${mailEsc(e.message||e)}</div>`;$('#mailAccountStatus').textContent='Error de lectura';console.error('NUVORA AI MAIL:',e)}}
+$('#mailRefresh')?.addEventListener('click',renderMail);$('#mailSearch')?.addEventListener('input',mailRenderList);$('#mailFilter')?.addEventListener('change',mailRenderList);$('#mailThreadList')?.addEventListener('click',e=>{const b=e.target.closest('[data-mail-thread]');if(b)mailSelectThread(b.dataset.mailThread)});
+
 async function activateTab(tab){
   const desktopBtn=$$('[data-tab]').find(x=>x.dataset.tab===tab);
   $$('[data-tab]').forEach(x=>x.classList.toggle('active',x===desktopBtn));
   $$('[data-mobile-tab]').forEach(x=>x.classList.toggle('active',x.dataset.mobileTab===tab));
   $$('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+tab));
-  const labelMap={executive:'CENTRO EJECUTIVO',commercial:'COMERCIAL',intelligence:'INTELIGENCIA',social:'REDES & CANALES',contacts:'CONTACTOS',calendar:'CALENDARIO',reports:'REPORTES',activities:'ACTIVIDADES',quotes:'COTIZACIONES',sales:'VENTAS',workorders:'ÓRDENES DE TRABAJO',attribution:'ATRIBUCIÓN',catalog:'CATÁLOGO',expenses:'GASTOS',documents:'FACTURAS Y DOCUMENTOS',workflows:'WORKFLOWS'};
+  const labelMap={executive:'CENTRO EJECUTIVO',commercial:'COMERCIAL',intelligence:'INTELIGENCIA',social:'REDES & CANALES',contacts:'CONTACTOS',calendar:'CALENDARIO',reports:'REPORTES',activities:'ACTIVIDADES',quotes:'COTIZACIONES',sales:'VENTAS',workorders:'ÓRDENES DE TRABAJO',attribution:'ATRIBUCIÓN',catalog:'CATÁLOGO',expenses:'GASTOS',documents:'FACTURAS Y DOCUMENTOS',workflows:'WORKFLOWS',mail:'NUVORA AI MAIL'};
   const sheet=$('#crmMobileSheet'),backdrop=$('#crmMobileSheetBackdrop'),more=$('#crmMobileMore');
   if(sheet&&!sheet.hidden){sheet.hidden=true;backdrop.hidden=true;more?.setAttribute('aria-expanded','false')}
   if(tab==='workflows')await renderWorkflows();
@@ -3521,6 +3366,7 @@ async function activateTab(tab){
   if(tab==='expenses')await renderExpenses();
   if(tab==='documents')await renderDocuments();
   if(tab==='attribution')await renderAttribution();
+  if(tab==='mail')await renderMail();
 }
 $$('[data-tab]').forEach(btn=>btn.onclick=()=>activateTab(btn.dataset.tab));
 $$('[data-mobile-tab]').forEach(btn=>btn.onclick=()=>activateTab(btn.dataset.mobileTab));
@@ -3564,18 +3410,24 @@ if($('#expenseCategoryForm'))$('#expenseCategoryForm').onsubmit=async e=>{
  if(!saved){alert('No fue posible crear la categoría. Comprueba que no exista otra con el mismo nombre.');return}
  e.currentTarget.reset();e.currentTarget.hidden=true;await loadExpenseConfiguration();
 };
+let recurringSaveInFlight=false;
 if($('#recurringExpenseForm'))$('#recurringExpenseForm').onsubmit=async e=>{
- e.preventDefault();const f=e.currentTarget.elements;
+ e.preventDefault();if(recurringSaveInFlight)return;const form=e.currentTarget,f=form.elements,button=form.querySelector('button[type=submit]');
  const amount=Number(f.amount.value),interval=Number(f.interval_count.value);
  if(!f.description.value.trim()||!Number.isFinite(amount)||amount<=0||!Number.isInteger(interval)||interval<1||interval>24||!f.start_date.value){alert('Revisa concepto, monto, intervalo y fecha inicial.');return}
  if(f.end_date.value&&f.end_date.value<f.start_date.value){alert('La fecha final no puede ser anterior al inicio.');return}
  const rule={description:f.description.value.trim(),category:f.category.value,classification:f.classification.value,expense_type:'Fijo',amount,currency:'CLP',frequency:f.frequency.value,interval_count:interval,start_date:f.start_date.value,next_run_date:f.start_date.value,end_date:f.end_date.value||null,vendor_name:f.vendor_name.value.trim()||null,payment_method:f.payment_method.value||null,notes:f.notes.value.trim()||null,status:'Activo'};
- const saved=await CRMStore.saveRecurringExpense(rule);
- if(!saved){alert('No fue posible guardar el gasto recurrente. Verifica la migración FIN-01/02.');return}
- e.currentTarget.reset();f.interval_count.value='1';await renderRecurringExpenses();
+ recurringSaveInFlight=true;if(button){button.disabled=true;button.dataset.originalText=button.textContent;button.textContent='Guardando…'}
+ try{
+  const saved=await CRMStore.saveRecurringExpense(rule);
+  if(!saved||saved.__error){alert('No fue posible guardar el gasto recurrente.\n\n'+(saved?.message||'Supabase no confirmó el guardado.'));return}
+  form.reset();f.interval_count.value='1';await renderRecurringExpenses();await renderExpenses();
+ }catch(err){console.error('recurring expense save:',err);alert('Error al guardar el gasto recurrente: '+(err?.message||String(err)))}
+ finally{recurringSaveInFlight=false;if(button){button.disabled=false;button.textContent=button.dataset.originalText||'Crear gasto recurrente'}}
 };
 if($('#expenseNew'))$('#expenseNew').onclick=()=>openExpenseModal();if($('#expenseForm'))$('#expenseForm').onsubmit=saveExpense;$$('[data-expense-close]').forEach(x=>x.onclick=closeExpenseModal);if($('#expensesRefresh'))$('#expensesRefresh').onclick=renderExpenses;if($('#expenseSearch'))$('#expenseSearch').oninput=renderExpenses;if($('#expenseMonth'))$('#expenseMonth').onchange=renderExpenses;if($('#expenseCategory'))$('#expenseCategory').onchange=renderExpenses;if($('#expenseStatus'))$('#expenseStatus').onchange=renderExpenses;
 if($('#socialRefresh')) $('#socialRefresh').onclick=renderSocial;
+if($('#socialInsightsSync')) $('#socialInsightsSync').onclick=async()=>{const b=$('#socialInsightsSync'),s=$('#socialSyncStatus');b.disabled=true;b.textContent='Consultando Meta…';s.textContent='Obteniendo Insights reales…';try{const r=await CRMStore.syncSocialInsights();await renderSocial();const accountErrors=(r?.errors||[]).map(x=>`${String(x.platform||'Meta').toUpperCase()}: ${x.message||'error sin detalle'}`);const metricErrors=(r?.accounts||[]).flatMap(a=>(a?.diagnostics?.metric_errors||[]).map(x=>`${String(a.platform||'Meta').toUpperCase()} / ${x.metric}: ${x.message}`));const warnings=(r?.warnings||[]).map(x=>`${String(x.platform||'Meta').toUpperCase()} (${x.stage||'aviso'}): ${x.message||JSON.stringify(x.errors||'')}`);const detail=[...accountErrors,...metricErrors,...warnings].join('\n');if(r?.ok){s.textContent=`Insights actualizados · ${r.accounts_synced||0} cuentas · ${r.posts_synced||0} publicaciones`;alert(`Consulta completada.\n\nCuentas: ${r.accounts_synced||0}\nPublicaciones: ${r.posts_synced||0}\nPeriodo: ${r.period?.since||'—'} a ${r.period?.until||'—'}${detail?'\n\nObservaciones:\n'+detail:''}`)}else if((r?.accounts_synced||0)>0){s.textContent=`Insights parciales · ${r.accounts_synced} cuentas guardadas`;alert(`Se guardaron datos parciales de Meta.\n\nCuentas: ${r.accounts_synced||0}\nPublicaciones: ${r.posts_synced||0}\nPeriodo: ${r.period?.since||'—'} a ${r.period?.until||'—'}\n\nDiagnóstico:\n${detail||r?.message||r?.error||r?.code||'Meta no entregó detalles adicionales.'}`)}else{const fallback=r?.message||r?.error||r?.code||'Meta no devolvió métricas. Revisa la conexión y los permisos.';s.textContent='Error de Insights';alert('No se completó la consulta de Insights.\n\n'+(detail||fallback))}}catch(e){s.textContent='Error de Insights';alert(e?.message||String(e))}finally{b.disabled=false;b.textContent='Actualizar Insights reales'}};
 if($('#connectInstagramBtn')) $('#connectInstagramBtn').onclick=connectInstagram;
 if($('#refreshMetaConnectionsBtn')) $('#refreshMetaConnectionsBtn').onclick=()=>{refreshInstagramConnections();refreshFacebookConnections()};
 if($('#connectFacebookBtn')) $('#connectFacebookBtn').onclick=connectFacebook;
@@ -3923,7 +3775,8 @@ waLoadConversationList();
 
 CRMStore.onStateChange=({authenticated,email,mode})=>{renderWorkspaceSelector();$('#logout').style.display=authenticated?'inline-block':'none';$('#session').innerHTML=authenticated?`<span>Sesión:</span> <b>${esc(email||'usuario')}</b>`:`<span>Modo:</span> <b>${mode==='supabase'?'Supabase':'local'}</b>`;if(authenticated){$('#loginError').classList.remove('show');$('#modeNote').textContent='Sesión activa. CRM + inteligencia comercial disponibles.';startRealtime().catch(console.warn);waCheckReception(false).catch(console.warn);waLoadConversationList().catch(console.warn)}else if(mode==='supabase')$('#modeNote').textContent='Supabase conectado. Inicia sesión o crea una cuenta.';else $('#modeNote').textContent='No se pudo conectar con Supabase.'};
 function showAuthError(message){const el=$('#loginError');el.textContent=message;el.classList.add('show')}function clearAuthError(){const el=$('#loginError');el.textContent='';el.classList.remove('show')}
-$('#loginForm').onsubmit=async e=>{e.preventDefault();clearAuthError();const d=Object.fromEntries(new FormData(e.currentTarget).entries());const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Validando…';try{const r=await CRMStore.login(d.email.trim(),d.password);if(!r.ok){let msg=r.error||'No fue posible iniciar sesión.';if(/email not confirmed|email_not_confirmed/i.test(msg))msg='El correo todavía no está confirmado. Revisa tu correo y confirma la cuenta antes de iniciar sesión.';if(/invalid login credentials/i.test(msg))msg='Correo o contraseña incorrectos. Si acabas de crear la cuenta, confirma primero el correo.';showAuthError(msg)}else{$('#login').classList.remove('open');await load()}}catch(err){showAuthError(err?.message||'Error inesperado al iniciar sesión.')}finally{btn.disabled=false;btn.textContent='Iniciar sesión'}};
+// El submit del login se registra temprano, antes de inicializar módulos secundarios.
+
 document.getElementById('createAccount').addEventListener('click',ev=>{ev.preventDefault();const email=$('#loginForm input[name=email]').value.trim();const password=$('#loginForm input[name=password]').value;$('#signupEmail').value=email;$('#signupPassword').value=password;$('#signupPassword2').value='';$('#signupError').classList.remove('show');$('#signupError').textContent='';$('#signupNote').textContent='Supabase conectado. Completa los datos para crear tu cuenta.';const panel=$('#signup');panel.style.setProperty('display','grid','important');panel.classList.add('open')});
 $('#backToLogin').onclick=ev=>{ev.preventDefault();$('#signup').style.setProperty('display','none','important');$('#signup').classList.remove('open');$('#signupError').classList.remove('show')};
 $('#signupForm').onsubmit=async e=>{e.preventDefault();const email=$('#signupEmail').value.trim(),password=$('#signupPassword').value,password2=$('#signupPassword2').value,err=$('#signupError');err.classList.remove('show');err.textContent='';if(!email){err.textContent='Ingresa un correo válido.';err.classList.add('show');return}if(password.length<6){err.textContent='La contraseña debe tener al menos 6 caracteres.';err.classList.add('show');return}if(password!==password2){err.textContent='Las contraseñas no coinciden.';err.classList.add('show');return}const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Creando cuenta…';try{const r=await CRMStore.signUp(email,password);if(!r.ok){err.textContent=r.error||'No fue posible crear la cuenta.';err.classList.add('show');return}if(r.confirmed){$('#signup').style.display='none';$('#login').classList.remove('open');await load();alert('Cuenta creada y sesión iniciada correctamente.')}else{$('#signupNote').textContent='Cuenta creada. Revisa tu correo y confirma la cuenta antes de iniciar sesión.';err.textContent='Te enviamos el correo de confirmación. Revisa bandeja de entrada y spam.';err.classList.add('show')}}catch(errx){err.textContent=errx?.message||'Error inesperado al crear la cuenta.';err.classList.add('show')}finally{btn.disabled=false;btn.textContent='Crear cuenta'}};
@@ -3945,7 +3798,19 @@ document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',
 $('#modal')?.addEventListener('click',e=>{if(e.target.classList.contains('back'))closeLeadModal()});
 async function load(){const remote=await CRMStore.list();leads=(remote?.length?remote:localLeads()).map(normalize);render();if(CRMStore.authenticated){await renderSocial();await renderExecutive();await renderAttribution();quoteRowsCache=await listQuotes();salesRowsCache=await listSales();if(document.getElementById('view-sales')?.classList.contains('active'))renderSales()}}
 let realtimeChannel=null;async function startRealtime(){if(!CRMStore.authenticated||realtimeChannel)return;realtimeChannel=await CRMStore.subscribeRealtime?.(async({table})=>{if(table==='contacts'||table==='contact_activities')await renderContacts();if(table==='whatsapp_messages'){await waLoadConversationList();if(waSelectedPhone)await waLoadConversation(waSelectedPhone)}if(table==='social_publication_calendar')await renderCalendar();if(table==='social_posts'||table==='social_metrics')await renderSocial();if(table==='crm_quotes'&&document.getElementById('view-quotes')?.classList.contains('active'))await renderQuotes();if(table==='crm_catalog'&&document.getElementById('view-catalog')?.classList.contains('active'))await renderCatalog();if((table==='crm_work_orders'||table==='crm_work_order_logs')&&document.getElementById('view-workorders')?.classList.contains('active'))await renderWorkOrders();if(table==='crm_sales'&&document.getElementById('view-sales')?.classList.contains('active')){salesRowsCache=await listSales();renderSales()}});}
-try{await CRMStore.init();renderWorkspaceSelector();if(CRMStore.authenticated){$('#login').classList.remove('open');$('#signup').style.display='none'}else{$('#login').classList.add('open');$('#signup').style.display='none'}if(!CRMStore.requiresLogin)showAuthError('No se pudo conectar con Supabase. Revisa la URL, la publishable key y la conexión a Internet.')}catch(initErr){console.error(initErr);$('#login').classList.add('open');showAuthError('No se pudo inicializar Supabase: '+(initErr?.message||'error desconocido'))}await load();
+try{await crmInitPromise;renderWorkspaceSelector();if(CRMStore.authenticated){$('#login').classList.remove('open');$('#signup').style.display='none'}else{$('#login').classList.add('open');$('#signup').style.display='none'}if(!CRMStore.requiresLogin)showAuthError('No se pudo conectar con Supabase. Revisa la URL, la publishable key y la conexión a Internet.')}catch(initErr){console.error(initErr);$('#login').classList.add('open');showAuthError('No se pudo inicializar Supabase: '+(initErr?.message||'error desconocido'))}await load();
 if(CRMStore.authenticated){await startRealtime();await waCheckReception(false);await waLoadConversationList()}else{waSetReception('Inicia sesión para diagnosticar la recepción de WhatsApp')}
+
+// NUVORA Web Push: suscripción por usuario y workspace activo.
+const WA_PUSH_PUBLIC_KEY = window.SOMOS_SUPABASE?.vapidPublicKey || '';
+const waPushStatus = document.getElementById('waPushStatus');
+function waPushMessage(text){ if(waPushStatus) waPushStatus.textContent=text; }
+function waUrlBase64ToUint8Array(value){const padding='='.repeat((4-value.length%4)%4);const base64=(value+padding).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(base64);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
+async function waPushWorkspace(){const c=window.__SOMOS_SUPABASE_CLIENT__;if(!c)throw new Error('Supabase no está inicializado.');const {data:{user},error}=await c.auth.getUser();if(error||!user)throw new Error('Inicia sesión en NUVORA.');const {data:ws,error:we}=await c.rpc('crm_list_my_workspaces');if(we)throw we;let id=null;try{id=localStorage.getItem('nuvora_crm_active_workspace')}catch(_){}const workspace=(ws||[]).find(x=>x.workspace_id===id)||(ws||[])[0];if(!workspace?.workspace_id)throw new Error('No se encontró un espacio de trabajo autorizado.');return {client:c,user,workspaceId:workspace.workspace_id};}
+async function waPushEnable(){try{if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))throw new Error('Este navegador no admite Web Push.');if(!WA_PUSH_PUBLIC_KEY)throw new Error('Falta configurar vapidPublicKey en supabase-config.js.');if(location.protocol!=='https:'&&location.hostname!=='localhost')throw new Error('Web Push requiere HTTPS.');const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('Permiso de notificaciones denegado en el navegador.');const {client,user,workspaceId}=await waPushWorkspace();const reg=await navigator.serviceWorker.register('/sw.js',{scope:'/'});await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:waUrlBase64ToUint8Array(WA_PUSH_PUBLIC_KEY)});const json=sub.toJSON();const {error}=await client.from('wa_push_subscriptions').upsert({workspace_id:workspaceId,user_id:user.id,endpoint:json.endpoint,p256dh:json.keys?.p256dh,auth:json.keys?.auth,device_label:navigator.userAgent.slice(0,180),enabled:true,updated_at:new Date().toISOString()},{onConflict:'user_id,endpoint'});if(error)throw error;waPushMessage('Notificaciones activadas en este dispositivo. Para recibirlas, configura las claves VAPID y el canal WhatsApp en Supabase.');}catch(e){console.error('WA push enable',e);waPushMessage(e.message||'No se pudo activar Web Push.');}}
+async function waPushDisable(){try{const {client}=await waPushWorkspace();const reg=await navigator.serviceWorker.getRegistration('/');const sub=await reg?.pushManager.getSubscription();if(sub){await client.from('wa_push_subscriptions').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe();}waPushMessage('Notificaciones desactivadas en este teléfono.');}catch(e){waPushMessage(e.message||'No se pudo desactivar.');}}
+async function waPushTest(){try{if(Notification.permission!=='granted')throw new Error('Primero activa las notificaciones.');const reg=await navigator.serviceWorker.ready;await reg.showNotification('NUVORA · Prueba de notificación',{body:'Las notificaciones del navegador están funcionando en este teléfono.',icon:'/android-chrome-192x192.png',vibrate:[300,150,300],requireInteraction:true});waPushMessage('Prueba local mostrada. La prueba de entrega remota requiere configurar VAPID y el canal.');}catch(e){waPushMessage(e.message||'No se pudo mostrar la prueba.');}}
+document.getElementById('waPushEnable')?.addEventListener('click',waPushEnable);document.getElementById('waPushDisable')?.addEventListener('click',waPushDisable);document.getElementById('waPushTest')?.addEventListener('click',waPushTest);
+if('Notification' in window && Notification.permission==='granted' && navigator.serviceWorker){navigator.serviceWorker.getRegistration('/').then(r=>r?.pushManager.getSubscription()).then(s=>{if(s)waPushMessage('Este teléfono ya tiene una suscripción push registrada.');}).catch(()=>{});}
 </script>
 </body></html>
