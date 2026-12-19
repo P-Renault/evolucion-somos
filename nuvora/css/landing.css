@@ -111,7 +111,23 @@
 
 
 /* SECCIÓN FUNCIONALIDADES — banner visual proporcionado */
-.features-banner-section{width:100%;padding:54px 24px 62px;background:radial-gradient(ellipse at 50% 50%,#09243a88,transparent 68%),#050d18;border-block:1px solid #8bbbd51a;scroll-margin-top:82px}
-.features-banner-wrap{width:min(1180px,100%);margin:0 auto;display:flex;justify-content:center;align-items:center}
-.features-banner-wrap img{display:block;width:100%;height:auto;max-height:430px;object-fit:contain;border-radius:14px;filter:drop-shadow(0 20px 34px #0006)}
-@media(max-width:720px){.features-banner-section{padding:30px 14px 36px;scroll-margin-top:66px}.features-banner-wrap img{border-radius:9px}}
+
+
+/* Segunda sección: funcionalidades nativas y adaptables */
+.features-section{position:relative;isolation:isolate;padding:76px 24px 84px;overflow:hidden;border-block:1px solid #8bbbd51a;background:radial-gradient(ellipse at 50% 0%,#0b315044,transparent 62%),linear-gradient(180deg,#061321 0%,#050d18 100%);scroll-margin-top:82px}
+.features-inner{width:min(1180px,100%);margin:0 auto}
+.features-heading{text-align:center;margin:0 auto 30px;max-width:720px}
+.features-eyebrow{display:inline-block;color:#50d9e3;font-size:9px;font-weight:800;letter-spacing:2px}
+.features-heading h2{font:800 clamp(25px,3vw,36px)/1.15 Manrope,sans-serif;letter-spacing:-1.2px;margin:10px 0 8px}
+.features-heading h2 em{font-style:normal;background:linear-gradient(90deg,#10d9c7,#159cf5);color:transparent;background-clip:text}
+.features-heading p{margin:0;color:#9db2c3;font-size:13px}
+.features-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.feature-card{position:relative;min-width:0;min-height:156px;padding:19px 18px 17px;border:1px solid #83b9d52b;border-radius:13px;background:linear-gradient(145deg,#10283de8 0%,#091827f5 100%);box-shadow:inset 0 1px 0 #ffffff08,0 12px 28px #00000018;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.feature-card:hover{transform:translateY(-4px);border-color:#19cbd18a;box-shadow:0 15px 35px #00a8c21c}
+.feature-icon{display:grid;place-items:center;width:36px;height:36px;margin-bottom:11px;border-radius:10px;color:#17d5dc;background:linear-gradient(145deg,#0d4250a8,#0a293c);border:1px solid #19cbd12b}
+.feature-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.feature-card h3{margin:0 0 5px;font:700 13px/1.3 Manrope,sans-serif;letter-spacing:-.25px;color:#f2f8fc}
+.feature-card p{margin:0;color:#a9bac9;font-size:10px;line-height:1.5}
+@media(max-width:900px){.features-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.features-section{padding:62px 22px 68px}}
+@media(max-width:520px){.features-section{padding:48px 16px 54px;scroll-margin-top:66px}.features-heading{margin-bottom:22px}.features-heading h2{font-size:25px}.features-heading p{font-size:11px}.features-grid{gap:9px}.feature-card{min-height:0;padding:14px 12px;border-radius:11px}.feature-icon{width:32px;height:32px;margin-bottom:9px}.feature-icon svg{width:18px;height:18px}.feature-card h3{font-size:11px}.feature-card p{font-size:9px;line-height:1.45}}
+@media(prefers-reduced-motion:reduce){.feature-card{transition:none}.feature-card:hover{transform:none}}
