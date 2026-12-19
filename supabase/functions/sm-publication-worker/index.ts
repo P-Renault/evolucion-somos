@@ -19,7 +19,6 @@ function keyCandidates(secret: string): Uint8Array[] {
   const hexValue = value.replace(/^(?:hex:|0x)/i, "");
   if (/^(?:[0-9a-f]{32}|[0-9a-f]{48}|[0-9a-f]{64})$/i.test(hexValue)) {
     add(Uint8Array.from(hexValue.match(/.{2}/g)!.map((b) => parseInt(b, 16))));
-    // Legacy deployments treated hex text itself as raw UTF-8 AES material.
     add(new TextEncoder().encode(value));
     return candidates;
   }
@@ -27,7 +26,7 @@ function keyCandidates(secret: string): Uint8Array[] {
     try {
       const decoded = Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
       add(decoded);
-    } catch { /* fall through to UTF-8 */ }
+    } catch {}
   }
   add(new TextEncoder().encode(value));
   if (!candidates.length) {
@@ -84,7 +83,7 @@ export async function decryptMetaTokenWithRotation(
       try {
         const token = await decryptWithCandidates(ciphertext, currentCandidates.slice(1));
         return { token, migrated: true, keyFormat: "legacy-current" };
-      } catch { /* try a valid previous key */ }
+      } catch {}
     }
     if (previousSecret && cleanSecret(previousSecret) !== cleanSecret(currentSecret)) {
       let previousCandidates: Uint8Array[] = [];
@@ -103,7 +102,7 @@ export async function decryptMetaTokenWithRotation(
             try {
               const token = await decryptWithCandidates(ciphertext, previousCandidates.slice(1));
               return { token, migrated: true, keyFormat: "legacy-previous" };
-            } catch { /* return a controlled error below */ }
+            } catch {}
           }
         }
       }
@@ -112,16 +111,11 @@ export async function decryptMetaTokenWithRotation(
   }
 }
 
-
 const GRAPH = Deno.env.get("META_GRAPH_VERSION") || "v27.0";
 const SIGNED_URL_TTL = 86400;
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
 });
-const bytes = (hex: string) => {
-  if (!/^(?:[0-9a-f]{2})+$/i.test(hex)) throw new Error("Formato hexadecimal inválido.");
-  return Uint8Array.from(hex.match(/.{2}/g)!.map((v) => parseInt(v, 16)));
-};
 function equal(a: string, b: string) {
   const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b);
   if (x.length !== y.length) return false;
