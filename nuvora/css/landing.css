@@ -139,3 +139,39 @@
 .plans article.plan-business .plan-icon{color:#36baff;background:linear-gradient(145deg,#103d5e,#0a2038);border-color:#249df266}
 .plans article .plan-icon+small{display:block}
 @media(max-width:720px){.plans article .plan-icon{width:39px;height:39px;margin-bottom:11px}}
+
+/* Ajuste premium de tarjetas: proporciones compactas y jerarquía de la referencia */
+#planes.section{padding-top:76px;padding-bottom:72px}
+#planes .heading{max-width:720px;margin:0 auto 28px;text-align:center}
+#planes .heading h2{font-size:clamp(27px,3vw,38px);margin:9px 0 8px}
+#planes .heading>p{font-size:12px;line-height:1.55;margin:0 auto;max-width:560px}
+#planes .plans{width:min(960px,100%);margin:0 auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+#planes .plans article{min-width:0;min-height:0;padding:17px 17px 15px;border-radius:12px;display:flex;flex-direction:column;gap:0;background:linear-gradient(150deg,#10283a 0%,#081a29 100%);border:1px solid #29465b;box-shadow:0 10px 28px #0002;}
+#planes .plans article .plan-icon{width:30px;height:30px;min-width:30px;margin:0 0 9px;border-radius:8px;display:grid;place-items:center;background:#0a3447;border:1px solid #1a91a8;color:#20d7e3;box-shadow:none}
+#planes .plans article .plan-icon svg{display:block!important;width:18px!important;height:18px!important;max-width:18px!important;max-height:18px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+#planes .plans article .plan-icon svg *{fill:none!important;stroke:currentColor!important}
+#planes .plans article.plan-team .plan-icon{color:#18e0c3;background:#0b3b3d;border-color:#13ddc477}
+#planes .plans article.plan-business .plan-icon{color:#36baff;background:#0d3049;border-color:#249df266}
+#planes .plans article>small{display:block;font-size:7px;line-height:1.3;letter-spacing:1.1px;color:#6edce4;margin-bottom:4px}
+#planes .plans article h3{font-size:17px;line-height:1.15;letter-spacing:-.4px;margin:2px 0 6px}
+#planes .plans article p{font-size:9px;line-height:1.45;color:#a9bac9;min-height:38px;margin:0 0 8px}
+#planes .plans article>strong{font:800 20px Manrope;line-height:1.2;margin:3px 0 10px;white-space:nowrap}
+#planes .plans article>strong small{font:400 8px 'DM Sans';color:#91a8b9}
+#planes .plans article ul{gap:5px;margin:0 0 13px;padding:0;flex:1}
+#planes .plans article li{font-size:9px;line-height:1.35;color:#d0dce5}
+#planes .plans article li:before{margin-right:6px}
+#planes .plans article .btn{width:100%;min-height:30px;padding:8px 10px;font-size:9px;border-radius:7px}
+#planes .plans .featured{border:1px solid #13d6d0;box-shadow:0 0 22px #00cbd01b, inset 0 0 22px #00cbd008;transform:translateY(-3px)}
+#planes .plans article>label{top:-10px;padding:3px 10px;font-size:7px}
+#planes .note{max-width:850px;margin:14px auto 0;font-size:8px}
+@media(max-width:720px){
+ #planes.section{padding-top:58px;padding-bottom:55px}
+ #planes .heading{margin-bottom:22px}
+ #planes .plans{grid-template-columns:1fr;max-width:420px;gap:15px}
+ #planes .plans article{padding:17px 18px}
+ #planes .plans article p{min-height:0}
+ #planes .plans article>strong{font-size:22px}
+ #planes .plans article li{font-size:10px}
+ #planes .plans article .btn{min-height:36px;font-size:10px}
+ #planes .plans .featured{transform:none}
+}
