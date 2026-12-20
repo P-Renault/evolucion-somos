@@ -1980,6 +1980,54 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
 
 <script src="supabase-config.js?v=NV-07.3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* NUVORA standalone login fallback: independent from the CRM ES module. */
+(function () {
+  function bindLoginFallback() {
+    var form = document.getElementById('loginForm');
+    if (!form || form.dataset.nuvoraFallbackBound === '1') return;
+    form.dataset.nuvoraFallbackBound = '1';
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      var email = (form.querySelector('[name="email"]') || {}).value || '';
+      var password = (form.querySelector('[name="password"]') || {}).value || '';
+      var button = form.querySelector('button[type="submit"]');
+      var errorBox = document.getElementById('loginError');
+      function showError(message) {
+        if (errorBox) { errorBox.textContent = message; errorBox.classList.add('show'); }
+        else window.alert(message);
+      }
+      if (!email.trim() || !password) { showError('Ingresa tu correo y contraseña.'); return; }
+      if (!window.SOMOS_SUPABASE || !window.SOMOS_SUPABASE.enabled ||
+          !window.supabase || typeof window.supabase.createClient !== 'function') {
+        showError('No se pudo cargar el cliente de autenticación. Recarga la página y revisa la conexión con Supabase.');
+        return;
+      }
+      if (button) { button.disabled = true; button.textContent = 'Validando…'; }
+      if (errorBox) { errorBox.textContent = ''; errorBox.classList.remove('show'); }
+      try {
+        var cfg = window.SOMOS_SUPABASE;
+        var client = window.supabase.createClient(cfg.url, cfg.anonKey, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
+        var result = await client.auth.signInWithPassword({ email: email.trim(), password: password });
+        if (result.error) throw result.error;
+        window.location.replace(window.location.pathname + window.location.hash);
+      } catch (err) {
+        var msg = (err && err.message) ? err.message : 'No fue posible iniciar sesión.';
+        if (/invalid login credentials/i.test(msg)) msg = 'Correo o contraseña incorrectos.';
+        if (/email not confirmed/i.test(msg)) msg = 'Debes confirmar tu correo antes de iniciar sesión.';
+        showError(msg);
+      } finally {
+        if (button) { button.disabled = false; button.textContent = 'Iniciar sesión'; }
+      }
+    }, true);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindLoginFallback);
+  else bindLoginFallback();
+})();
+</script>
 <script type="module">
 import { CRMStore } from './crm-data.js?v=NV-08.8.2';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
