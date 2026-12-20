@@ -3590,6 +3590,47 @@ body.crm-authenticated #view-integrations .integration-section-title{
  #view-calendar .calendar-event small{font-size:6px}
 }
 
+
+/* NV-CATALOG-CALENDAR-UX-02 · refuerzo visual escritorio y responsive */
+@media(min-width:1051px){
+  body.crm-authenticated #view-catalog .catalog-product-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important;width:100%!important}
+  body.crm-authenticated #view-catalog .catalog-table-wrap{display:none!important}
+  body.crm-authenticated #view-calendar{width:100%!important;max-width:none!important}
+  body.crm-authenticated #view-calendar>.intel-panel:first-child{width:100%!important;max-width:none!important;box-sizing:border-box!important}
+  body.crm-authenticated #view-calendar .calendar-grid{width:100%!important;grid-template-columns:repeat(7,minmax(0,1fr))!important}
+}
+body.crm-authenticated #view-catalog .catalog-product-card{min-height:100%;box-sizing:border-box}
+body.crm-authenticated #view-catalog .catalog-product-card h4{font-size:15px;line-height:1.4}
+body.crm-authenticated #view-catalog .catalog-product-description{min-height:5.5em}
+body.crm-authenticated #view-catalog .catalog-product-actions{margin-top:10px}
+body.crm-authenticated #view-calendar{width:100%;max-width:none;min-width:0}
+body.crm-authenticated #view-calendar>.intel-panel:first-child{width:100%;max-width:none;box-sizing:border-box}
+body.crm-authenticated #view-calendar .calendar-grid{width:100%;min-width:0;grid-template-columns:repeat(7,minmax(0,1fr));}
+body.crm-authenticated #view-calendar .calendar-day{position:relative;min-width:0;overflow:visible;}
+body.crm-authenticated #view-calendar .calendar-event{display:block;width:100%;min-width:0;box-sizing:border-box;text-align:left;}
+body.crm-authenticated #view-calendar .calendar-event b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+body.crm-authenticated #view-calendar .calendar-day-popup{display:none;pointer-events:auto;}
+body.crm-authenticated #view-calendar .calendar-day.has-publications:hover>.calendar-day-popup,
+body.crm-authenticated #view-calendar .calendar-day.has-publications:focus-within>.calendar-day-popup{display:block;}
+body.crm-authenticated #view-calendar .calendar-popup-card{padding:9px;margin-top:7px;border:1px solid #24485c;border-radius:9px;background:#0a1a28;}
+body.crm-authenticated #view-calendar .calendar-popup-card p{font-size:10px;line-height:1.45;color:#a9bdcc;margin:6px 0;max-height:4.4em;overflow:hidden;}
+body.crm-authenticated #view-calendar .calendar-popup-item{display:block;width:100%;margin-top:6px;padding:7px 9px;border:1px solid #17647c;border-radius:8px;background:#0b3547;color:#c9f5ff;text-align:center;cursor:pointer;font-size:10px;font-weight:800;}
+body.crm-authenticated #view-calendar .calendar-day-popup{max-height:min(440px,70vh);overflow-y:auto;}
+@media(max-width:1050px){
+ body.crm-authenticated #view-catalog .catalog-product-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+ body.crm-authenticated #view-catalog .catalog-table-wrap{display:none!important}
+}
+@media(max-width:700px){
+ body.crm-authenticated #view-catalog .catalog-product-grid{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ body.crm-authenticated #view-catalog .catalog-product-card{padding:14px}
+ body.crm-authenticated #view-calendar{width:100vw!important;max-width:100vw!important;margin-left:calc(50% - 50vw)!important;margin-right:calc(50% - 50vw)!important}
+ body.crm-authenticated #view-calendar>.intel-panel:first-child{width:100%!important;max-width:none!important;padding:8px!important;border-radius:0!important;border-left:0!important;border-right:0!important}
+ body.crm-authenticated #view-calendar .calendar-grid{width:100%!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;border-radius:0!important}
+ body.crm-authenticated #view-calendar .calendar-day{min-width:0;min-height:82px!important;padding:4px 2px!important}
+ body.crm-authenticated #view-calendar .calendar-day-popup{position:fixed!important;left:10px!important;right:10px!important;top:auto!important;bottom:calc(74px + env(safe-area-inset-bottom))!important;width:auto!important;max-height:45vh!important;z-index:10000!important}
+ body.crm-authenticated #view-calendar .calendar-day.has-publications:focus-within>.calendar-day-popup{display:block!important}
+}
+
 </style>
 </head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){
