@@ -27,15 +27,16 @@ type WorkspaceAgentConfig = {
   company_id?: string;
 };
 
-async function loadWorkspaceAgentAccess(request: Request, env: Env, workspaceId: string): Promise<WorkspaceAgentConfig | null> {
+async function loadWorkspaceAgentAccess(request: Request, env: Env, workspaceId: string, service = false): Promise<WorkspaceAgentConfig | null> {
   const authorization = request.headers.get("authorization") || "";
-  if (!/^Bearer\s+.+$/i.test(authorization)) return null;
+  if (!service && !/^Bearer\s+.+$/i.test(authorization)) return null;
+  if (service && !env.SUPABASE_SERVICE_ROLE_KEY) return null;
   try {
-    const response = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/nuvora_ai_admin_get_config`, {
+    const response = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${service ? "nuvora_ai_worker_get_config" : "nuvora_ai_admin_get_config"}`, {
       method: "POST",
       headers: {
-        apikey: env.PROJECT_PUBLISHABLE_KEY,
-        Authorization: authorization,
+        apikey: service ? env.SUPABASE_SERVICE_ROLE_KEY! : env.PROJECT_PUBLISHABLE_KEY,
+        Authorization: service ? `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY!}` : authorization,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({ p_workspace_id: workspaceId })
@@ -94,6 +95,41 @@ export default {
     if (request.method === "GET" && url.pathname === "/health") {
       return withCors(Response.json({ service: "nuvora-ai-core", status: "ok", version: "0.2.0" }), origin);
     }
+    // Private server-to-server entrypoint. It never accepts browser origins or user sessions.
+    if (request.method === "POST" && url.pathname === "/v1/internal/chat") {
+      if (!env.NUVORA_WORKER_SECRET || !env.SUPABASE_SERVICE_ROLE_KEY) {
+        return jsonError("WORKER_NOT_CONFIGURED", "La autenticación interna no está configurada.", 503);
+      }
+      const supplied = request.headers.get("x-nuvora-worker-secret") || "";
+      const expectedBytes = new TextEncoder().encode(env.NUVORA_WORKER_SECRET);
+      const suppliedBytes = new TextEncoder().encode(supplied);
+      let mismatch = expectedBytes.length ^ suppliedBytes.length;
+      const max = Math.max(expectedBytes.length, suppliedBytes.length);
+      for (let i = 0; i < max; i++) mismatch |= (expectedBytes[i] || 0) ^ (suppliedBytes[i] || 0);
+      if (mismatch !== 0) return jsonError("WORKER_UNAUTHORIZED", "Credencial interna no válida.", 401);
+      let input: ChatInput;
+      try { input = await request.json() as ChatInput; }
+      catch { return jsonError("INVALID_JSON", "El cuerpo JSON no es válido.", 400); }
+      if (!isUuid(input.workspace_id) || typeof input.message !== "string" || !input.message.trim() || input.message.length > 8000) {
+        return jsonError("INVALID_INPUT", "workspace_id o message inválido.", 400);
+      }
+      const agentId = (input.agent_id || "coordinator").toLowerCase();
+      if (!getAgent(agentId)) return jsonError("AGENT_NOT_AVAILABLE", "El agente solicitado no está registrado.", 404);
+      const config = await loadWorkspaceAgentAccess(request, env, input.workspace_id, true);
+      if (!config) return jsonError("AGENT_CONFIG_UNAVAILABLE", "No fue posible validar la configuración de agentes.", 503);
+      if (!usableAgentIds(config).has(agentId)) return jsonError("AGENT_NOT_ENABLED", "El agente no está habilitado para esta empresa.", 403);
+      const durableId = env.NUVORA_AGENT.idFromName(`${input.workspace_id}:coordinator`);
+      const stub = env.NUVORA_AGENT.get(durableId);
+      return await stub.fetch("https://nuvora-agent/chat", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          workspace_id: input.workspace_id, agent_id: agentId, autonomy_mode: "read_only",
+          conversation_id: input.conversation_id, message: input.message,
+          user_id: `worker:${input.workspace_id}`, access_token: "", enabled_agent_ids: [...usableAgentIds(config)]
+        } satisfies InternalChatInput)
+      });
+    }
+
     if (request.method === "GET" && url.pathname === "/v1/agents") {
       const workspaceId = url.searchParams.get("workspace_id") || "";
       if (!isUuid(workspaceId)) return withCors(jsonError("INVALID_INPUT", "workspace_id debe ser UUID.", 400), origin);

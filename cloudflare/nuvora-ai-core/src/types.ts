@@ -5,6 +5,8 @@ export interface Env {
   PROJECT_PUBLISHABLE_KEY: string;
   AI_MODEL?: string;
   ENVIRONMENT?: string;
+  NUVORA_WORKER_SECRET?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
 }
 
 export interface VerifiedUser {
