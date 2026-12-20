@@ -4,16 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05070c">
-<script>
-/* NUVORA URL SAFETY: remove any legacy credential query parameters; never intercept auth form events here. */
-(function(){
-  try {
-    if (/[?&](email|password)=/i.test(window.location.search)) {
-      window.history.replaceState(null, document.title, window.location.pathname + window.location.hash);
-    }
-  } catch (_) {}
-})();
-</script>
 <title>Somos Software · CRM + Inteligencia Comercial B10.10</title>
 <link rel="stylesheet" href="styles.css">
 <style>
@@ -900,46 +890,10 @@ body.crm-authenticated .crm{display:grid}
 .nuvora-ai-status{font-size:11px;color:#8da8ba;min-height:16px}.nuvora-ai-conversations{display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:450px}
 .nuvora-ai-conversation{width:100%;text-align:left;border:1px solid transparent;background:rgba(255,255,255,.025);color:#c6d8e5;border-radius:9px;padding:9px;font-size:12px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nuvora-ai-conversation.active{border-color:rgba(42,190,225,.5);background:rgba(20,135,170,.16);color:#e7faff}
-
-/* NUVORA AI — conversación como tarjeta con acción de ocultar a la derecha */
-.nuvora-ai-conversation-row{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) 32px;
-  align-items:stretch;
-  gap:6px;
-  width:100%;
-}
-.nuvora-ai-conversation-row .nuvora-ai-conversation{
-  min-width:0;
-  width:100%;
-  min-height:40px;
-}
-.nuvora-ai-conversation-row .nuvora-ai-conversation-hide{
-  display:grid;
-  place-items:center;
-  width:32px;
-  min-width:32px;
-  min-height:40px;
-  padding:0;
-  border:1px solid rgba(239,68,68,.42);
-  border-radius:9px;
-  background:rgba(185,28,28,.16);
-  color:#ff5b5b;
-  font-size:19px;
-  line-height:1;
-  font-weight:800;
-  cursor:pointer;
-  transition:background .15s ease,border-color .15s ease,color .15s ease;
-}
-.nuvora-ai-conversation-row .nuvora-ai-conversation-hide:hover{
-  background:rgba(220,38,38,.28);
-  border-color:rgba(248,80,80,.85);
-  color:#ff8585;
-}
-.nuvora-ai-conversation-row .nuvora-ai-conversation-hide:disabled{
-  opacity:.45;
-  cursor:wait;
-}
+.nuvora-ai-conversation-row{display:flex;align-items:stretch;gap:4px;min-width:0}
+.nuvora-ai-conversation-row .nuvora-ai-conversation{flex:1;min-width:0;width:auto}
+.nuvora-ai-conversation-hide{flex:0 0 30px;width:30px;border:1px solid rgba(230,110,125,.2);border-radius:8px;background:rgba(160,45,60,.10);color:#e89aa5;font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center;opacity:.72;transition:.15s}
+.nuvora-ai-conversation-hide:hover,.nuvora-ai-conversation-hide:focus-visible{opacity:1;background:rgba(190,55,75,.24);border-color:rgba(230,110,125,.55);color:#ffdce1;outline:none}
 
 .nuvora-ai-chat{display:flex;flex-direction:column;overflow:hidden;min-height:560px}.nuvora-ai-chat-head{padding:15px 18px;border-bottom:1px solid rgba(110,170,200,.15);display:flex;align-items:center;justify-content:space-between;gap:10px}
 .nuvora-ai-chat-head strong{color:#e7f5ff;font-size:14px}.nuvora-ai-chat-head small{display:block;color:#829caf;font-size:11px;margin-top:3px}
@@ -1105,7 +1059,7 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
   <div style="color:#18c8f4;font-size:8px;font-weight:900;letter-spacing:.18em">SOMOS SOFTWARE · B10.7</div>
   <h1>Acceso al CRM</h1>
   <p>CRM privado de Somos Software. Inicia sesión con tu usuario de Supabase. La sesión queda persistente en este dispositivo.</p>
-  <form id="loginForm" onsubmit="return false;">
+  <form id="loginForm">
    <label>CORREO</label><input type="email" name="email" autocomplete="username" required>
    <label>CONTRASEÑA</label><input type="password" name="password" autocomplete="current-password" required>
    <div class="login-error" id="loginError"></div>
@@ -1122,7 +1076,7 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
   <div style="color:#18c8f4;font-size:8px;font-weight:900;letter-spacing:.18em">SOMOS SOFTWARE · B10.7</div>
   <h1>Crear cuenta</h1>
   <p>Crea tu usuario de acceso al CRM. Supabase enviará un correo de confirmación si las confirmaciones de email están activadas.</p>
-  <form id="signupForm" onsubmit="return false;">
+  <form id="signupForm">
    <label>CORREO</label><input id="signupEmail" type="email" autocomplete="email" required>
    <label>CONTRASEÑA</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="6" required>
    <label>CONFIRMAR CONTRASEÑA</label><input id="signupPassword2" type="password" autocomplete="new-password" minlength="6" required>
@@ -1305,7 +1259,7 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
  <div class="exec-panel-head"><div><div class="exec-panel-kicker">NUVORA AI CORE · MÓDULO DE COORDINACIÓN</div><h3>Coordinador NUVORA AI</h3><p>Agente de inteligencia artificial empresarial. Conversaciones privadas asociadas al workspace activo.</p></div><span class="pill">AGENTE IA · DEV</span></div>
  <div class="nuvora-ai-shell" id="nuvoraAiShell">
   <aside class="nuvora-ai-sidebar"><div class="nuvora-ai-title"><h3>Conversaciones</h3><button class="nuvora-ai-new" id="nuvoraAiNew" type="button">＋ Nueva</button></div><div class="nuvora-ai-status" id="nuvoraAiListStatus" role="status">Cargando conversaciones…</div><div class="nuvora-ai-conversations" id="nuvoraAiConversationList"></div></aside>
-  <section class="nuvora-ai-chat"><header class="nuvora-ai-chat-head"><div><strong>NUVORA AI</strong><small id="nuvoraAiContext">Agente coordinador · Empresa activa</small><label for="nuvoraAiAgentSelect" style="display:block;margin-top:12px;margin-bottom:5px;font-size:12px;font-weight:700;color:#a9c7d8">Agente especializado</label><select id="nuvoraAiAgentSelect" aria-label="Seleccionar agente especializado" style="display:block;box-sizing:border-box;width:min(100%,360px);min-width:280px;height:44px;margin:0;padding:9px 38px 9px 12px;border-radius:10px;background:#102638;color:#eaf5ff;border:1px solid #28718b;font-size:14px;font-weight:600;cursor:pointer"><option value="coordinator">Coordinador IA</option><option value="strategy">Dirección y Estrategia</option><option value="technology">Desarrollo Tecnológico</option><option value="commercial">Comercial y Marketing</option><option value="operations">Implementación y Soporte</option><option value="finance">Administración y Finanzas</option><option value="innovation">Innovación e IA</option></select></div><span class="nuvora-ai-status" id="nuvoraAiStatus" role="status">Listo para conversar</span></header>
+  <section class="nuvora-ai-chat"><header class="nuvora-ai-chat-head"><div><strong>NUVORA AI</strong><small id="nuvoraAiContext">Agente coordinador · Empresa activa</small></div><span class="nuvora-ai-status" id="nuvoraAiStatus" role="status">Listo para conversar</span></header>
    <div class="nuvora-ai-messages" id="nuvoraAiMessages" aria-live="polite"><div class="nuvora-ai-empty"><b>Tu asistente empresarial</b>Consulta ideas, solicita análisis o conversa sobre la gestión de tu negocio. En esta primera versión el agente responde conversacionalmente; todavía no ejecuta operaciones del CRM.</div></div>
    <form class="nuvora-ai-composer" id="nuvoraAiForm"><textarea id="nuvoraAiInput" rows="2" maxlength="8000" placeholder="Escribe tu mensaje…" aria-label="Mensaje para NUVORA AI"></textarea><button class="nuvora-ai-send" id="nuvoraAiSend" type="submit">Enviar</button></form>
    <div class="nuvora-ai-disclaimer">Las respuestas pueden contener errores. No incluyas contraseñas, tokens ni información sensible.</div>
@@ -2014,11 +1968,9 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
 </div>
 
 <script src="supabase-config.js?v=NV-07.3"></script>
-
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-import { CRMStore } from './crm-data.js?v=NV-08.8.2';
+import { CRMStore } from './crm-data.js?v=NV-08.8.1';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const workspaceSelect=$('#workspaceSelect');
 function renderWorkspaceSelector(){
@@ -3359,8 +3311,8 @@ async function acceptQuote(){
   await renderQuotes();
  }
  // La cotización queda aceptada aunque el usuario cierre la planificación; podrá retomarla desde el botón Asignar responsables y fechas.
- let modal=$('#quoteAcceptanceModal');if(!modal){modal=document.createElement('div');modal.id='quoteAcceptanceModal';modal.className='modal';modal.innerHTML='<div class="back" data-accept-close></div><div class="panel quote-panel"><button class="close" data-accept-close>×</button><div class="module-kicker">NV-07.4 · PLANIFICACIÓN DE ENTREGA</div><h2>Cotización aceptada · Planificar órdenes</h2><p class="module-note">La cotización ya está aceptada. Ahora asigna responsable, fecha de inicio y fecha comprometida de entrega para cada ítem. Al confirmar se generará la venta y una orden de trabajo individual por ítem.</p><div id="quoteAcceptanceRows"><div class="module-note">Cargando miembros de la empresa…</div></div><div class="modal-actions"><button class="btnx" type="button" data-accept-close>Cancelar</button><button class="btnx primary" type="button" id="quoteAcceptanceConfirm" disabled>Generar venta y órdenes de trabajo</button></div></div>';document.body.appendChild(modal);modal.querySelectorAll('[data-accept-close]').forEach(b=>b.onclick=()=>modal.classList.remove('open'));}
- modal.classList.add('open');modal.style.setProperty('display','grid','important');modal.style.setProperty('z-index','99999','important');
+ let modal=$('#quoteAcceptanceModal');if(!modal){modal=document.createElement('div');modal.id='quoteAcceptanceModal';modal.className='modal';modal.innerHTML='<div class="back" data-accept-close></div><div class="panel quote-panel"><button class="close" data-accept-close>×</button><div class="module-kicker">NV-07.4 · PLANIFICACIÓN DE ENTREGA</div><h2>Cotización aceptada · Planificar órdenes</h2><p class="module-note">La cotización ya está aceptada. Ahora asigna responsable, fecha de inicio y fecha comprometida de entrega para cada ítem. Al confirmar se generará la venta y una orden de trabajo individual por ítem.</p><div id="quoteAcceptanceRows"><div class="module-note">Cargando miembros de la empresa…</div></div><div class="modal-actions"><button class="btnx" type="button" data-accept-close>Cancelar</button><button class="btnx primary" type="button" id="quoteAcceptanceConfirm" disabled>Generar venta y órdenes de trabajo</button></div></div>';document.body.appendChild(modal);modal.querySelectorAll('[data-accept-close]').forEach(b=>b.onclick=()=>{modal.classList.remove('open');modal.style.removeProperty('display')});}
+ modal.style.removeProperty('display');modal.classList.add('open');modal.style.setProperty('z-index','99999','important');
  const rowsHost=modal.querySelector('#quoteAcceptanceRows'),confirmBtn=modal.querySelector('#quoteAcceptanceConfirm');
  confirmBtn.disabled=true;
  try{
@@ -3375,7 +3327,7 @@ async function acceptQuote(){
  }catch(e){console.error('NV-07.4 apertura:',e);rowsHost.innerHTML=`<div class="module-note" style="color:#b45309">No se pudo preparar la planificación: ${esc(e?.message||String(e))}. La cotización sigue sin aceptar.</div>`;return;}
  confirmBtn.onclick=async()=>{
   const assignments=[];for(let i=0;i<items.length;i++){const get=(field)=>modal.querySelector(`[data-wo="${field}"][data-index="${i}"]`)?.value||'';const assigned_to=get('assigned_to'),start_date=get('start_date'),due_date=get('due_date');if(!assigned_to||!start_date||!due_date){alert(`Completa responsable y fechas del ítem ${i+1}.`);return}if(due_date<start_date){alert(`La fecha de entrega del ítem ${i+1} no puede ser anterior al inicio.`);return}assignments.push({item_index:i,assigned_to,start_date,due_date,priority:get('priority')||'normal',notes:get('notes')||null})}
-  confirmBtn.disabled=true;confirmBtn.textContent='Procesando…';try{const result=await CRMStore.acceptQuoteWithWorkOrders(q.id,saleNumber(),assignments);if(!result?.ok){alert(result?.error||'No fue posible aceptar la cotización.');return}modal.classList.remove('open');closeQuoteDetail();quoteRowsCache=await listQuotes();salesRowsCache=await listSales();await renderQuotes();renderSales();const sale=salesRowsCache.find(x=>String(x.id)===String(result.sale_id));if(sale)openSaleDetail(sale.id);alert(result.idempotent?'La cotización ya estaba procesada. Se recuperó la venta y sus órdenes existentes.':'Cotización aceptada. Venta y órdenes de trabajo creadas correctamente.');
+  confirmBtn.disabled=true;confirmBtn.textContent='Procesando…';try{const result=await CRMStore.acceptQuoteWithWorkOrders(q.id,saleNumber(),assignments);if(!result?.ok){alert(result?.error||'No fue posible aceptar la cotización.');return}modal.classList.remove('open');modal.style.removeProperty('display');closeQuoteDetail();quoteRowsCache=await listQuotes();salesRowsCache=await listSales();await renderQuotes();renderSales();const sale=salesRowsCache.find(x=>String(x.id)===String(result.sale_id));if(sale)openSaleDetail(sale.id);alert(result.idempotent?'La cotización ya estaba procesada. Se recuperó la venta y sus órdenes existentes.':'Cotización aceptada. Venta y órdenes de trabajo creadas correctamente.');
   }catch(e){console.error('NV-07.4 aceptación:',e);alert('Error al aceptar la cotización: '+(e?.message||String(e)));}finally{confirmBtn.disabled=false;confirmBtn.textContent='Generar venta y órdenes de trabajo'}
  };
 }
@@ -4177,25 +4129,19 @@ let realtimeChannel=null;async function startRealtime(){if(!CRMStore.authenticat
 const NUVORA_AI_ENDPOINT='https://nuvora-ai-core-dev.patriciorenault.workers.dev';
 let nuvoraAiConversationId=null;
 let nuvoraAiBusy=false;
-let nuvoraAiAgentId="coordinator";
-let nuvoraAiAgents=[];
-const nuvoraAiEls={list:$('#nuvoraAiConversationList'),listStatus:$('#nuvoraAiListStatus'),messages:$('#nuvoraAiMessages'),status:$('#nuvoraAiStatus'),context:$('#nuvoraAiContext'),form:$('#nuvoraAiForm'),input:$('#nuvoraAiInput'),send:$('#nuvoraAiSend'),newButton:$('#nuvoraAiNew'),agentSelect:$('#nuvoraAiAgentSelect')};
+const nuvoraAiEls={list:$('#nuvoraAiConversationList'),listStatus:$('#nuvoraAiListStatus'),messages:$('#nuvoraAiMessages'),status:$('#nuvoraAiStatus'),context:$('#nuvoraAiContext'),form:$('#nuvoraAiForm'),input:$('#nuvoraAiInput'),send:$('#nuvoraAiSend'),newButton:$('#nuvoraAiNew')};
 function nuvoraAiEscape(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function nuvoraAiRenderMessages(rows){if(!nuvoraAiEls.messages)return;if(!rows?.length){nuvoraAiEls.messages.innerHTML='<div class="nuvora-ai-empty"><b>Tu asistente empresarial</b>Consulta ideas, solicita análisis o conversa sobre la gestión de tu negocio. En esta primera versión el agente responde conversacionalmente; todavía no ejecuta operaciones del CRM.</div>';return;}nuvoraAiEls.messages.innerHTML=rows.map(m=>`<div class="nuvora-ai-message ${m.role==='user'?'user':'assistant'}">${nuvoraAiEscape(m.content)}</div>`).join('');nuvoraAiEls.messages.scrollTop=nuvoraAiEls.messages.scrollHeight;}
 async function nuvoraAiCredentials(){const client=window.__SOMOS_SUPABASE_CLIENT__;if(!client)throw new Error('No se encontró la sesión de Supabase del CRM.');const{data,error}=await client.auth.getSession();if(error)throw error;const token=data?.session?.access_token;if(!token)throw new Error('La sesión expiró. Inicia sesión nuevamente en NUVORA.');const workspaceId=CRMStore.getWorkspaceId();if(!workspaceId)throw new Error('No hay una empresa activa seleccionada.');return{token,workspaceId};}
-async function nuvoraAiRequest(path,{method='GET',body}={}){const{token,workspaceId}=await nuvoraAiCredentials();if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workspaceId))throw new Error('La empresa activa no tiene un workspace_id UUID válido. Vuelve a seleccionar la empresa en el CRM.');const url=new URL(path,NUVORA_AI_ENDPOINT);url.searchParams.set('workspace_id',workspaceId);const response=await fetch(url.toString(),{method,headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify({...body,workspace_id:workspaceId})}:{})});let data;try{data=await response.json()}catch{throw new Error('El servicio IA devolvió una respuesta no válida.')}if(!response.ok)throw new Error(data?.error?.message||`Error del servicio IA (${response.status}).`);return data;}
-async function nuvoraAiLoadAgents(){const fallback=[{id:'coordinator',name:'Coordinador IA',description:'Coordina y deriva solicitudes.'},{id:'strategy',name:'Dirección y Estrategia',description:'Planificación y decisiones.'},{id:'technology',name:'Desarrollo Tecnológico',description:'Arquitectura, programación e integraciones.'},{id:'commercial',name:'Comercial y Marketing',description:'Clientes, ventas y campañas.'},{id:'operations',name:'Implementación y Soporte',description:'Proyectos, agenda e incidencias.'},{id:'finance',name:'Administración y Finanzas',description:'Presupuestos y proyecciones.'},{id:'innovation',name:'Innovación e IA',description:'Automatización y soluciones IA.'}];if(nuvoraAiEls.agentSelect)nuvoraAiEls.agentSelect.disabled=true;try{const data=await nuvoraAiRequest('/v1/agents');const agents=Array.isArray(data.agents)&&data.agents.length?data.agents:fallback;nuvoraAiAgents=agents;if(nuvoraAiEls.agentSelect){nuvoraAiEls.agentSelect.innerHTML=agents.map(a=>`<option value="${nuvoraAiEscape(a.id)}">${nuvoraAiEscape(a.name)}</option>`).join('');nuvoraAiEls.agentSelect.value=agents.some(a=>a.id===nuvoraAiAgentId)?nuvoraAiAgentId:'coordinator';nuvoraAiAgentId=nuvoraAiEls.agentSelect.value;}}catch(error){nuvoraAiAgents=fallback;if(nuvoraAiEls.agentSelect){nuvoraAiEls.agentSelect.innerHTML=fallback.map(a=>`<option value="${a.id}">${nuvoraAiEscape(a.name)}</option>`).join('');nuvoraAiEls.agentSelect.value=nuvoraAiAgentId;}nuvoraAiEls.status.textContent=`No se pudo actualizar el catálogo de agentes: ${error.message||'error de conexión'}. Se muestran los agentes registrados; verifica el Worker.`;}finally{if(nuvoraAiEls.agentSelect)nuvoraAiEls.agentSelect.disabled=false;}}
+async function nuvoraAiRequest(path,{method='GET',body}={}){const{token,workspaceId}=await nuvoraAiCredentials();const url=new URL(path,NUVORA_AI_ENDPOINT);url.searchParams.set('workspace_id',workspaceId);const response=await fetch(url.toString(),{method,headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify({...body,workspace_id:workspaceId})}:{})});let data;try{data=await response.json()}catch{throw new Error('El servicio IA devolvió una respuesta no válida.')}if(!response.ok)throw new Error(data?.error?.message||`Error del servicio IA (${response.status}).`);return data;}
 async function nuvoraAiLoadConversations(){if(!nuvoraAiEls.list)return;nuvoraAiEls.listStatus.textContent='Cargando conversaciones…';try{const data=await nuvoraAiRequest('/v1/conversations');const rows=Array.isArray(data.conversations)?data.conversations:[];nuvoraAiEls.list.innerHTML=rows.map(c=>`<div class="nuvora-ai-conversation-row"><button type="button" class="nuvora-ai-conversation ${c.conversation_id===nuvoraAiConversationId?'active':''}" data-conversation-id="${nuvoraAiEscape(c.conversation_id)}" title="${nuvoraAiEscape(c.updated_at||'')}">${nuvoraAiEscape(c.title||'Conversación')}</button><button type="button" class="nuvora-ai-conversation-hide" data-hide-conversation="${nuvoraAiEscape(c.conversation_id)}" aria-label="Ocultar conversación" title="Quitar de la lista (no elimina el historial)">×</button></div>`).join('');nuvoraAiEls.listStatus.textContent=rows.length?`${rows.length} conversación(es)`:'Aún no hay conversaciones';}catch(error){nuvoraAiEls.listStatus.textContent=error.message||'No fue posible cargar el historial.';}}
 async function nuvoraAiHideConversation(id){if(!id)return;const row=[...(nuvoraAiEls.list?.querySelectorAll('[data-hide-conversation]')||[])].find(el=>el.dataset.hideConversation===id)?.closest('.nuvora-ai-conversation-row');if(!row)return;if(!confirm('¿Quitar esta conversación de la lista? El historial y sus mensajes se conservarán en la base de datos.'))return;const button=row.querySelector('[data-hide-conversation]');if(button)button.disabled=true;try{await nuvoraAiRequest(`/v1/conversations/${encodeURIComponent(id)}/hide`,{method:'POST'});row.remove();if(nuvoraAiConversationId===id){nuvoraAiConversationId=null;nuvoraAiRenderMessages([]);nuvoraAiEls.status.textContent='Conversación retirada de la lista';}const count=nuvoraAiEls.list?.querySelectorAll('[data-conversation-id]').length||0;nuvoraAiEls.listStatus.textContent=count?`${count} conversación(es)`:'Aún no hay conversaciones';}catch(error){if(button)button.disabled=false;alert(error.message||'No fue posible retirar la conversación.');}}
 async function nuvoraAiOpenConversation(id){if(!id)return;nuvoraAiEls.status.textContent='Cargando historial…';try{const data=await nuvoraAiRequest(`/v1/conversations/${encodeURIComponent(id)}/messages`);nuvoraAiConversationId=id;nuvoraAiRenderMessages(data.messages||[]);nuvoraAiEls.status.textContent='Conversación recuperada';nuvoraAiEls.list.querySelectorAll('[data-conversation-id]').forEach(b=>b.classList.toggle('active',b.dataset.conversationId===id));}catch(error){nuvoraAiEls.status.textContent=error.message||'No fue posible recuperar la conversación.';}}
-
-
 function nuvoraAiNewConversation(){nuvoraAiConversationId=null;nuvoraAiRenderMessages([]);nuvoraAiEls.status.textContent='Nueva conversación';nuvoraAiEls.list?.querySelectorAll('.active').forEach(b=>b.classList.remove('active'));nuvoraAiEls.input?.focus();}
-async function nuvoraAiSendMessage(event){event?.preventDefault();if(nuvoraAiBusy)return;const message=nuvoraAiEls.input?.value?.trim();if(!message)return;nuvoraAiBusy=true;nuvoraAiEls.send.disabled=true;nuvoraAiEls.input.disabled=true;nuvoraAiEls.status.textContent='NUVORA AI está respondiendo…';const prior=nuvoraAiEls.messages.innerHTML;nuvoraAiEls.messages.innerHTML=(prior.includes('nuvora-ai-empty')?'':prior)+`<div class="nuvora-ai-message user">${nuvoraAiEscape(message)}</div><div class="nuvora-ai-message assistant" id="nuvoraAiPending">Procesando…</div>`;nuvoraAiEls.messages.scrollTop=nuvoraAiEls.messages.scrollHeight;nuvoraAiEls.input.value='';try{const data=await nuvoraAiRequest('/v1/chat',{method:'POST',body:{message,agent_id:nuvoraAiAgentId,...(nuvoraAiConversationId?{conversation_id:nuvoraAiConversationId}:{})}});nuvoraAiConversationId=data.conversation_id;nuvoraAiEls.messages.querySelector('#nuvoraAiPending')?.remove();const bubble=document.createElement('div');bubble.className='nuvora-ai-message assistant';bubble.textContent=data.response||'No se recibió una respuesta.';nuvoraAiEls.messages.appendChild(bubble);nuvoraAiEls.messages.scrollTop=nuvoraAiEls.messages.scrollHeight;nuvoraAiEls.status.textContent='Respuesta recibida';await nuvoraAiLoadConversations();}catch(error){nuvoraAiEls.messages.querySelector('#nuvoraAiPending')?.remove();const bubble=document.createElement('div');bubble.className='nuvora-ai-message assistant';bubble.textContent=`No se pudo completar la solicitud: ${error.message||'Error desconocido'}`;nuvoraAiEls.messages.appendChild(bubble);nuvoraAiEls.status.textContent='Solicitud fallida';nuvoraAiEls.messages.scrollTop=nuvoraAiEls.messages.scrollHeight;}finally{nuvoraAiBusy=false;nuvoraAiEls.send.disabled=false;nuvoraAiEls.input.disabled=false;nuvoraAiEls.input.focus();}}
-nuvoraAiEls.agentSelect?.addEventListener('change',()=>{nuvoraAiAgentId=nuvoraAiEls.agentSelect.value||'coordinator';nuvoraAiNewConversation();const selected=nuvoraAiAgents.find(a=>a.id===nuvoraAiAgentId);const active=CRMStore.getWorkspaces().find(w=>w.workspace_id===CRMStore.getWorkspaceId());if(nuvoraAiEls.context)nuvoraAiEls.context.textContent=`${selected?.name||'Agente'} · ${active?.workspace_name||'Empresa activa'}`;});
+async function nuvoraAiSendMessage(event){event?.preventDefault();if(nuvoraAiBusy)return;const message=nuvoraAiEls.input?.value?.trim();if(!message)return;nuvoraAiBusy=true;nuvoraAiEls.send.disabled=true;nuvoraAiEls.input.disabled=true;nuvoraAiEls.status.textContent='NUVORA AI está respondiendo…';const prior=nuvoraAiEls.messages.innerHTML;nuvoraAiEls.messages.innerHTML=(prior.includes('nuvora-ai-empty')?'':prior)+`<div class="nuvora-ai-message user">${nuvoraAiEscape(message)}</div><div class="nuvora-ai-message assistant" id="nuvoraAiPending">Procesando…</div>`;nuvoraAiEls.messages.scrollTop=nuvoraAiEls.messages.scrollHeight;nuvoraAiEls.input.value='';try{const data=await nuvoraAiRequest('/v1/chat',{method:'POST',body:{message,...(nuvoraAiConversationId?{conversation_id:nuvoraAiConversationId}:{})}});nuvoraAiConversationId=data.conversation_id;nuvoraAiEls.messages.querySelector('#nuvoraAiPending')?.remove();const bubble=document.createElement('div');bubble.className='nuvora-ai-message assistant';bubble.textContent=data.response||'No se recibió una respuesta.';nuvoraAiEls.messages.appendChild(bubble);nuvoraAiEls.messages.scrollTop=nuvoraAiEls.messages.scrollHeight;nuvoraAiEls.status.textContent='Respuesta recibida';await nuvoraAiLoadConversations();}catch(error){nuvoraAiEls.messages.querySelector('#nuvoraAiPending')?.remove();const bubble=document.createElement('div');bubble.className='nuvora-ai-message assistant';bubble.textContent=`No se pudo completar la solicitud: ${error.message||'Error desconocido'}`;nuvoraAiEls.messages.appendChild(bubble);nuvoraAiEls.status.textContent='Solicitud fallida';nuvoraAiEls.messages.scrollTop=nuvoraAiEls.messages.scrollHeight;}finally{nuvoraAiBusy=false;nuvoraAiEls.send.disabled=false;nuvoraAiEls.input.disabled=false;nuvoraAiEls.input.focus();}}
 nuvoraAiEls.form?.addEventListener('submit',nuvoraAiSendMessage);nuvoraAiEls.newButton?.addEventListener('click',nuvoraAiNewConversation);nuvoraAiEls.list?.addEventListener('click',event=>{const hide=event.target.closest('[data-hide-conversation]');if(hide){event.preventDefault();event.stopPropagation();nuvoraAiHideConversation(hide.dataset.hideConversation);return;}const button=event.target.closest('[data-conversation-id]');if(button)nuvoraAiOpenConversation(button.dataset.conversationId)});nuvoraAiEls.input?.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();nuvoraAiSendMessage(event)}});
 
-try{await CRMStore.init();document.body.classList.toggle('crm-authenticated',!!CRMStore.authenticated);renderWorkspaceSelector();if(CRMStore.authenticated){$('#login').classList.remove('open');$('#signup').style.display='none';const active=CRMStore.getWorkspaces().find(w=>w.workspace_id===CRMStore.getWorkspaceId());if(nuvoraAiEls.context)nuvoraAiEls.context.textContent=`Agente coordinador · ${active?.workspace_name||'Empresa activa'}`;nuvoraAiLoadAgents().then(()=>nuvoraAiLoadConversations()).catch(console.warn)}else{$('#login').classList.add('open');$('#signup').style.display='none'}if(!CRMStore.requiresLogin)showAuthError('No se pudo conectar con Supabase. Revisa la URL, la publishable key y la conexión a Internet.')}catch(initErr){console.error(initErr);$('#login').classList.add('open');showAuthError('No se pudo inicializar Supabase: '+(initErr?.message||'error desconocido'))}await load();
+try{await CRMStore.init();document.body.classList.toggle('crm-authenticated',!!CRMStore.authenticated);renderWorkspaceSelector();if(CRMStore.authenticated){$('#login').classList.remove('open');$('#signup').style.display='none';const active=CRMStore.getWorkspaces().find(w=>w.workspace_id===CRMStore.getWorkspaceId());if(nuvoraAiEls.context)nuvoraAiEls.context.textContent=`Agente coordinador · ${active?.workspace_name||'Empresa activa'}`;nuvoraAiLoadConversations().catch(console.warn)}else{$('#login').classList.add('open');$('#signup').style.display='none'}if(!CRMStore.requiresLogin)showAuthError('No se pudo conectar con Supabase. Revisa la URL, la publishable key y la conexión a Internet.')}catch(initErr){console.error(initErr);$('#login').classList.add('open');showAuthError('No se pudo inicializar Supabase: '+(initErr?.message||'error desconocido'))}await load();
 if(CRMStore.authenticated){await startRealtime();await waCheckReception(false);await waLoadConversationList()}else{waSetReception('Inicia sesión para diagnosticar la recepción de WhatsApp')}
 </script>
 </body></html>
