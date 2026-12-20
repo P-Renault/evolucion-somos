@@ -1724,6 +1724,8 @@ body.crm-authenticated .crm{display:grid}
     <div class="field"><label>CONCEPTO / DESCRIPCIÓN</label><input name="description" maxlength="180" required placeholder="Ej. Suscripción mensual"></div>
     <div class="field"><label>CATEGORÍA</label><select name="category" id="expenseCategorySelect" required><option value="">Cargando categorías...</option></select></div>
     <div class="field"><label>TIPO DE GASTO</label><select name="expense_type"><option>Fijo</option><option>Variable</option><option>Operacional</option><option>Administrativo</option></select></div>
+    <div class="field"><label>PERIODICIDAD DEL GASTO</label><select name="recurrence_frequency"><option value="Unico">Único</option><option value="Semanal">Semanal</option><option value="Quincenal">Quincenal</option><option value="Mensual">Mensual</option><option value="Trimestral">Trimestral</option><option value="Semestral">Semestral</option><option value="Anual">Anual</option></select></div>
+    <div class="field"><label>INTERVALO</label><input name="recurrence_interval" type="number" min="1" max="24" step="1" value="1" required><small class="module-note">Ej.: cada 2 meses o cada 3 semanas.</small></div>
     <div class="field"><label>PROVEEDOR</label><input name="vendor_name" maxlength="160" placeholder="Nombre del proveedor"></div>
     <div class="field"><label>MONTO (CLP)</label><input name="amount" type="number" min="1" step="1" required></div>
     <div class="field"><label>ESTADO</label><select name="status"><option>Pagado</option><option>Pendiente</option><option>Anulado</option></select></div>
@@ -3055,6 +3057,16 @@ async function acceptQuote(){
 let expenseRowsCache=[],expenseEditingId=null;
 const expenseMoney=x=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(Number(x||0));
 const expenseDate=x=>x?new Date(`${String(x).slice(0,10)}T12:00:00`).toLocaleDateString('es-CL',{day:'2-digit',month:'short',year:'numeric'}):'—';
+const expenseAnnualizedAmount=x=>{
+ const amount=Math.max(0,Number(x?.amount||0)),frequency=String(x?.recurrence_frequency||'Unico'),interval=Math.max(1,Number(x?.recurrence_interval||1));
+ const annualOccurrences={Unico:0,Semanal:52,Quincenal:26,Mensual:12,Trimestral:4,Semestral:2,Anual:1};
+ return amount*(annualOccurrences[frequency]||0)/interval;
+};
+function expensePeriodLabel(x){
+ const f=String(x?.recurrence_frequency||'Unico'),i=Math.max(1,Number(x?.recurrence_interval||1));
+ const units={Semanal:'semanas',Quincenal:'quincenas',Mensual:'meses',Trimestral:'trimestres',Semestral:'semestres',Anual:'años'};
+ return i>1?`Cada ${i} ${units[f]||'períodos'}`:f;
+}
 let documentRowsCache=[];let documentEditingId=null;let documentSaleRowsCache=[];
 const documentMoney=v=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(Number(v||0));
 function documentLinkedSaleIds(){return new Set(documentRowsCache.filter(x=>x.direction==='Emitido'&&x.sale_id&&['Boleta electrónica','Factura electrónica'].includes(x.document_type)&&x.status!=='Anulado').map(x=>String(x.sale_id)))}
@@ -3164,9 +3176,12 @@ async function renderExpenses(){
  const monthRows=expenseRowsCache.filter(x=>String(x.expense_date||'').slice(0,7)===month&&x.status!=='Anulado');
  const rows=expenseRowsCache.filter(x=>(!month||String(x.expense_date||'').startsWith(month))&&(!category||x.category===category)&&(!status||x.status===status)&&(!q||[x.description,x.vendor_name,x.document_number,x.category].join(' ').toLowerCase().includes(q)));
  const total=monthRows.reduce((n,x)=>n+Number(x.amount||0),0),paid=monthRows.filter(x=>x.status==='Pagado').reduce((n,x)=>n+Number(x.amount||0),0),pending=monthRows.filter(x=>x.status==='Pendiente').reduce((n,x)=>n+Number(x.amount||0),0);
- $('#expenseKpis').innerHTML=[[expenseMoney(total),'GASTOS DEL MES'],[expenseMoney(paid),'PAGADOS'],[expenseMoney(pending),'PENDIENTES'],[monthRows.length,'MOVIMIENTOS']].map(x=>`<div class="quote-kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
- $('#expenseRows').innerHTML=rows.map(x=>`<tr><td>${expenseDate(x.expense_date)}</td><td><b>${esc(x.description)}</b><br><small>${esc(x.expense_type||'')}</small></td><td>${esc(x.vendor_name||'—')}</td><td>${esc(x.category)}</td><td>${esc(x.status)}</td><td><b>${expenseMoney(x.amount)}</b></td><td><button class="btnx" data-expense-edit="${esc(x.id)}">Editar</button><button class="btnx" data-expense-delete="${esc(x.id)}">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="7">No hay gastos para estos filtros.</td></tr>';
- $('#expenseCards').innerHTML=rows.map(x=>`<article class="expense-card"><div class="expense-card-head"><div><span class="expense-card-label">Fecha del gasto</span><strong>${expenseDate(x.expense_date)}</strong></div><b class="expense-card-amount">${expenseMoney(x.amount)}</b></div><h3>${esc(x.description)}</h3><div class="expense-card-meta"><span>${esc(x.vendor_name||'Sin proveedor')}</span><span>${esc(x.category)}</span><span class="expense-status">${esc(x.status)}</span></div>${x.expense_type?`<div class="expense-card-type">${esc(x.expense_type)}</div>`:''}<div class="expense-card-actions"><button class="btnx" data-expense-edit="${esc(x.id)}">Editar</button><button class="btnx danger" data-expense-delete="${esc(x.id)}">Eliminar</button></div></article>`).join('')||'<div class="module-note">No hay gastos para estos filtros.</div>';
+ const projectedRows=expenseRowsCache.filter(x=>!['Anulado','Cancelado'].includes(String(x.status||'')));
+ const annualProjection=projectedRows.reduce((sum,x)=>sum+expenseAnnualizedAmount(x),0);
+ const monthlyProjection=annualProjection/12;
+ $('#expenseKpis').innerHTML=[[expenseMoney(total),'GASTOS REGISTRADOS DEL MES'],[expenseMoney(paid),'PAGADOS DEL MES'],[expenseMoney(pending),'PENDIENTES DEL MES'],[expenseMoney(monthlyProjection),'PROYECCIÓN MENSUAL'],[expenseMoney(annualProjection),'PROYECCIÓN ANUAL'],[monthRows.length,'MOVIMIENTOS DEL MES']].map(x=>`<div class="quote-kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ $('#expenseRows').innerHTML=rows.map(x=>`<tr><td>${expenseDate(x.expense_date)}</td><td><b>${esc(x.description)}</b><br><small>${esc(x.expense_type||'')} · ${esc(expensePeriodLabel(x))}</small></td><td>${esc(x.vendor_name||'—')}</td><td>${esc(x.category)}</td><td>${esc(x.status)}</td><td><b>${expenseMoney(x.amount)}</b></td><td><button class="btnx" data-expense-edit="${esc(x.id)}">Editar</button><button class="btnx" data-expense-delete="${esc(x.id)}">Eliminar</button></td></tr>`).join('')||'<tr><td colspan="7">No hay gastos para estos filtros.</td></tr>';
+ $('#expenseCards').innerHTML=rows.map(x=>`<article class="expense-card"><div class="expense-card-head"><div><span class="expense-card-label">Fecha del gasto</span><strong>${expenseDate(x.expense_date)}</strong></div><b class="expense-card-amount">${expenseMoney(x.amount)}</b></div><h3>${esc(x.description)}</h3><div class="expense-card-meta"><span>${esc(x.vendor_name||'Sin proveedor')}</span><span>${esc(x.category)}</span><span>${esc(expensePeriodLabel(x))}</span><span class="expense-status">${esc(x.status)}</span></div>${x.expense_type?`<div class="expense-card-type">${esc(x.expense_type)}</div>`:''}<div class="expense-card-actions"><button class="btnx" data-expense-edit="${esc(x.id)}">Editar</button><button class="btnx danger" data-expense-delete="${esc(x.id)}">Eliminar</button></div></article>`).join('')||'<div class="module-note">No hay gastos para estos filtros.</div>';
  const cats={};monthRows.forEach(x=>cats[x.category]=(cats[x.category]||0)+Number(x.amount||0));
  $('#expenseCategoryBreakdown').innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="expense-category-row"><b>${esc(k)}</b><strong>${expenseMoney(v)}</strong></div>`).join('')||'<div class="module-note">Sin gastos registrados en este período.</div>';
  document.querySelectorAll('[data-expense-edit]').forEach(b=>b.onclick=()=>openExpenseModal(b.dataset.expenseEdit));
@@ -3175,15 +3190,17 @@ async function renderExpenses(){
 function openExpenseModal(id=''){
  expenseEditingId=id||null;const f=$('#expenseForm');f.reset();
  $('#expenseModalTitle').textContent=id?'Editar gasto':'Registrar gasto';
- if(id){const x=expenseRowsCache.find(r=>String(r.id)===String(id));if(!x)return;for(const k of ['expense_date','due_date','description','category','expense_type','vendor_name','amount','status','payment_method','document_type','document_number','notes'])if(f.elements[k])f.elements[k].value=x[k]??''}
- else{f.elements.expense_date.value=new Date().toISOString().slice(0,10);f.elements.status.value='Pagado';f.elements.amount.value=''}
+ if(id){const x=expenseRowsCache.find(r=>String(r.id)===String(id));if(!x)return;for(const k of ['expense_date','due_date','description','category','expense_type','recurrence_frequency','recurrence_interval','vendor_name','amount','status','payment_method','document_type','document_number','notes'])if(f.elements[k])f.elements[k].value=x[k]??''}
+ else{f.elements.expense_date.value=new Date().toISOString().slice(0,10);f.elements.status.value='Pagado';f.elements.amount.value='';f.elements.recurrence_frequency.value='Unico';f.elements.recurrence_interval.value='1'}
  $('#expenseModal').classList.add('open');
 }
 function closeExpenseModal(){$('#expenseModal')?.classList.remove('open')}
 async function saveExpense(e){
  e.preventDefault();const f=e.currentTarget.elements,amount=Number(f.amount.value||0);
  if(!f.description.value.trim()||!Number.isFinite(amount)||amount<=0){alert('Ingresa concepto y monto válido mayor que cero.');return}
- const p={expense_date:f.expense_date.value,due_date:f.due_date.value||null,description:f.description.value.trim(),category:f.category.value,expense_type:f.expense_type.value,vendor_name:f.vendor_name.value.trim()||null,amount,status:f.status.value,payment_method:f.payment_method.value,document_type:f.document_type.value||null,document_number:f.document_number.value.trim()||null,notes:f.notes.value.trim()||null};
+ const recurrenceInterval=Math.max(1,Number(f.recurrence_interval.value||1));
+ if(!Number.isInteger(recurrenceInterval)||recurrenceInterval>24){alert('El intervalo debe ser un número entero entre 1 y 24.');return}
+ const p={expense_date:f.expense_date.value,due_date:f.due_date.value||null,description:f.description.value.trim(),category:f.category.value,expense_type:f.expense_type.value,recurrence_frequency:f.recurrence_frequency.value||'Unico',recurrence_interval:recurrenceInterval,vendor_name:f.vendor_name.value.trim()||null,amount,status:f.status.value,payment_method:f.payment_method.value,document_type:f.document_type.value||null,document_number:f.document_number.value.trim()||null,notes:f.notes.value.trim()||null};
  const saved=expenseEditingId?await CRMStore.updateExpense?.(expenseEditingId,p):await CRMStore.saveExpense?.(p);
  if(!saved){alert('No fue posible guardar el gasto. Verifica que hayas ejecutado la migración NV-04 en Supabase.');return}
  closeExpenseModal();await renderExpenses();
