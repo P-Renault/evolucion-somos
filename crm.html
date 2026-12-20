@@ -1097,7 +1097,6 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
  
  <button class="tabx active" data-tab="commercial"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v7l-4 2v-9L3 4Z"/></svg><span>COMERCIAL</span></button>
  <button class="tabx" data-tab="intelligence"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg><span>INTELIGENCIA</span></button>
- <button class="tabx" data-tab="ai-admin"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 2.9-.2-.1a1.7 1.7 0 0 0-1.9.3l-.1.1h-3.4l-.1-.2a1.7 1.7 0 0 0-1.6-1l-.3.1-2.9-1.7.1-.2a1.7 1.7 0 0 0-.3-1.9l-.1-.1v-3.4l.2-.1a1.7 1.7 0 0 0 1-1.6l-.1-.3 1.7-2.9.2.1a1.7 1.7 0 0 0 1.9-.3l.1-.1h3.4l.1.2a1.7 1.7 0 0 0 1.6 1l.3-.1 2.9 1.7-.1.2a1.7 1.7 0 0 0 .3 1.9l.1.1V15Z"/></svg><span>ADMIN. AGENTES IA</span></button>
  <button class="tabx" data-tab="social"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-4a2 2 0 0 1 2-2h3l8-4v16l-8-4H6a2 2 0 0 1-2-2Z"/><path d="m8 16 2 5h4l-3-6"/><path d="M20 9a5 5 0 0 1 0 6"/></svg><span>REDES &amp; CANALES</span></button>
  <button class="tabx" data-tab="integrations"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1"/></svg><span>INTEGRACIONES</span></button>
  <button class="tabx" data-tab="contacts"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="18" cy="9" r="2.5"/><path d="M17 15a5 5 0 0 1 4.5 5"/></svg><span>CONTACTOS</span></button>
@@ -1266,7 +1265,12 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
    <div class="nuvora-ai-disclaimer">Las respuestas pueden contener errores. No incluyas contraseñas, tokens ni información sensible.</div>
   </section>
  </div>
-
+ <section class="nuvora-ai-admin" id="nuvoraAiAdminPanel" hidden>
+  <div class="nuvora-ai-admin-head"><div><div class="exec-panel-kicker">ADMINISTRACIÓN · NUVORA AI</div><h3>Configuración de agentes y permisos</h3><p>Activa los agentes disponibles para esta empresa y define su nivel de autonomía permitido.</p></div><button type="button" id="nuvoraAiAdminRefresh" class="nuvora-ai-admin-secondary">Actualizar</button></div>
+  <div id="nuvoraAiAdminNotice" class="nuvora-ai-admin-notice" role="status">Cargando configuración…</div>
+  <div id="nuvoraAiAdminAgents" class="nuvora-ai-admin-grid"></div>
+  <div class="nuvora-ai-admin-locked"><strong>Herramientas y permisos de ejecución</strong><p>En esta fase los agentes operan en modo de consulta. Las operaciones de CRM, envíos de WhatsApp/email, aprobaciones financieras y administración permanecen bloqueadas hasta implementar sus herramientas y controles de autorización.</p><div class="nuvora-ai-capability-list"><span>CRM · lectura</span><span>CRM · escritura</span><span>WhatsApp / email · envío</span><span>Finanzas · aprobación</span><span>Administración</span></div></div>
+ </section>
 </section>
 
  <div class="intel-grid" id="intelKpis"></div>
@@ -1278,13 +1282,6 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
 
 
 </section>
-
-<section class="view" id="view-ai-admin"><section class="intel-panel" style="margin-top:14px;padding:14px"><div class="exec-panel-head"><div><div class="exec-panel-kicker">NUVORA AI CORE · CONTROL ADMINISTRATIVO</div><h3>Administración de agentes IA</h3><p>Gestiona agentes habilitados, permisos efectivos y niveles de autonomía del workspace activo.</p></div><span class="pill">SEGURIDAD · RBAC</span></div> <section class="nuvora-ai-admin" id="nuvoraAiAdminPanel">
-  <div class="nuvora-ai-admin-head"><div><div class="exec-panel-kicker">ADMINISTRACIÓN · NUVORA AI</div><h3>Configuración de agentes y permisos</h3><p>Activa los agentes disponibles para esta empresa y define su nivel de autonomía permitido.</p></div><button type="button" id="nuvoraAiAdminRefresh" class="nuvora-ai-admin-secondary">Actualizar</button></div>
-  <div id="nuvoraAiAdminNotice" class="nuvora-ai-admin-notice" role="status">Cargando configuración…</div>
-  <div id="nuvoraAiAdminAgents" class="nuvora-ai-admin-grid"></div>
-  <div class="nuvora-ai-admin-locked"><strong>Herramientas y permisos de ejecución</strong><p>En esta fase los agentes operan en modo de consulta. Las operaciones de CRM, envíos de WhatsApp/email, aprobaciones financieras y administración permanecen bloqueadas hasta implementar sus herramientas y controles de autorización.</p><div class="nuvora-ai-capability-list"><span>CRM · lectura</span><span>CRM · escritura</span><span>WhatsApp / email · envío</span><span>Finanzas · aprobación</span><span>Administración</span></div></div>
- </section></section></section>
 
 <section class="view" id="view-social">
  <section class="intel-panel" id="instagramConnectPanel" style="margin-bottom:10px">
@@ -3648,13 +3645,12 @@ async function activateTab(tab){
   $$('[data-tab]').forEach(x=>x.classList.toggle('active',x===desktopBtn));
   $$('[data-mobile-tab]').forEach(x=>x.classList.toggle('active',x.dataset.mobileTab===tab));
   $$('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+tab));
-  const labelMap={executive:'CENTRO EJECUTIVO',commercial:'COMERCIAL',intelligence:'INTELIGENCIA', 'ai-admin':'ADMINISTRACIÓN DE AGENTES IA',social:'REDES & CANALES',integrations:'INTEGRACIONES',contacts:'CONTACTOS',calendar:'CALENDARIO',reports:'REPORTES',activities:'ACTIVIDADES',quotes:'COTIZACIONES',sales:'VENTAS',workorders:'ÓRDENES DE TRABAJO',attribution:'ATRIBUCIÓN',catalog:'CATÁLOGO',expenses:'GASTOS',documents:'FACTURAS Y DOCUMENTOS',workflows:'WORKFLOWS',agenda:'AGENDA'};
+  const labelMap={executive:'CENTRO EJECUTIVO',commercial:'COMERCIAL',intelligence:'INTELIGENCIA',social:'REDES & CANALES',integrations:'INTEGRACIONES',contacts:'CONTACTOS',calendar:'CALENDARIO',reports:'REPORTES',activities:'ACTIVIDADES',quotes:'COTIZACIONES',sales:'VENTAS',workorders:'ÓRDENES DE TRABAJO',attribution:'ATRIBUCIÓN',catalog:'CATÁLOGO',expenses:'GASTOS',documents:'FACTURAS Y DOCUMENTOS',workflows:'WORKFLOWS',agenda:'AGENDA'};
   const sheet=$('#crmMobileSheet'),backdrop=$('#crmMobileSheetBackdrop'),more=$('#crmMobileMore');
   if(sheet&&!sheet.hidden){sheet.hidden=true;backdrop.hidden=true;more?.setAttribute('aria-expanded','false')}
   if(tab==='workflows')await renderWorkflows();
   if(tab==='executive')await renderExecutive();
   if(tab==='intelligence')renderIntelligence();
-  if(tab==='ai-admin')nuvoraAiLoadAdminConfig().catch(()=>{});
   if(tab==='social')await renderSocial();
   if(tab==='integrations')await renderIntegrations();
   if(tab==='contacts')await renderContacts();
@@ -4153,7 +4149,7 @@ function nuvoraAiRenderAdminConfig(config){const agents=Array.isArray(config?.ag
 async function nuvoraAiLoadAdminConfig(){if(!nuvoraAiEls.adminNotice)return;try{nuvoraAiEls.adminNotice.textContent='Validando permisos administrativos…';const config=await nuvoraAiSupabaseRpc('nuvora_ai_admin_get_config',{p_workspace_id:CRMStore.getWorkspaceId()});if(!config?.can_manage)throw new Error('No tienes permisos para administrar agentes en esta empresa.');nuvoraAiEls.adminToggle.hidden=false;nuvoraAiRenderAdminConfig(config);nuvoraAiEls.adminNotice.textContent='Configuración cargada. Los cambios aplican únicamente a la empresa activa.';nuvoraAiAdminLoaded=true;}catch(error){nuvoraAiEls.adminToggle.hidden=false;nuvoraAiEls.adminNotice.textContent=error.message||'No fue posible cargar la configuración administrativa.';nuvoraAiEls.adminAgents.innerHTML='<div class="nuvora-ai-admin-locked"><strong>Acceso administrativo no disponible</strong><p>La interfaz está visible, pero las acciones de administración permanecen bloqueadas hasta validar el permiso ai.agents.manage en el workspace activo.</p></div>';throw error;}}
 async function nuvoraAiSaveAgentCard(card){const code=card?.dataset.agentCard;if(!code)return;const button=card.querySelector('[data-agent-save]');const enabled=!!card.querySelector('[data-agent-enabled]')?.checked;button.disabled=true;button.textContent='Guardando…';try{await nuvoraAiSupabaseRpc('nuvora_ai_admin_save_agent',{p_workspace_id:CRMStore.getWorkspaceId(),p_agent_code:code,p_enabled:enabled,p_autonomy_mode:'read_only'});nuvoraAiEls.adminNotice.textContent=`Configuración de ${code} guardada y registrada en auditoría.`;await nuvoraAiLoadAgents();await nuvoraAiLoadAdminConfig();}catch(error){nuvoraAiEls.adminNotice.textContent=error.message||'No se pudo guardar la configuración.';}finally{button.disabled=false;button.textContent='Guardar configuración';}}
 nuvoraAiEls.agentSelect?.addEventListener('change',()=>{nuvoraAiSelectedAgent=nuvoraAiEls.agentSelect.value;nuvoraAiNewConversation();nuvoraAiUpdateAgentContext();});
-nuvoraAiEls.adminToggle?.addEventListener('click',()=>activateTab('ai-admin'));
+nuvoraAiEls.adminToggle?.addEventListener('click',async()=>{const panel=nuvoraAiEls.adminPanel;panel.hidden=!panel.hidden;if(!panel.hidden){try{await nuvoraAiLoadAdminConfig()}catch{}}});
 nuvoraAiEls.adminRefresh?.addEventListener('click',()=>nuvoraAiLoadAdminConfig().catch(()=>{}));
 nuvoraAiEls.adminAgents?.addEventListener('click',event=>{const save=event.target.closest('[data-agent-save]');if(save)nuvoraAiSaveAgentCard(save.closest('[data-agent-card]'));});
 async function nuvoraAiLoadConversations(){if(!nuvoraAiEls.list)return;nuvoraAiEls.listStatus.textContent='Cargando conversaciones…';try{const data=await nuvoraAiRequest('/v1/conversations');const rows=Array.isArray(data.conversations)?data.conversations:[];nuvoraAiEls.list.innerHTML=rows.map(c=>`<div class="nuvora-ai-conversation-row"><button type="button" class="nuvora-ai-conversation ${c.conversation_id===nuvoraAiConversationId?'active':''}" data-conversation-id="${nuvoraAiEscape(c.conversation_id)}" title="${nuvoraAiEscape(c.updated_at||'')}">${nuvoraAiEscape(c.title||'Conversación')}</button><button type="button" class="nuvora-ai-conversation-hide" data-hide-conversation="${nuvoraAiEscape(c.conversation_id)}" aria-label="Ocultar conversación" title="Quitar de la lista (no elimina el historial)">×</button></div>`).join('');nuvoraAiEls.listStatus.textContent=rows.length?`${rows.length} conversación(es)`:'Aún no hay conversaciones';}catch(error){nuvoraAiEls.listStatus.textContent=error.message||'No fue posible cargar el historial.';}}
