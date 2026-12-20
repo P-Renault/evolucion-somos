@@ -830,9 +830,9 @@ body.crm-authenticated .crm{display:grid}
 .crm-sidebar{grid-column:1;grid-row:1 / span 2;position:sticky;top:12px;height:calc(100vh - 24px);min-height:520px;overflow-y:auto;overflow-x:hidden;padding:12px 10px;border:1px solid #172432;border-radius:18px;background:linear-gradient(180deg,#071522 0%,#050b13 100%);box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#24394a transparent}
 .crm-sidebar-brand{padding:4px 4px 14px;margin-bottom:12px;border-bottom:1px solid #172432}
 .crm-sidebar-brand .brand{width:100%;min-width:0}
-.crm-sidebar-brand .brand-logos{display:block;width:100%}
-.crm-sidebar-brand .brand-logo-somos{display:none!important}
-.crm-sidebar-brand .brand-logo-nuvora{display:block!important;width:100%;max-width:190px;max-height:76px;object-fit:contain;object-position:left center}
+.crm-sidebar-brand .brand-logos{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;width:100%}
+.crm-sidebar-brand .brand-logo-somos{display:block!important;width:100%;max-width:150px;max-height:48px;object-fit:contain;object-position:left center}
+.crm-sidebar-brand .brand-logo-nuvora{display:block!important;width:100%;max-width:175px;max-height:68px;object-fit:contain;object-position:left center}
 .crm-sidebar-brand .brand small{font-size:7px;line-height:1.5;letter-spacing:.12em}
 .crm-sidebar-brand .session{display:flex;flex-wrap:wrap;line-height:1.5}
 .crm-sidebar .navtabs{display:flex;flex-direction:column;align-items:stretch;gap:7px;margin:0;padding:0;overflow:visible}
@@ -854,7 +854,7 @@ body.crm-authenticated .crm{display:grid}
  .crm{width:max-content;min-width:100%;margin:0; padding:8px;grid-template-columns:178px minmax(480px,1fr);column-gap:10px}
  .crm-sidebar{width:178px;height:calc(100dvh - 16px);min-height:420px;padding:9px 7px}
  .crm-sidebar .tabx{font-size:7px;gap:7px}
- .crm-sidebar-brand .brand-logo-nuvora{max-width:155px}
+ .crm-sidebar-brand .brand-logo-nuvora{max-width:155px}.crm-sidebar-brand .brand-logo-somos{max-width:135px;max-height:42px}
  .crm>.top{width:100%;}
 }
 
