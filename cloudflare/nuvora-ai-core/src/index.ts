@@ -57,7 +57,8 @@ export default {
       return withCors(jsonError("AGENT_NOT_AVAILABLE", "El agente solicitado no está habilitado.", 404), origin);
     }
     const durableName = `${input.workspace_id}:coordinator`;
-    const stub = env.NUVORA_AGENT.getByName(durableName);
+    const durableId = env.NUVORA_AGENT.idFromName(durableName);
+    const stub = env.NUVORA_AGENT.get(durableId);
     const internal: InternalChatInput = {
       workspace_id: input.workspace_id,
       agent_id: agentId,
