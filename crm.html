@@ -947,6 +947,47 @@ body.crm-authenticated #view-integrations{width:100%!important;min-width:0!impor
 @media(max-width:760px){body.crm-authenticated .crm{width:100%!important;min-width:0!important;padding:8px 10px 90px!important;grid-template-columns:minmax(0,1fr)!important;column-gap:0!important;row-gap:10px!important}body.crm-authenticated .crm-sidebar{display:none!important}body.crm-authenticated .crm>.top,body.crm-authenticated .crm>.view{grid-column:1!important;width:100%!important;min-width:0!important;max-width:100%!important}body.crm-authenticated #view-integrations{padding:0!important}#view-integrations .integration-hero{align-items:stretch}#view-integrations .integration-hero .report-controls{width:100%;display:flex;flex-wrap:wrap;gap:7px}#view-integrations .integration-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#view-integrations .integration-grid,#view-integrations .integration-two-col{grid-template-columns:minmax(0,1fr)}#view-integrations .intel-panel{padding:11px}#view-integrations .integration-section-title{align-items:flex-start;flex-wrap:wrap}}
 @media(max-width:380px){body.crm-authenticated .crm{padding-left:7px!important;padding-right:7px!important}#view-integrations .integration-kpi{padding:10px}#view-integrations .integration-kpi b{font-size:19px}}
 </style>
+
+<style id="nv087-integration-cards-refine">
+/* NV-08.7 · redistribución y refinamiento visual de tarjetas */
+body.crm-authenticated #view-integrations .integration-grid{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:stretch;gap:12px!important;width:100%;min-width:0;
+}
+body.crm-authenticated #view-integrations .integration-card{
+  display:flex;flex-direction:column;min-width:0;min-height:172px;
+  padding:15px!important;border:1px solid #1b3546;border-radius:15px;
+  background:linear-gradient(155deg,rgba(12,29,43,.98),rgba(5,16,26,.98));
+  box-shadow:0 5px 16px rgba(0,0,0,.12);transition:border-color .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+body.crm-authenticated #view-integrations .integration-card:hover{
+  border-color:#28718a;transform:translateY(-2px);box-shadow:0 9px 22px rgba(0,0,0,.2);
+}
+body.crm-authenticated #view-integrations .integration-card-head{
+  display:grid!important;grid-template-columns:38px minmax(0,1fr) auto;
+  align-items:center;gap:10px!important;padding-bottom:12px;border-bottom:1px solid #1b3040;
+}
+body.crm-authenticated #view-integrations .integration-provider-icon{
+  width:38px!important;height:38px!important;border-radius:11px!important;font-size:18px!important;
+}
+body.crm-authenticated #view-integrations .integration-card-head>div{min-width:0}
+body.crm-authenticated #view-integrations .integration-card h3{font-size:13px!important;line-height:1.25;margin:0 0 4px!important}
+body.crm-authenticated #view-integrations .integration-card p{font-size:9px!important;line-height:1.4;margin:0!important}
+body.crm-authenticated #view-integrations .integration-card .integration-status{margin-left:0!important;justify-self:end}
+body.crm-authenticated #view-integrations .integration-account{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-width:0;margin-top:10px;padding-top:9px;font-size:9px;
+}
+body.crm-authenticated #view-integrations .integration-account>span:first-child{min-width:0;overflow-wrap:anywhere}
+body.crm-authenticated #view-integrations .integration-account>span:last-child{flex:0 0 auto}
+body.crm-authenticated #view-integrations .integration-account b{font-size:10px;color:#e1edf6}
+body.crm-authenticated #view-integrations .integration-account small{font-size:8px;line-height:1.4}
+body.crm-authenticated #view-integrations .integration-card>.integration-account:last-of-type{margin-top:auto;padding-top:11px}
+@media(max-width:1100px){body.crm-authenticated #view-integrations .integration-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:760px){body.crm-authenticated #view-integrations .integration-grid{grid-template-columns:minmax(0,1fr)!important;gap:9px!important}body.crm-authenticated #view-integrations .integration-card{min-height:0;padding:13px!important}}
+@media(max-width:380px){body.crm-authenticated #view-integrations .integration-card-head{grid-template-columns:34px minmax(0,1fr);gap:8px!important}body.crm-authenticated #view-integrations .integration-card-head>.integration-status{grid-column:2;justify-self:start;margin-top:2px}body.crm-authenticated #view-integrations .integration-provider-icon{width:34px!important;height:34px!important}}
+</style>
+
 </head>
 <body>
 <div class="login open" id="login">
