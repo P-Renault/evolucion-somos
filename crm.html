@@ -928,6 +928,25 @@ body.crm-authenticated .crm{display:grid}
 }
 </style>
 
+
+<style id="nv087-integrations-layout-final">
+/* NV-08.7: ancho disponible real y responsive aislado del resto del CRM. */
+body.crm-authenticated .crm{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:12px 14px 28px!important;box-sizing:border-box!important;grid-template-columns:218px minmax(0,1fr)!important;column-gap:16px!important}
+body.crm-authenticated .crm>.top,body.crm-authenticated .crm>.view{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+body.crm-authenticated #view-integrations{width:100%!important;min-width:0!important;max-width:none!important;overflow-x:clip!important;padding:0!important;box-sizing:border-box!important}
+#view-integrations .integration-hero,#view-integrations .integration-kpis,#view-integrations .integration-grid,#view-integrations .integration-two-col,#view-integrations .intel-panel{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#view-integrations .integration-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#view-integrations .integration-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+#view-integrations .integration-two-col{grid-template-columns:repeat(2,minmax(0,1fr))}
+#view-integrations .intel-panel{overflow:hidden}
+#view-integrations .integration-table-wrap{width:100%;max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+#view-integrations .integration-table{width:100%;min-width:520px}
+#view-integrations .integration-card-head,#view-integrations .integration-account{min-width:0;flex-wrap:wrap}
+#view-integrations .integration-status{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:1100px){body.crm-authenticated .crm{grid-template-columns:190px minmax(0,1fr)!important;column-gap:12px!important}#view-integrations .integration-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){body.crm-authenticated .crm{width:100%!important;min-width:0!important;padding:8px 10px 90px!important;grid-template-columns:minmax(0,1fr)!important;column-gap:0!important;row-gap:10px!important}body.crm-authenticated .crm-sidebar{display:none!important}body.crm-authenticated .crm>.top,body.crm-authenticated .crm>.view{grid-column:1!important;width:100%!important;min-width:0!important;max-width:100%!important}body.crm-authenticated #view-integrations{padding:0!important}#view-integrations .integration-hero{align-items:stretch}#view-integrations .integration-hero .report-controls{width:100%;display:flex;flex-wrap:wrap;gap:7px}#view-integrations .integration-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#view-integrations .integration-grid,#view-integrations .integration-two-col{grid-template-columns:minmax(0,1fr)}#view-integrations .intel-panel{padding:11px}#view-integrations .integration-section-title{align-items:flex-start;flex-wrap:wrap}}
+@media(max-width:380px){body.crm-authenticated .crm{padding-left:7px!important;padding-right:7px!important}#view-integrations .integration-kpi{padding:10px}#view-integrations .integration-kpi b{font-size:19px}}
+</style>
 </head>
 <body>
 <div class="login open" id="login">
@@ -3142,63 +3161,7 @@ html,body{max-width:100%;overflow-x:hidden}
  #view-calendar .calendar-day-popup{position:fixed;left:12px!important;right:12px!important;top:auto;bottom:12px;width:auto;max-height:45vh;overflow:auto}
  #view-calendar .calendar-day.has-publications:active .calendar-day-popup{display:block}
 }
-</style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script><style id="nuvora-integrations-responsive-width-fix">
-/* NV-08.7 · Centro de Integraciones: ancho real y adaptación responsive sin alterar otros módulos. */
-body.crm-authenticated .crm{width:100vw!important;max-width:100vw!important;min-width:0!important;box-sizing:border-box!important;}
-body.crm-authenticated .crm>.top,
-body.crm-authenticated .crm>#view-integrations,
-body.crm-authenticated #view-integrations{min-width:0!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;}
-body.crm-authenticated #view-integrations{overflow-x:clip;}
-body.crm-authenticated #view-integrations .integration-hero,
-body.crm-authenticated #view-integrations .integration-section-title,
-body.crm-authenticated #view-integrations .integration-two-col,
-body.crm-authenticated #view-integrations .integration-grid,
-body.crm-authenticated #view-integrations .integration-kpis,
-body.crm-authenticated #view-integrations .intel-panel{min-width:0!important;max-width:100%!important;box-sizing:border-box!important;}
-body.crm-authenticated #view-integrations .integration-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))!important;}
-body.crm-authenticated #view-integrations .integration-kpis{grid-template-columns:repeat(4,minmax(0,1fr))!important;}
-body.crm-authenticated #view-integrations .integration-two-col{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
-body.crm-authenticated #view-integrations .integration-table-wrap{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:auto!important;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;}
-body.crm-authenticated #view-integrations .integration-table{width:100%;min-width:520px;}
-body.crm-authenticated #view-integrations .integration-card,
-body.crm-authenticated #view-integrations .integration-kpi{min-width:0!important;}
-body.crm-authenticated #view-integrations .integration-account{min-width:0;flex-wrap:wrap;overflow-wrap:anywhere;}
-body.crm-authenticated #view-integrations .integration-account>span{min-width:0;overflow-wrap:anywhere;}
-body.crm-authenticated #view-integrations .integration-status{max-width:100%;}
-@media(max-width:1100px){
- body.crm-authenticated #view-integrations .integration-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;}
- body.crm-authenticated #view-integrations .integration-two-col{grid-template-columns:minmax(0,1fr)!important;}
-}
-@media(max-width:900px){
- body.crm-authenticated .crm{grid-template-columns:minmax(0,1fr)!important;column-gap:0!important;padding-left:0!important;padding-right:0!important;}
- body.crm-authenticated .crm-sidebar{display:none!important;}
- body.crm-authenticated .crm>.top,
- body.crm-authenticated .crm>#view-integrations{grid-column:1!important;}
- body.crm-authenticated #view-integrations{padding-left:12px!important;padding-right:12px!important;}
-}
-@media(max-width:600px){
- body.crm-authenticated #view-integrations .integration-hero{align-items:stretch!important;}
- body.crm-authenticated #view-integrations .integration-hero .report-controls{width:100%;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}
- body.crm-authenticated #view-integrations .integration-hero .report-controls .btnx{min-width:0;width:100%;padding:10px 7px;white-space:normal;}
- body.crm-authenticated #view-integrations .integration-hero h2{font-size:19px!important;}
- body.crm-authenticated #view-integrations .integration-sub{max-width:none!important;font-size:11px;}
- body.crm-authenticated #view-integrations .integration-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;}
- body.crm-authenticated #view-integrations .integration-kpi{padding:11px!important;}
- body.crm-authenticated #view-integrations .integration-kpi b{font-size:20px!important;}
- body.crm-authenticated #view-integrations .integration-grid{grid-template-columns:minmax(0,1fr)!important;gap:8px!important;}
- body.crm-authenticated #view-integrations .integration-card{padding:12px!important;}
- body.crm-authenticated #view-integrations .integration-section-title{align-items:flex-start!important;flex-wrap:wrap;}
- body.crm-authenticated #view-integrations .integration-two-col{grid-template-columns:minmax(0,1fr)!important;}
- body.crm-authenticated #view-integrations .intel-panel{padding:12px!important;}
-}
-@media(max-width:360px){
- body.crm-authenticated #view-integrations{padding-left:8px!important;padding-right:8px!important;}
- body.crm-authenticated #view-integrations .integration-kpis{grid-template-columns:minmax(0,1fr)!important;}
- body.crm-authenticated #view-integrations .integration-hero .report-controls{grid-template-columns:minmax(0,1fr)!important;}
-}
-</style>
-
-</body></html>`);w.document.close()}
+</style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){
  const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;
  if(!CRMStore.authenticated){alert('Debes iniciar sesión para aceptar una cotización.');return}
