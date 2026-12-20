@@ -3976,3 +3976,85 @@ body.crm-authenticated #view-calendar .calendar-card-highlight{outline:2px solid
 @media(max-width:900px){body.crm-authenticated .crm{width:100vw!important;min-width:0!important;max-width:none!important;margin:0!important;padding:8px 0 22px!important;grid-template-columns:minmax(0,1fr)!important;box-sizing:border-box!important}body.crm-authenticated .crm>.view{grid-column:1!important;width:100%!important;min-width:0!important;max-width:none!important}body.crm-authenticated #view-calendar{padding-left:0!important;padding-right:0!important}}
 @media(max-width:700px){body.crm-authenticated #view-calendar>.intel-panel{padding:8px!important;border-radius:0!important;border-left:0!important;border-right:0!important}body.crm-authenticated #view-calendar .calendar-grid{gap:0!important;border-radius:0!important}body.crm-authenticated #view-calendar .calendar-day{min-height:76px!important;padding:5px 3px!important}body.crm-authenticated #view-calendar .calendar-day-num{font-size:10px!important}body.crm-authenticated #view-calendar .calendar-event{font-size:8px!important;white-space:normal!important;overflow-wrap:anywhere!important}body.crm-authenticated #view-calendar .calendar-day-popup{position:fixed!important;left:10px!important;right:10px!important;top:auto!important;bottom:calc(74px + env(safe-area-inset-bottom))!important;width:auto!important;max-height:45vh!important}body.crm-authenticated #view-calendar .calendar-day.has-publications:focus-within .calendar-day-popup{display:block!important}}
 </style>
+
+<style id="nuvora-integrations-final-spacing">
+/* NV-08.7: ancho útil completo y tarjetas compactas con separación uniforme */
+body.crm-authenticated #view-integrations{
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  padding:0 10px 18px!important;
+  overflow-x:hidden!important;
+}
+body.crm-authenticated #view-integrations *,
+body.crm-authenticated #view-integrations *::before,
+body.crm-authenticated #view-integrations *::after{box-sizing:border-box}
+body.crm-authenticated #view-integrations .integration-kpis{
+  width:100%!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:10px!important;
+  margin:12px 0 14px!important;
+}
+body.crm-authenticated #view-integrations .integration-kpi{
+  min-width:0!important;
+  padding:11px 12px!important;
+  border-radius:12px!important;
+}
+body.crm-authenticated #view-integrations .integration-grid{
+  width:100%!important;
+  max-width:none!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:12px!important;
+  margin:10px 0 14px!important;
+  align-items:stretch!important;
+}
+body.crm-authenticated #view-integrations .integration-card{
+  width:100%!important;
+  min-width:0!important;
+  padding:11px 12px!important;
+  border-radius:12px!important;
+}
+body.crm-authenticated #view-integrations .integration-card-head{gap:9px!important}
+body.crm-authenticated #view-integrations .integration-provider-icon{
+  width:32px!important;height:32px!important;flex-basis:32px!important;
+}
+body.crm-authenticated #view-integrations .integration-account{
+  margin-top:10px!important;padding-top:9px!important;gap:7px!important;
+}
+body.crm-authenticated #view-integrations .integration-two-col{
+  width:100%!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:12px!important;
+  margin-top:12px!important;
+}
+body.crm-authenticated #view-integrations .integration-two-col > *{
+  min-width:0!important;width:100%!important;
+}
+body.crm-authenticated #view-integrations .integration-table-wrap{
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  overflow-x:auto!important;
+}
+body.crm-authenticated #view-integrations .integration-section-title{
+  margin:14px 0 8px!important;
+}
+@media(max-width:1050px){
+  body.crm-authenticated #view-integrations .integration-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+@media(max-width:700px){
+  body.crm-authenticated #view-integrations{
+    padding:0 8px 16px!important;
+  }
+  body.crm-authenticated #view-integrations .integration-kpis{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;
+  }
+  body.crm-authenticated #view-integrations .integration-grid,
+  body.crm-authenticated #view-integrations .integration-two-col{
+    grid-template-columns:minmax(0,1fr)!important;gap:10px!important;
+  }
+  body.crm-authenticated #view-integrations .integration-card{padding:11px!important}
+}
+</style>
