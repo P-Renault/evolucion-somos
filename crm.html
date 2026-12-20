@@ -858,6 +858,28 @@ body.crm-authenticated .crm{display:grid}
  .crm>.top{width:100%;}
 }
 
+
+/* NV-08.8: configuración contextual dentro del Centro de Integraciones */
+#integrationSetupModal{display:none;position:fixed;inset:0;z-index:12000;align-items:center;justify-content:center;padding:18px}
+#integrationSetupModal.open{display:flex}
+#integrationSetupModal .integration-setup-back{position:absolute;inset:0;background:rgba(0,5,12,.78);backdrop-filter:blur(5px)}
+#integrationSetupModal .integration-setup-panel{position:relative;z-index:1;width:min(680px,100%);max-height:min(88vh,900px);overflow:auto;background:#081521;border:1px solid #244052;border-radius:18px;padding:22px;box-shadow:0 24px 80px rgba(0,0,0,.55)}
+#integrationSetupModal .integration-setup-close{position:absolute;right:14px;top:12px;width:34px;height:34px;border:1px solid var(--crm-line);border-radius:9px;background:transparent;color:#d9e8f5;font-size:22px;cursor:pointer}
+#integrationSetupModal h2{margin:4px 42px 8px 0;font-size:21px}
+#integrationSetupModal .integration-setup-intro{color:#91a7bb;font-size:12px;line-height:1.6;margin:0 0 18px}
+#integrationSetupModal .integration-setup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#integrationSetupModal .integration-setup-field{display:flex;flex-direction:column;gap:6px;min-width:0;color:#a9bdcf;font-size:11px}
+#integrationSetupModal .integration-setup-field.full{grid-column:1/-1}
+#integrationSetupModal input,#integrationSetupModal select,#integrationSetupModal textarea{width:100%;min-width:0;border:1px solid #294252;border-radius:9px;background:#050e17;color:#e8f3fc;padding:11px;font:inherit;font-size:12px;box-sizing:border-box}
+#integrationSetupModal .integration-setup-hint{margin-top:14px;padding:12px;border:1px solid #294252;border-radius:10px;color:#9bb0c2;font-size:11px;line-height:1.6}
+#integrationSetupModal .integration-setup-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:18px}
+#integrationSetupModal .integration-setup-actions .btnx{min-width:130px;justify-content:center}
+#integrationSetupModal .integration-setup-meta{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid #294252;border-radius:12px;background:#06111b}
+#integrationSetupModal .integration-setup-meta strong{font-size:14px}
+#view-integrations .integration-catalog-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+#view-integrations .integration-catalog-actions .btnx{width:100%;justify-content:center;margin-top:0}
+@media(max-width:600px){#integrationSetupModal{padding:8px;align-items:flex-end}#integrationSetupModal .integration-setup-panel{padding:18px 14px;border-radius:16px 16px 10px 10px;max-height:90vh}#integrationSetupModal .integration-setup-grid{grid-template-columns:1fr}#integrationSetupModal .integration-setup-field.full{grid-column:auto}#integrationSetupModal .integration-setup-actions{display:grid;grid-template-columns:1fr 1fr}#view-integrations .integration-catalog-actions{grid-template-columns:1fr}}
+
 </style>
 <style>
 /* NV-08.7 Centro de integraciones multiempresa */
@@ -1547,7 +1569,7 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
  </div>
  <div id="integrationsNotice" aria-live="polite"></div>
  <section class="integration-catalog-panel" aria-labelledby="integrationCatalogTitle">
-  <div class="integration-section-title"><div><h3 id="integrationCatalogTitle">Configurar integraciones</h3><p class="integration-muted">Conecta servicios a la empresa activa. Las autorizaciones se realizan mediante los flujos seguros existentes.</p></div><span class="integration-muted">NV-08.8 · CONFIGURACIÓN</span></div>
+  <div class="integration-section-title"><div><h3 id="integrationCatalogTitle">Configurar integraciones</h3><p class="integration-muted">Configura nuevas conexiones y administra las existentes. Cada proveedor dispone de su propio asistente de conexión.</p></div><span class="integration-muted">NV-08.8 · CONFIGURACIÓN</span></div>
   <div class="integration-catalog-grid" id="integrationCatalog"><div class="integration-empty">Cargando catálogo de integraciones…</div></div>
  </section>
  <div class="integration-kpis" id="integrationKpis"><div class="integration-kpi"><b>—</b><small>CONEXIONES</small></div><div class="integration-kpi"><b>—</b><small>CUENTAS</small></div><div class="integration-kpi"><b>—</b><small>EVENTOS PENDIENTES</small></div><div class="integration-kpi"><b>—</b><small>PROCESOS FALLIDOS</small></div></div>
@@ -1559,6 +1581,18 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
  </div>
  <section class="intel-panel" style="margin-top:10px"><div class="integration-section-title"><h3>Eventos Meta normalizados</h3><span class="integration-muted">Facebook e Instagram</span></div><div class="integration-table-wrap" id="integrationMetaEvents"><div class="integration-empty">Cargando eventos Meta…</div></div></section>
 </section>
+
+<div id="integrationSetupModal" role="dialog" aria-modal="true" aria-labelledby="integrationSetupTitle">
+ <div class="integration-setup-back" data-integration-setup-close></div>
+ <section class="integration-setup-panel">
+  <button class="integration-setup-close" type="button" data-integration-setup-close aria-label="Cerrar">×</button>
+  <div class="module-kicker">NV-08.8 · ASISTENTE DE CONEXIÓN</div>
+  <h2 id="integrationSetupTitle">Configurar integración</h2>
+  <p class="integration-setup-intro" id="integrationSetupIntro"></p>
+  <div id="integrationSetupBody"></div>
+  <div class="integration-setup-actions"><button class="btnx" type="button" data-integration-setup-close>Cancelar</button><button class="btnx primary" id="integrationSetupContinue" type="button">Continuar</button></div>
+ </section>
+</div>
 
 <section class="view" id="view-quotes">
  <div class="module-toolbar report-toolbar">
@@ -3467,39 +3501,55 @@ function integrationTable(rows,kind){if(!rows?.length)return'<div class="integra
 function renderIntegrationCatalog(connections){
  const host=$('#integrationCatalog');if(!host)return;
  const defs=[
-  {id:'whatsapp_cloud',name:'WhatsApp Cloud',desc:'Mensajería empresarial, recepción de eventos y atención desde NUVORA.',icon:'◉',action:'whatsapp',note:'La configuración y diagnóstico actuales se administran en Redes & Canales.'},
-  {id:'facebook',name:'Facebook',desc:'Autoriza páginas, sincroniza información y administra publicaciones.',icon:'f',action:'facebook',note:'Autorización oficial de Meta mediante OAuth.'},
-  {id:'instagram',name:'Instagram',desc:'Vincula una cuenta profesional para publicaciones y métricas.',icon:'◎',action:'instagram',note:'Autorización oficial de Meta mediante OAuth.'},
-  {id:'custom_api',name:'Otras API',desc:'Conexiones personalizadas con servicios externos.',icon:'↔',action:'later',note:'La configuración de credenciales personalizadas requiere el backend seguro de secretos por empresa.'}
+  {id:'whatsapp_cloud',name:'WhatsApp Cloud',desc:'Mensajería empresarial, recepción de eventos y atención desde NUVORA.',icon:'◉',note:'Configura los identificadores y credenciales de WhatsApp Cloud para esta empresa.'},
+  {id:'facebook',name:'Facebook',desc:'Autoriza páginas, sincroniza información y administra publicaciones.',icon:'f',note:'La autorización se realiza en Meta mediante OAuth; nunca ingreses tu contraseña aquí.'},
+  {id:'instagram',name:'Instagram',desc:'Vincula una cuenta profesional para publicaciones y métricas.',icon:'◎',note:'La autorización se realiza en Meta mediante OAuth; nunca ingreses tu contraseña aquí.'},
+  {id:'custom_api',name:'Otras API',desc:'Conexiones personalizadas con servicios externos.',icon:'↔',note:'Define el endpoint y el método de autenticación del proveedor externo.'}
  ];
  host.innerHTML=defs.map(d=>{
   const match=connections.filter(c=>d.id==='whatsapp_cloud'?['whatsapp_cloud','whatsapp'].includes(String(c.provider||'')):c.provider===d.id);
   const connected=match.some(c=>['connected','active'].includes(String(c.status||'').toLowerCase()));
-  const status=connected?'Conectada':match.length?'Revisar conexión':d.action==='later'?'Próximamente':'Sin configurar';
+  const status=connected?'Conectada':match.length?'Revisar conexión':'Sin configurar';
   const statusClass=connected?'ok':match.length?'warn':'';
-  const label=connected?(d.action==='later'?'Disponible':'Administrar conexión'):d.action==='later'?'En preparación':d.action==='whatsapp'?'Abrir configuración':`Conectar ${d.name}`;
-  return `<article class="integration-catalog-card"><div class="integration-catalog-card-head"><span class="integration-provider-icon">${d.icon}</span><div><h4>${d.name}</h4><p>${d.desc}</p></div></div><div><span class="integration-status ${statusClass}">${status}</span></div><div class="integration-catalog-note">${d.note}</div><button class="btnx ${connected?'':'primary'}" type="button" data-integration-setup="${d.action}" ${d.action==='later'?'disabled':''}>${label}</button></article>`;
+  return `<article class="integration-catalog-card"><div class="integration-catalog-card-head"><span class="integration-provider-icon">${d.icon}</span><div><h4>${d.name}</h4><p>${d.desc}</p></div></div><div><span class="integration-status ${statusClass}">${status}</span></div><div class="integration-catalog-note">${d.note}</div><div class="integration-catalog-actions"><button class="btnx" type="button" data-integration-admin="${d.id}">Administrar conexión</button><button class="btnx primary" type="button" data-integration-configure="${d.id}">${connected?'Reconfigurar':'Configurar'}</button></div></article>`;
  }).join('');
- host.querySelectorAll('[data-integration-setup]').forEach(btn=>btn.addEventListener('click',()=>startIntegrationSetup(btn.dataset.integrationSetup,btn)));
+ host.querySelectorAll('[data-integration-admin]').forEach(btn=>btn.addEventListener('click',()=>adminIntegration(btn.dataset.integrationAdmin)));
+ host.querySelectorAll('[data-integration-configure]').forEach(btn=>btn.addEventListener('click',()=>openIntegrationSetup(btn.dataset.integrationConfigure)));
 }
-async function startIntegrationSetup(provider,button){
- if(!provider||!button)return;
- if(provider==='later')return;
- const original=button.textContent;button.disabled=true;button.textContent='Preparando…';
- try{
-  if(provider==='whatsapp'){
-   await activateTab('social');
-   const target=$('#whatsappMessagingPanel')||$('#view-social');
-   target?.scrollIntoView({behavior:'smooth',block:'start'});
-   $('#whatsappReceptionStatus')?.scrollIntoView({behavior:'smooth',block:'center'});
-   return;
-  }
-  const result=provider==='facebook'?await CRMStore.startFacebookOAuth():await CRMStore.startInstagramOAuth();
-  if(!result?.ok||!result.url)throw new Error(result?.error||'No fue posible iniciar la autorización segura.');
-  window.location.assign(result.url);
- }catch(error){alert(`No fue posible iniciar la configuración de ${provider==='facebook'?'Facebook':'Instagram'}.\n\n${error?.message||String(error)}`)}
- finally{if(document.contains(button)){button.disabled=false;button.textContent=original}}
+function adminIntegration(provider){
+ if(provider==='whatsapp_cloud'){activateTab('social').then(()=>$('#whatsappMessagingPanel')?.scrollIntoView({behavior:'smooth',block:'start'}));return;}
+ if(provider==='facebook'||provider==='instagram'){const card=$$('#integrationConnections .integration-connection-card').find(x=>(x.textContent||'').toLowerCase().includes(provider));if(card){card.scrollIntoView({behavior:'smooth',block:'center'});card.classList.add('integration-admin-highlight');setTimeout(()=>card.classList.remove('integration-admin-highlight'),1800);}else $('#integrationsNotice').innerHTML='<div class="integration-empty">La administración detallada estará disponible cuando la cuenta esté vinculada.</div>';return;}
+ $('#integrationsNotice').innerHTML='<div class="integration-empty">Selecciona una conexión para consultar su estado y configuración.</div>';
 }
+function openIntegrationSetup(provider){
+ const modal=$('#integrationSetupModal'),body=$('#integrationSetupBody'),title=$('#integrationSetupTitle'),intro=$('#integrationSetupIntro'),go=$('#integrationSetupContinue');if(!modal||!body)return;
+ modal.dataset.provider=provider;go.dataset.provider=provider;
+ const forms={
+  whatsapp_cloud:{name:'WhatsApp Cloud',intro:'Ingresa los identificadores y credenciales de WhatsApp Cloud correspondientes a esta empresa. Los secretos deben enviarse exclusivamente al backend seguro.',html:`<div class="integration-setup-grid"><label class="integration-setup-field">Nombre de la conexión<input name="display_name" required maxlength="120" placeholder="WhatsApp de mi empresa"></label><label class="integration-setup-field">Phone Number ID<input name="phone_number_id" required autocomplete="off" placeholder="ID del número de WhatsApp"></label><label class="integration-setup-field">WhatsApp Business Account ID<input name="waba_id" required autocomplete="off" placeholder="WABA ID"></label><label class="integration-setup-field">Access Token<input name="access_token" type="password" required autocomplete="new-password" placeholder="Token de acceso permanente"></label><label class="integration-setup-field full">App Secret<input name="app_secret" type="password" autocomplete="new-password" placeholder="App Secret de Meta (si aplica)"></label><label class="integration-setup-field full">Webhook Verify Token<input name="verify_token" type="password" autocomplete="new-password" placeholder="Token de verificación configurado para el webhook"></label></div>`},
+  facebook:{name:'Facebook',intro:'Conecta tu página mediante autorización oficial de Meta. No ingreses tu contraseña ni pegues tokens en este formulario.',html:`<div class="integration-setup-meta"><strong>Autorización segura de Meta</strong><span class="integration-setup-intro">Al continuar, NUVORA iniciará el flujo OAuth existente. Podrás iniciar sesión en Meta, revisar los permisos y seleccionar la página que deseas vincular a esta empresa.</span><label class="integration-setup-field">Nombre interno de la conexión<input name="display_name" maxlength="120" placeholder="Facebook de mi empresa"></label></div>`},
+  instagram:{name:'Instagram',intro:'Vincula una cuenta profesional mediante autorización oficial de Meta. No ingreses tu contraseña ni pegues tokens aquí.',html:`<div class="integration-setup-meta"><strong>Autorización segura de Meta</strong><span class="integration-setup-intro">Al continuar, NUVORA iniciará el flujo OAuth existente. Debes autorizar los permisos y seleccionar la cuenta profesional asociada a tu empresa.</span><label class="integration-setup-field">Nombre interno de la conexión<input name="display_name" maxlength="120" placeholder="Instagram de mi empresa"></label></div>`},
+  custom_api:{name:'Otra API',intro:'Define los datos de conexión del proveedor. Las credenciales solo podrán guardarse cuando esté habilitado el servicio seguro de secretos por empresa.',html:`<div class="integration-setup-grid"><label class="integration-setup-field full">Nombre del servicio<input name="display_name" required maxlength="120" placeholder="Ej. Sistema de facturación"></label><label class="integration-setup-field full">URL base / Endpoint<input name="endpoint_url" type="url" required placeholder="https://api.proveedor.com/v1"></label><label class="integration-setup-field">Método de autenticación<select name="auth_type"><option value="bearer">Bearer Token</option><option value="api_key">API Key</option><option value="basic">Basic Auth</option></select></label><label class="integration-setup-field">Nombre del encabezado<input name="auth_header" value="Authorization" placeholder="Authorization o X-API-Key"></label><label class="integration-setup-field full">API Key / Token<input name="api_secret" type="password" autocomplete="new-password" required placeholder="Credencial del proveedor"></label></div>`}
+ };
+ const f=forms[provider];if(!f)return;title.textContent=`Configurar ${f.name}`;intro.textContent=f.intro;body.innerHTML=f.html;
+ go.textContent=(provider==='facebook'||provider==='instagram')?'Continuar con Meta':'Validar y guardar';
+ go.disabled=false;modal.classList.add('open');document.body.style.overflow='hidden';
+}
+function closeIntegrationSetup(){const modal=$('#integrationSetupModal');if(!modal)return;modal.classList.remove('open');document.body.style.overflow='';}
+$$('[data-integration-setup-close]').forEach(x=>x.addEventListener('click',closeIntegrationSetup));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#integrationSetupModal')?.classList.contains('open'))closeIntegrationSetup()});
+$('#integrationSetupContinue')?.addEventListener('click',async e=>{
+ const provider=e.currentTarget.dataset.provider,body=$('#integrationSetupBody'),formData=Object.fromEntries([...body.querySelectorAll('input,select')].map(x=>[x.name,x.value]));
+ if(provider==='facebook'||provider==='instagram'){
+  const btn=e.currentTarget;btn.disabled=true;btn.textContent='Conectando…';
+  try{const result=provider==='facebook'?await CRMStore.startFacebookOAuth():await CRMStore.startInstagramOAuth();if(!result?.ok||!result.url)throw new Error(result?.error||'No fue posible iniciar OAuth.');window.location.assign(result.url)}catch(err){alert(`No fue posible iniciar la autorización: ${err.message||err}`);btn.disabled=false;btn.textContent='Continuar con Meta'}
+  return;
+ }
+ const required=provider==='whatsapp_cloud'?['display_name','phone_number_id','waba_id','access_token']:['display_name','endpoint_url','api_secret'];
+ for(const key of required){if(!String(formData[key]||'').trim()){const input=body.querySelector(`[name="${key}"]`);input?.focus();alert('Completa todos los campos obligatorios.');return}}
+ if(provider==='custom_api'&&!/^https:\/\//i.test(formData.endpoint_url)){alert('La URL del servicio debe utilizar HTTPS.');return}
+ // No se transmite ni persiste ningún secreto desde el frontend hasta que exista el endpoint seguro por workspace.
+ alert('Formulario validado. El guardado está pendiente de habilitar el servicio backend seguro de credenciales por empresa. Por seguridad, estos datos no se han enviado ni almacenado.');
+});
 async function renderIntegrations(){
  const k=$('#integrationKpis'),cards=$('#integrationConnections');if(!k||!cards)return;
  cards.innerHTML='<div class="integration-empty">Consultando conexiones de la empresa activa…</div>';
