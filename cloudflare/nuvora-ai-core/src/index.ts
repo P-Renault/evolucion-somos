@@ -76,6 +76,52 @@ export default {
       if (!config) return withCors(jsonError("AGENT_CONFIG_UNAVAILABLE", "No fue posible validar la configuración de agentes de esta empresa.", 503), origin);
       return withCors(Response.json({ agents: publicAgentCatalog(usableAgentIds(config)) }), origin);
     }
+    // Action proposals are prepared and reviewed here; this phase never executes CRM writes.
+    if (url.pathname === "/v1/action-proposals" || /^\/v1\/action-proposals\/[0-9a-f-]+\/decision$/i.test(url.pathname)) {
+      const workspaceId = url.searchParams.get("workspace_id") || "";
+      if (!isUuid(workspaceId)) return withCors(jsonError("INVALID_INPUT", "workspace_id debe ser UUID.", 400), origin);
+      const authorization = await authenticateAndAuthorize(request, env, workspaceId);
+      if ("response" in authorization) return withCors(authorization.response, origin);
+      const bearer = request.headers.get("authorization") || "";
+      let rpcName: string;
+      let rpcArgs: Record<string, unknown>;
+      if (request.method === "GET" && url.pathname === "/v1/action-proposals") {
+        rpcName = "nuvora_ai_action_proposal_list";
+        rpcArgs = { p_workspace_id: workspaceId, p_status: url.searchParams.get("status") || null };
+      } else if (request.method === "POST" && url.pathname === "/v1/action-proposals") {
+        let body: Record<string, unknown>;
+        try { body = await request.json() as Record<string, unknown>; }
+        catch { return withCors(jsonError("INVALID_JSON", "El cuerpo JSON no es válido.", 400), origin); }
+        const { agent_code, action_code, title, description, preview } = body;
+        if (typeof agent_code !== "string" || typeof action_code !== "string" || typeof title !== "string" || typeof description !== "string"
+          || title.length < 3 || title.length > 180 || description.length < 1 || description.length > 4000
+          || !/^[a-z][a-z0-9_.-]{1,79}$/.test(action_code) || JSON.stringify(preview ?? {}).length > 16000) {
+          return withCors(jsonError("INVALID_INPUT", "Datos de propuesta inválidos o demasiado extensos.", 400), origin);
+        }
+        rpcName = "nuvora_ai_action_proposal_create";
+        rpcArgs = { p_workspace_id: workspaceId, p_agent_code: agent_code, p_action_code: action_code, p_title: title, p_description: description, p_preview: preview ?? {} };
+      } else {
+        const match = url.pathname.match(/^\/v1\/action-proposals\/([0-9a-f-]+)\/decision$/i);
+        if (request.method !== "POST" || !match || !isUuid(match[1])) return withCors(jsonError("NOT_FOUND", "Ruta no encontrada.", 404), origin);
+        let body: Record<string, unknown>;
+        try { body = await request.json() as Record<string, unknown>; }
+        catch { return withCors(jsonError("INVALID_JSON", "El cuerpo JSON no es válido.", 400), origin); }
+        if (body.decision !== "approve" && body.decision !== "reject") return withCors(jsonError("INVALID_INPUT", "decision debe ser approve o reject.", 400), origin);
+        rpcName = "nuvora_ai_action_proposal_decide";
+        rpcArgs = { p_workspace_id: workspaceId, p_proposal_id: match[1], p_decision: body.decision, p_note: typeof body.note === "string" ? body.note.slice(0,1000) : null };
+      }
+      try {
+        const rpc = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${rpcName}`, {
+          method: "POST", headers: { apikey: env.PROJECT_PUBLISHABLE_KEY, Authorization: bearer, "Content-Type": "application/json" }, body: JSON.stringify(rpcArgs)
+        });
+        const payload = await rpc.json().catch(() => ({}));
+        if (!rpc.ok) return withCors(Response.json({ error: { code: "ACTION_PROPOSAL_REJECTED", message: (payload as any)?.message || (payload as any)?.details || "No se pudo procesar la propuesta." } }, { status: rpc.status }), origin);
+        return withCors(Response.json(payload), origin);
+      } catch {
+        return withCors(jsonError("ACTION_PROPOSAL_UNAVAILABLE", "No fue posible contactar el servicio de propuestas.", 503), origin);
+      }
+    }
+
     if ((request.method === "GET" && (url.pathname === "/v1/conversations" || /^\/v1\/conversations\/[0-9a-f-]+\/messages$/i.test(url.pathname)))
       || (request.method === "POST" && /^\/v1\/conversations\/[0-9a-f-]+\/hide$/i.test(url.pathname))) {
       const workspaceId = url.searchParams.get("workspace_id") || "";
