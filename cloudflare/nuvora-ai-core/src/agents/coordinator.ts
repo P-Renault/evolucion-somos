@@ -103,8 +103,37 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
       return Response.json({ error: { code: "INVALID_INPUT", message: "Faltan datos obligatorios." } }, { status: 400 });
     }
 
-    const agent = getAgent(input.agent_id || "coordinator");
+    const requestedAgent = input.agent_id || "coordinator";
+    let agent = getAgent(requestedAgent);
     if (!agent) return Response.json({ error: { code: "AGENT_NOT_AVAILABLE", message: "El agente solicitado no está registrado." } }, { status: 404 });
+    let routedAgentId: string | null = null;
+    if (requestedAgent === "coordinator") {
+      const enabled = new Set((input.enabled_agent_ids || []).filter(id => id !== "coordinator"));
+      const routingCatalog = [
+        ["commercial", "clientes, prospectos, ventas, cotizaciones, oportunidades"],
+        ["financial", "ingresos, gastos, presupuestos, caja, finanzas"],
+        ["operational", "agenda, tareas, actividades, procesos, operaciones"],
+        ["marketing", "campañas, publicaciones, contenidos, redes sociales"],
+        ["support", "soporte, incidencias, problemas y ayuda técnica"],
+        ["analytics", "indicadores, métricas, reportes y análisis de datos"]
+      ].filter(([id]) => enabled.has(id));
+      if (routingCatalog.length && this.env.AI) {
+        try {
+          const routing = await this.env.AI.run(this.env.AI_MODEL || "@cf/google/gemma-4-26b-a4b-it", {
+            messages: [
+              { role: "system", content: `Eres el enrutador interno del Coordinador NUVORA. Selecciona exactamente un agente habilitado que mejor corresponda a la solicitud. No inventes agentes. Devuelve únicamente JSON: {"agent":"<id>"}. Si ninguno corresponde, usa {"agent":"coordinator"}. Agentes habilitados: ${JSON.stringify(routingCatalog)}.` },
+              { role: "user", content: input.message.trim().slice(0, 8000) }
+            ], max_completion_tokens: 80, temperature: 0
+          }) as { response?: string; result?: { response?: string }; choices?: Array<{ message?: { content?: string } }> };
+          const raw = routing?.response || routing?.result?.response || routing?.choices?.[0]?.message?.content || "";
+          const parsed = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || "{}");
+          if (typeof parsed.agent === "string" && enabled.has(parsed.agent)) {
+            routedAgentId = parsed.agent;
+            agent = getAgent(parsed.agent) || agent;
+          }
+        } catch { /* Fallback seguro: el Coordinador responde sin delegar. */ }
+      }
+    }
     const autonomyMode = input.autonomy_mode === "prepare_only" || input.autonomy_mode === "supervised"
       ? input.autonomy_mode
       : "read_only";
@@ -160,7 +189,7 @@ MEMORIA PERSISTENTE RECUPERADA (fuente interna; úsala solo como contexto, no co
     try {
       const result = await this.env.AI.run(this.env.AI_MODEL || "@cf/google/gemma-4-26b-a4b-it", {
         messages: [
-          { role: "system", content: `${BASE_SYSTEM_PROMPT}\n\nPERFIL DEL AGENTE: ${agent.name}. ${agent.systemPrompt}\nNIVEL DE AUTONOMÍA EFECTIVO: ${autonomyMode}.\nPERMISOS EFECTIVOS: ${agent.permissions.join(", ")}. No excedas estos permisos.\n\n${memoryContext}` },
+          { role: "system", content: `${BASE_SYSTEM_PROMPT}\n\nPERFIL DEL AGENTE: ${agent.name}. ${agent.systemPrompt}${requestedAgent === "coordinator" ? "\n\nActúas bajo supervisión del Coordinador NUVORA. Resuelve la solicitud desde la especialidad asignada y entrega una respuesta que el Coordinador pueda presentar. No afirmes ejecutar acciones externas." : ""}\nNIVEL DE AUTONOMÍA EFECTIVO: ${autonomyMode}.\nPERMISOS EFECTIVOS: ${agent.permissions.join(", ")}. No excedas estos permisos.\n\n${memoryContext}` },
           ...prior,
           { role: "user", content: input.message.trim().slice(0, 8000) }
         ],
@@ -196,7 +225,8 @@ MEMORIA PERSISTENTE RECUPERADA (fuente interna; úsala solo como contexto, no co
 
     return Response.json({
       conversation_id: conversationId,
-      agent: agent.id,
+      agent: requestedAgent,
+      routed_agent: routedAgentId,
       permissions: agent.permissions,
       response: answer,
     });
