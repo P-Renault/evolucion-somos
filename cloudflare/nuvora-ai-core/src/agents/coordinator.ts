@@ -173,11 +173,13 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
 
     const memoryInput: InternalChatInput = { ...input, conversation_id: conversationId };
     let memories: Array<{ memory_type: string; scope: string; content: string; confidence: number }> = [];
-    let memoryAvailable = true;
-    try {
-      memories = await retrieveMemory(this.env, input.access_token, memoryInput, input.message);
-    } catch {
-      memoryAvailable = false;
+    let memoryAvailable = Boolean(input.access_token);
+    if (input.access_token) {
+      try {
+        memories = await retrieveMemory(this.env, input.access_token, memoryInput, input.message);
+      } catch {
+        memoryAvailable = false;
+      }
     }
     const memoryContext = memories.length
       ? `
@@ -210,10 +212,12 @@ MEMORIA PERSISTENTE RECUPERADA (fuente interna; úsala solo como contexto, no co
       return Response.json({ error: { code: "MODEL_REQUEST_FAILED", message: "El proveedor IA no pudo completar la solicitud." }, conversation_id: conversationId }, { status: 502 });
     }
 
-    try {
-      await extractAndStoreMemories(this.env, input.access_token, memoryInput, input.message, answer);
-    } catch {
-      // Memory extraction is best-effort; a failed memory write must not lose the chat response.
+    if (input.access_token) {
+      try {
+        await extractAndStoreMemories(this.env, input.access_token, memoryInput, input.message, answer);
+      } catch {
+        // Memory extraction is best-effort; a failed memory write must not lose the chat response.
+      }
     }
 
     const completedAt = new Date().toISOString();
