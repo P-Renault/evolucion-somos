@@ -26,7 +26,7 @@ npm install
 cp .dev.vars.example .dev.vars
 ```
 
-En `.dev.vars`, define `SUPABASE_PUBLISHABLE_KEY` con la publishable key del proyecto Supabase. No usar `service_role` ni una secret key.
+En `.dev.vars`, define `PROJECT_PUBLISHABLE_KEY` con la publishable key del proyecto Supabase. No usar `service_role` ni una secret key.
 
 ## Desarrollo local
 
@@ -48,7 +48,7 @@ El binding de Workers AI y la clase SQLite Durable Object están declarados en `
 4. Cargar la publishable key como variable secreta del Worker:
 
 ```bash
-npx wrangler secret put SUPABASE_PUBLISHABLE_KEY
+npx wrangler secret put PROJECT_PUBLISHABLE_KEY
 ```
 
 5. Desplegar:
