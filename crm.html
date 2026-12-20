@@ -1052,6 +1052,58 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
 @media(max-width:600px){#view-integrations .integration-catalog-grid{grid-template-columns:minmax(0,1fr)}#view-integrations .integration-catalog-panel{padding:11px}}
 </style>
 
+
+<style id="nuvora-ai-agent-cards-polish">
+/* NUVORA AI · panel administrativo alineado con el sistema visual del CRM */
+.nuvora-ai-admin-toggle{
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;
+ padding:9px 15px;border:1px solid rgba(27,190,218,.48);border-radius:11px;
+ background:linear-gradient(135deg,rgba(9,145,178,.24),rgba(8,70,104,.42));
+ color:#e8faff;font:700 12px/1.2 inherit;letter-spacing:.02em;cursor:pointer;
+ box-shadow:0 5px 18px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.06);
+ transition:background .18s,border-color .18s,transform .18s,box-shadow .18s;
+}
+.nuvora-ai-admin-toggle:hover{background:linear-gradient(135deg,rgba(10,165,196,.36),rgba(8,87,125,.55));border-color:#27c3df;transform:translateY(-1px);box-shadow:0 8px 22px rgba(0,0,0,.24)}
+.nuvora-ai-admin-toggle:focus-visible,.nuvora-ai-admin-secondary:focus-visible,.nuvora-ai-agent-save:focus-visible{outline:2px solid #36c9e5;outline-offset:3px}
+.nuvora-ai-admin{box-shadow:0 14px 36px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.025)}
+.nuvora-ai-admin-head{align-items:center;padding-bottom:12px;border-bottom:1px solid rgba(93,166,198,.16)}
+.nuvora-ai-admin-head .exec-panel-kicker{color:#39c4dc;font-size:10px;font-weight:800;letter-spacing:.13em}
+.nuvora-ai-admin-head h3{font-size:17px;letter-spacing:.01em}
+.nuvora-ai-admin-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 12px;border:1px solid rgba(99,171,202,.27);border-radius:9px;background:rgba(12,38,57,.86);color:#d6edf8;font-size:11px;font-weight:700;cursor:pointer;transition:.18s}
+.nuvora-ai-admin-secondary:hover{border-color:rgba(43,194,222,.65);background:rgba(11,75,99,.65);color:#fff}
+.nuvora-ai-admin-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:13px;align-items:stretch}
+.nuvora-ai-agent-card{position:relative;display:flex;flex-direction:column;gap:0;overflow:hidden;padding:16px;border:1px solid rgba(83,161,194,.24);border-radius:15px;background:linear-gradient(145deg,rgba(11,35,54,.96),rgba(5,19,32,.98));box-shadow:0 8px 22px rgba(0,0,0,.16);transition:border-color .18s,transform .18s,box-shadow .18s}
+.nuvora-ai-agent-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#1ab5d1,rgba(26,181,209,.08));opacity:.8}
+.nuvora-ai-agent-card:hover{border-color:rgba(38,187,215,.48);transform:translateY(-2px);box-shadow:0 13px 28px rgba(0,0,0,.23)}
+.nuvora-ai-agent-card-head{align-items:flex-start;min-height:54px;padding-bottom:13px;border-bottom:1px solid rgba(95,158,188,.15)}
+.nuvora-ai-agent-card h4{font-size:14px;font-weight:800;letter-spacing:.015em}
+.nuvora-ai-agent-card p{max-width:48ch;font-size:11px;line-height:1.55}
+.nuvora-ai-agent-state{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid rgba(148,163,184,.18);font-size:9px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.nuvora-ai-agent-state.is-enabled{border-color:rgba(35,204,148,.25);background:rgba(16,185,129,.12);color:#6ce6b7}
+.nuvora-ai-agent-config-row{margin-top:0;padding:12px 0;border-top:0;border-bottom:1px solid rgba(95,158,188,.12)}
+.nuvora-ai-agent-config-row label{font-size:11px;font-weight:650;color:#d1e4ee}
+.nuvora-ai-agent-config-row input[type=checkbox]{width:18px;height:18px;cursor:pointer;accent-color:#12b9d7}
+.nuvora-ai-agent-config-row:has(.nuvora-ai-agent-mode){align-items:center;flex-wrap:wrap}
+.nuvora-ai-agent-mode{flex:1;min-width:190px;padding:9px 11px;border:1px solid rgba(93,170,202,.3);border-radius:9px;background:#071a2a;color:#e2f4fb;font-size:11px}
+.nuvora-ai-tool-permissions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0;margin:13px 0 0;padding:12px;border:1px solid rgba(65,161,194,.25);border-radius:11px;background:rgba(4,17,29,.58)}
+.nuvora-ai-tool-permissions legend{padding:0 7px;color:#9ed8e8;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.nuvora-ai-tool-permissions label{display:flex;align-items:center;gap:9px;min-width:0;min-height:40px;padding:8px;border:1px solid rgba(98,158,190,.15);border-radius:9px;background:rgba(13,39,58,.62);color:#dceef6;font-size:10px;cursor:pointer;transition:border-color .16s,background .16s}
+.nuvora-ai-tool-permissions label:hover{border-color:rgba(35,190,218,.5);background:rgba(12,66,87,.48)}
+.nuvora-ai-tool-permissions label:has(input:checked){border-color:rgba(31,194,151,.5);background:rgba(9,92,77,.2);box-shadow:inset 0 0 0 1px rgba(31,194,151,.08)}
+.nuvora-ai-tool-permissions input[type=checkbox]{flex:0 0 auto;width:17px;height:17px;margin:0;accent-color:#19c59a;cursor:pointer}
+.nuvora-ai-tool-permissions span{min-width:0;line-height:1.4}
+.nuvora-ai-agent-tools{margin-top:11px;padding:8px 9px;border:1px solid rgba(91,154,184,.12);border-radius:8px;background:rgba(4,17,28,.42);color:#9ab6c5;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.nuvora-ai-agent-save{display:inline-flex;align-items:center;justify-content:center;min-height:39px;margin-top:11px;border:1px solid rgba(35,201,222,.32);border-radius:9px;background:linear-gradient(135deg,#078eae,#08718f);color:#fff;font-size:11px;font-weight:800;letter-spacing:.02em;box-shadow:0 5px 14px rgba(0,0,0,.18);transition:.18s}
+.nuvora-ai-agent-save:hover{background:linear-gradient(135deg,#0aa8c8,#0784a4);box-shadow:0 8px 18px rgba(0,0,0,.24);transform:translateY(-1px)}
+.nuvora-ai-agent-save:disabled{opacity:.58;cursor:wait;transform:none}
+.nuvora-ai-admin-notice{padding:9px 11px;border:1px solid rgba(93,158,190,.18);border-radius:9px;background:rgba(6,24,39,.58);font-size:11px;line-height:1.5}
+.nuvora-ai-admin-notice[data-state="success"]{border-color:rgba(32,194,139,.3);color:#78e5b9;background:rgba(8,88,65,.16)}
+.nuvora-ai-admin-notice[data-state="error"]{border-color:rgba(238,105,105,.32);color:#ffaaaa;background:rgba(105,25,35,.16)}
+.nuvora-ai-admin-notice[data-state="loading"]{border-color:rgba(39,184,218,.3);color:#9de6f4}
+@media(max-width:600px){.nuvora-ai-tool-permissions{grid-template-columns:1fr}.nuvora-ai-agent-card{padding:13px}.nuvora-ai-agent-card-head{gap:8px}.nuvora-ai-admin-head-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}.nuvora-ai-admin-secondary{width:100%}}
+@media(prefers-reduced-motion:reduce){.nuvora-ai-agent-card,.nuvora-ai-tool-permissions label,.nuvora-ai-agent-save,.nuvora-ai-admin-toggle{transition:none}}
+</style>
+
 </head>
 <body>
 <div class="login open" id="login">
