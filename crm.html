@@ -1266,7 +1266,7 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
   </section>
  </div>
  <section class="nuvora-ai-admin" id="nuvoraAiAdminPanel" hidden>
-  <div class="nuvora-ai-admin-head"><div><div class="exec-panel-kicker">ADMINISTRACIÓN · NUVORA AI</div><h3>Configuración de agentes y permisos</h3><p>Activa los agentes disponibles para esta empresa y define su nivel de autonomía permitido.</p></div><button type="button" id="nuvoraAiAdminRefresh" class="nuvora-ai-admin-secondary">Actualizar</button></div>
+  <div class="nuvora-ai-admin-head"><div><div class="exec-panel-kicker">ADMINISTRACIÓN · NUVORA AI</div><h3>Configuración de agentes y permisos</h3><p>Activa los agentes disponibles para esta empresa y define su nivel de autonomía permitido.</p></div><div class="nuvora-ai-admin-head-actions"><button type="button" id="nuvoraAiAdminToggleSecondary" class="nuvora-ai-admin-secondary" aria-controls="nuvoraAiAdminPanel" aria-expanded="true">Ocultar configuración</button><button type="button" id="nuvoraAiAdminRefresh" class="nuvora-ai-admin-secondary">Actualizar</button></div></div>
   <div id="nuvoraAiAdminNotice" class="nuvora-ai-admin-notice" role="status">Cargando configuración…</div>
   <div id="nuvoraAiAdminAgents" class="nuvora-ai-admin-grid"></div>
   <div class="nuvora-ai-admin-locked"><strong>Herramientas y permisos de ejecución</strong><p>En esta fase los agentes operan en modo de consulta. Las operaciones de CRM, envíos de WhatsApp/email, aprobaciones financieras y administración permanecen bloqueadas hasta implementar sus herramientas y controles de autorización.</p><div class="nuvora-ai-capability-list"><span>CRM · lectura</span><span>CRM · escritura</span><span>WhatsApp / email · envío</span><span>Finanzas · aprobación</span><span>Administración</span></div></div>
@@ -4137,7 +4137,7 @@ let nuvoraAiConversationId=null;
 let nuvoraAiBusy=false;
 let nuvoraAiSelectedAgent='coordinator';
 let nuvoraAiAdminLoaded=false;
-const nuvoraAiEls={list:$('#nuvoraAiConversationList'),listStatus:$('#nuvoraAiListStatus'),messages:$('#nuvoraAiMessages'),status:$('#nuvoraAiStatus'),context:$('#nuvoraAiContext'),form:$('#nuvoraAiForm'),input:$('#nuvoraAiInput'),send:$('#nuvoraAiSend'),newButton:$('#nuvoraAiNew'),agentSelect:$('#nuvoraAiAgentSelect'),adminToggle:$('#nuvoraAiAdminToggle'),adminPanel:$('#nuvoraAiAdminPanel'),adminNotice:$('#nuvoraAiAdminNotice'),adminAgents:$('#nuvoraAiAdminAgents'),adminRefresh:$('#nuvoraAiAdminRefresh')};
+const nuvoraAiEls={list:$('#nuvoraAiConversationList'),listStatus:$('#nuvoraAiListStatus'),messages:$('#nuvoraAiMessages'),status:$('#nuvoraAiStatus'),context:$('#nuvoraAiContext'),form:$('#nuvoraAiForm'),input:$('#nuvoraAiInput'),send:$('#nuvoraAiSend'),newButton:$('#nuvoraAiNew'),agentSelect:$('#nuvoraAiAgentSelect'),adminToggle:$('#nuvoraAiAdminToggle'),adminPanel:$('#nuvoraAiAdminPanel'),adminNotice:$('#nuvoraAiAdminNotice'),adminAgents:$('#nuvoraAiAdminAgents'),adminRefresh:$('#nuvoraAiAdminRefresh'),adminToggleSecondary:$('#nuvoraAiAdminToggleSecondary')};
 function nuvoraAiEscape(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function nuvoraAiRenderMessages(rows){if(!nuvoraAiEls.messages)return;if(!rows?.length){nuvoraAiEls.messages.innerHTML='<div class="nuvora-ai-empty"><b>Tu asistente empresarial</b>Consulta ideas, solicita análisis o conversa sobre la gestión de tu negocio. En esta primera versión el agente responde conversacionalmente; todavía no ejecuta operaciones del CRM.</div>';return;}nuvoraAiEls.messages.innerHTML=rows.map(m=>`<div class="nuvora-ai-message ${m.role==='user'?'user':'assistant'}">${nuvoraAiEscape(m.content)}</div>`).join('');nuvoraAiEls.messages.scrollTop=nuvoraAiEls.messages.scrollHeight;}
 async function nuvoraAiCredentials(){const client=window.__SOMOS_SUPABASE_CLIENT__;if(!client)throw new Error('No se encontró la sesión de Supabase del CRM.');const{data,error}=await client.auth.getSession();if(error)throw error;const token=data?.session?.access_token;if(!token)throw new Error('La sesión expiró. Inicia sesión nuevamente en NUVORA.');const workspaceId=CRMStore.getWorkspaceId();if(!workspaceId)throw new Error('No hay una empresa activa seleccionada.');return{token,workspaceId};}
@@ -4145,7 +4145,7 @@ async function nuvoraAiRequest(path,{method='GET',body}={}){const{token,workspac
 async function nuvoraAiSupabaseRpc(name,args){const client=window.__SOMOS_SUPABASE_CLIENT__;if(!client)throw new Error('No se encontró el cliente Supabase del CRM.');const{data,error}=await client.rpc(name,args);if(error)throw error;return data;}
 async function nuvoraAiLoadAgents(){if(!nuvoraAiEls.agentSelect)return;try{const data=await nuvoraAiRequest('/v1/agents');const agents=Array.isArray(data.agents)?data.agents:[];if(!agents.length){nuvoraAiSelectedAgent='';nuvoraAiEls.agentSelect.innerHTML='<option value="" disabled selected>No hay agentes habilitados</option>';nuvoraAiEls.status.textContent='No hay agentes habilitados o autorizados para esta empresa.';nuvoraAiUpdateAgentContext();return;}nuvoraAiEls.agentSelect.innerHTML=agents.map(a=>`<option value="${nuvoraAiEscape(a.id)}">${nuvoraAiEscape(a.name)}</option>`).join('');if(!agents.some(a=>a.id===nuvoraAiSelectedAgent))nuvoraAiSelectedAgent=agents[0].id;nuvoraAiEls.agentSelect.value=nuvoraAiSelectedAgent;nuvoraAiUpdateAgentContext();}catch(error){nuvoraAiSelectedAgent='';nuvoraAiEls.agentSelect.innerHTML='<option value="" disabled selected>No se pudo validar el catálogo</option>';nuvoraAiEls.status.textContent=error.message||'No se pudo cargar el catálogo de agentes.';nuvoraAiUpdateAgentContext();}}
 function nuvoraAiUpdateAgentContext(){const option=nuvoraAiEls.agentSelect?.selectedOptions?.[0];const workspace=CRMStore.getWorkspaces().find(w=>w.workspace_id===CRMStore.getWorkspaceId());if(nuvoraAiEls.context)nuvoraAiEls.context.textContent=`${option?.textContent||'Coordinador NUVORA AI'} · ${workspace?.workspace_name||'Empresa activa'}`;}
-function nuvoraAiRenderAdminConfig(config){const agents=Array.isArray(config?.agents)?config.agents:[];nuvoraAiEls.adminAgents.innerHTML=agents.map(a=>`<article class="nuvora-ai-agent-card" data-agent-card="${nuvoraAiEscape(a.agent_code)}"><div class="nuvora-ai-agent-card-head"><div><h4>${nuvoraAiEscape(a.display_name)}</h4><p>${nuvoraAiEscape(a.description||a.specialty||'Agente especializado')}</p></div><span class="nuvora-ai-agent-state ${a.enabled?'is-enabled':''}">${a.enabled?'Habilitado':'Deshabilitado'}</span></div><div class="nuvora-ai-agent-config-row"><label for="nuvoraAgentEnabled-${nuvoraAiEscape(a.agent_code)}">Permitir uso en esta empresa</label><input id="nuvoraAgentEnabled-${nuvoraAiEscape(a.agent_code)}" type="checkbox" data-agent-enabled ${a.enabled?'checked':''}></div><div class="nuvora-ai-agent-config-row"><label for="nuvoraAgentMode-${nuvoraAiEscape(a.agent_code)}">Autonomía</label><select id="nuvoraAgentMode-${nuvoraAiEscape(a.agent_code)}" class="nuvora-ai-agent-mode" data-agent-mode><option value="read_only" ${a.autonomy_mode==='read_only'?'selected':''}>Solo lectura</option><option value="prepare_only" ${a.autonomy_mode==='prepare_only'?'selected':''}>Preparar acciones · requiere aprobación</option><option value="supervised" disabled>Supervisado · próxima fase</option></select></div><div class="nuvora-ai-agent-tools">Permiso efectivo: ${a.can_use?'autorizado':'no autorizado'} · Herramientas: ${a.autonomy_mode==='prepare_only'?'preparación de propuestas con aprobación; sin ejecución directa':a.autonomy_mode==='supervised'?'supervisión aún no disponible en esta versión':'contexto conversacional solamente'}.</div><button type="button" class="nuvora-ai-agent-save" data-agent-save>Guardar configuración</button></article>`).join('');}
+function nuvoraAiRenderAdminConfig(config){const agents=Array.isArray(config?.agents)?config.agents:[];nuvoraAiEls.adminAgents.innerHTML=agents.map(a=>`<article class="nuvora-ai-agent-card" data-agent-card="${nuvoraAiEscape(a.agent_code)}"><div class="nuvora-ai-agent-card-head"><div><h4>${nuvoraAiEscape(a.display_name)}</h4><p>${nuvoraAiEscape(a.description||a.specialty||'Agente especializado')}</p></div><span class="nuvora-ai-agent-state ${a.enabled?'is-enabled':''}">${a.enabled?'Habilitado':'Deshabilitado'}</span></div><div class="nuvora-ai-agent-config-row"><label for="nuvoraAgentEnabled-${nuvoraAiEscape(a.agent_code)}">Permitir uso en esta empresa</label><input id="nuvoraAgentEnabled-${nuvoraAiEscape(a.agent_code)}" type="checkbox" data-agent-enabled ${a.enabled?'checked':''}></div><div class="nuvora-ai-agent-config-row"><label for="nuvoraAgentMode-${nuvoraAiEscape(a.agent_code)}">Autonomía</label><select id="nuvoraAgentMode-${nuvoraAiEscape(a.agent_code)}" class="nuvora-ai-agent-mode" data-agent-mode><option value="read_only" ${a.autonomy_mode==='read_only'?'selected':''}>Solo lectura</option><option value="prepare_only" ${a.autonomy_mode==='prepare_only'?'selected':''}>Preparar acciones · requiere aprobación</option><option value="supervised" ${a.autonomy_mode==='supervised'?'selected':''}>Supervisado · ejecución controlada</option></select></div><div class="nuvora-ai-agent-tools">Permiso efectivo: ${a.can_use?'autorizado':'no autorizado'} · Herramientas: ${a.autonomy_mode==='prepare_only'?'preparación de propuestas con aprobación; sin ejecución directa':a.autonomy_mode==='supervised'?'modo supervisado seleccionado; ejecución directa bloqueada hasta habilitar herramientas y aprobaciones':'contexto conversacional solamente'}.</div><button type="button" class="nuvora-ai-agent-save" data-agent-save>Guardar configuración</button></article>`).join('');}
 async function nuvoraAiLoadAdminConfig(){
   const toggle=nuvoraAiEls.adminToggle, notice=nuvoraAiEls.adminNotice;
   if(toggle) toggle.hidden=false;
@@ -4177,7 +4177,7 @@ async function nuvoraAiSaveAgentCard(card){
   const autonomy=card.querySelector('[data-agent-mode]')?.value||'read_only';
   const workspaceId=CRMStore.getWorkspaceId(), notice=nuvoraAiEls.adminNotice;
   if(!workspaceId){if(notice){notice.hidden=false;notice.dataset.state='error';notice.textContent='No hay una empresa activa seleccionada.';}return;}
-  if(!['read_only','prepare_only'].includes(autonomy)){if(notice){notice.hidden=false;notice.dataset.state='error';notice.textContent='El nivel de autonomía seleccionado aún no está disponible.';}return;}
+  if(!['read_only','prepare_only','supervised'].includes(autonomy)){if(notice){notice.hidden=false;notice.dataset.state='error';notice.textContent='El nivel de autonomía seleccionado aún no está disponible.';}return;}
   if(button){button.disabled=true;button.textContent='Guardando…';}
   if(notice){notice.hidden=false;notice.dataset.state='loading';notice.textContent=`Guardando ${code}…`;}
   try {
@@ -4189,7 +4189,7 @@ async function nuvoraAiSaveAgentCard(card){
     const saved=(config.agents||[]).find(a=>a.agent_code===code);
     if(!saved) throw new Error(`La configuración se guardó, pero el agente ${code} no apareció en la lectura posterior.`);
     if(saved.enabled!==enabled||saved.autonomy_mode!==autonomy) throw new Error('La lectura posterior de Supabase no coincide con los valores solicitados.');
-    if(notice){notice.hidden=false;notice.dataset.state='success';notice.textContent=`✓ ${code}: ${enabled?'habilitado':'deshabilitado'} · ${autonomy==='prepare_only'?'Preparar acciones (requiere aprobación)':'Solo lectura'}. Cambios guardados y verificados.`;}
+    if(notice){notice.hidden=false;notice.dataset.state='success';notice.textContent=`✓ ${code}: ${enabled?'habilitado':'deshabilitado'} · ${autonomy==='prepare_only'?'Preparar acciones (requiere aprobación)':autonomy==='supervised'?'Supervisado (sin ejecución directa en esta versión)':'Solo lectura'}. Cambios guardados y verificados.`;}
     // Refresh the chat selector independently. A failure here must not roll back or hide
     // the successful admin result.
     nuvoraAiLoadAgents().catch(error=>console.warn('[NUVORA AI] No se pudo refrescar el selector de chat:',error));
@@ -4205,9 +4205,19 @@ if(nuvoraAiEls.adminToggle){
     const panel=nuvoraAiEls.adminPanel;if(!panel)return;
     panel.hidden=!panel.hidden;
     nuvoraAiEls.adminToggle.setAttribute('aria-expanded',String(!panel.hidden));
+    if(nuvoraAiEls.adminToggleSecondary){nuvoraAiEls.adminToggleSecondary.setAttribute('aria-expanded',String(!panel.hidden));nuvoraAiEls.adminToggleSecondary.textContent=panel.hidden?'Mostrar configuración':'Ocultar configuración';}
     if(!panel.hidden){try{await nuvoraAiLoadAdminConfig();}catch(error){console.error('[NUVORA AI] No se pudo abrir la configuración:',error);}}
   });
 }
+nuvoraAiEls.adminToggleSecondary?.addEventListener('click',()=>{
+  const panel=nuvoraAiEls.adminPanel;if(!panel)return;
+  panel.hidden=!panel.hidden;
+  const expanded=String(!panel.hidden);
+  nuvoraAiEls.adminToggleSecondary.setAttribute('aria-expanded',expanded);
+  nuvoraAiEls.adminToggleSecondary.textContent=panel.hidden?'Mostrar configuración':'Ocultar configuración';
+  nuvoraAiEls.adminToggle?.setAttribute('aria-expanded',expanded);
+  if(!panel.hidden)nuvoraAiLoadAdminConfig().catch(error=>console.error('[NUVORA AI] No se pudo cargar la configuración:',error));
+});
 nuvoraAiEls.adminRefresh?.addEventListener('click',()=>nuvoraAiLoadAdminConfig().catch(()=>{}));
 nuvoraAiEls.adminAgents?.addEventListener('click',event=>{const save=event.target.closest('[data-agent-save]');if(save)nuvoraAiSaveAgentCard(save.closest('[data-agent-card]'));});
 async function nuvoraAiLoadConversations(){if(!nuvoraAiEls.list)return;nuvoraAiEls.listStatus.textContent='Cargando conversaciones…';try{const data=await nuvoraAiRequest('/v1/conversations');const rows=Array.isArray(data.conversations)?data.conversations:[];nuvoraAiEls.list.innerHTML=rows.map(c=>`<div class="nuvora-ai-conversation-row"><button type="button" class="nuvora-ai-conversation ${c.conversation_id===nuvoraAiConversationId?'active':''}" data-conversation-id="${nuvoraAiEscape(c.conversation_id)}" title="${nuvoraAiEscape(c.updated_at||'')}">${nuvoraAiEscape(c.title||'Conversación')}</button><button type="button" class="nuvora-ai-conversation-hide" data-hide-conversation="${nuvoraAiEscape(c.conversation_id)}" aria-label="Ocultar conversación" title="Quitar de la lista (no elimina el historial)">×</button></div>`).join('');nuvoraAiEls.listStatus.textContent=rows.length?`${rows.length} conversación(es)`:'Aún no hay conversaciones';}catch(error){nuvoraAiEls.listStatus.textContent=error.message||'No fue posible cargar el historial.';}}
@@ -4360,4 +4370,22 @@ body.crm-authenticated #view-integrations .integration-section-title{
 .nuvora-ai-capability-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .nuvora-ai-capability-list span{font-size:10px;color:#b7c4ce;border:1px solid rgba(148,163,184,.2);border-radius:999px;padding:5px 8px}
 @media(max-width:760px){.nuvora-ai-admin-grid{grid-template-columns:1fr}.nuvora-ai-chat-tools{align-items:stretch;width:100%}.nuvora-ai-admin-toggle{width:100%}.nuvora-ai-agent-select{width:100%}.nuvora-ai-admin-head{flex-direction:column}}
+</style>
+
+<style id="nuvora-ai-admin-access-fix">
+/* Acceso administrativo persistente: no depende del estado de carga del chat. */
+#nuvoraAiAdminToggle{
+  display:inline-flex!important;visibility:visible!important;opacity:1!important;
+  position:relative!important;z-index:5!important;min-height:40px!important;
+  align-items:center!important;justify-content:center!important;
+}
+.nuvora-ai-admin-head-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#nuvoraAiAdminToggleSecondary{display:inline-flex!important;visibility:visible!important;opacity:1!important}
+.nuvora-ai-agent-mode{min-width:min(260px,100%);max-width:100%;cursor:pointer}
+.nuvora-ai-agent-mode option{background:#071522;color:#e7f5ff}
+.nuvora-ai-agent-save:disabled{opacity:.65;cursor:wait}
+@media(max-width:760px){
+ .nuvora-ai-admin-head-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+ #nuvoraAiAdminToggle{width:100%}
+}
 </style>
