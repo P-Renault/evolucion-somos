@@ -988,6 +988,23 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
 @media(max-width:380px){body.crm-authenticated #view-integrations .integration-card-head{grid-template-columns:34px minmax(0,1fr);gap:8px!important}body.crm-authenticated #view-integrations .integration-card-head>.integration-status{grid-column:2;justify-self:start;margin-top:2px}body.crm-authenticated #view-integrations .integration-provider-icon{width:34px!important;height:34px!important}}
 </style>
 
+
+<style id="nv088-integration-catalog">
+#view-integrations .integration-catalog-panel{margin:12px 0 16px;padding:14px;border:1px solid var(--crm-line);border-radius:14px;background:linear-gradient(145deg,rgba(9,23,37,.72),rgba(7,16,26,.72));min-width:0}
+#view-integrations .integration-catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;min-width:0}
+#view-integrations .integration-catalog-card{display:flex;flex-direction:column;gap:10px;padding:13px;border:1px solid var(--crm-line);border-radius:12px;background:#07121d;min-width:0}
+#view-integrations .integration-catalog-card-head{display:flex;align-items:center;gap:9px;min-width:0}
+#view-integrations .integration-catalog-card-head>div{flex:1;min-width:0}
+#view-integrations .integration-catalog-card h4{margin:0 0 3px;font-size:12px}
+#view-integrations .integration-catalog-card p{margin:0;color:#8ea2b7;font-size:9px;line-height:1.5}
+#view-integrations .integration-catalog-card .btnx{width:100%;justify-content:center;margin-top:auto}
+#view-integrations .integration-catalog-card .btnx:disabled{opacity:.55;cursor:not-allowed}
+#view-integrations .integration-catalog-card .integration-status{margin-left:0}
+#view-integrations .integration-catalog-note{color:#8296aa;font-size:8px;line-height:1.5}
+@media(max-width:900px){#view-integrations .integration-catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#view-integrations .integration-catalog-grid{grid-template-columns:minmax(0,1fr)}#view-integrations .integration-catalog-panel{padding:11px}}
+</style>
+
 </head>
 <body>
 <div class="login open" id="login">
@@ -1525,10 +1542,14 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
 
 <section class="view" id="view-integrations">
  <div class="integration-hero">
-  <div><div class="module-kicker">NV-08.7 · CENTRO DE INTEGRACIONES</div><h2>Integraciones multiempresa</h2><div class="integration-sub">Administra y supervisa las conexiones de la empresa activa. Esta consola consulta el registro operativo existente; no almacena ni expone tokens, credenciales o secretos y no modifica los flujos OAuth.</div></div>
+  <div><div class="module-kicker">NV-08.8 · CENTRO DE INTEGRACIONES</div><h2>Integraciones multiempresa</h2><div class="integration-sub">Administra y supervisa las conexiones de la empresa activa. Esta consola consulta el registro operativo existente; no almacena ni expone tokens, credenciales o secretos y no modifica los flujos OAuth.</div></div>
   <div class="report-controls"><button class="btnx" id="integrationsOpenSocial" type="button">Abrir Redes &amp; Canales</button><button class="btnx primary" id="integrationsRefresh" type="button">↻ Actualizar</button></div>
  </div>
  <div id="integrationsNotice" aria-live="polite"></div>
+ <section class="integration-catalog-panel" aria-labelledby="integrationCatalogTitle">
+  <div class="integration-section-title"><div><h3 id="integrationCatalogTitle">Configurar integraciones</h3><p class="integration-muted">Conecta servicios a la empresa activa. Las autorizaciones se realizan mediante los flujos seguros existentes.</p></div><span class="integration-muted">NV-08.8 · CONFIGURACIÓN</span></div>
+  <div class="integration-catalog-grid" id="integrationCatalog"><div class="integration-empty">Cargando catálogo de integraciones…</div></div>
+ </section>
  <div class="integration-kpis" id="integrationKpis"><div class="integration-kpi"><b>—</b><small>CONEXIONES</small></div><div class="integration-kpi"><b>—</b><small>CUENTAS</small></div><div class="integration-kpi"><b>—</b><small>EVENTOS PENDIENTES</small></div><div class="integration-kpi"><b>—</b><small>PROCESOS FALLIDOS</small></div></div>
  <div class="integration-section-title"><h3>Conexiones de la empresa</h3><span class="integration-muted" id="integrationWorkspaceLabel">Empresa activa</span></div>
  <div class="integration-grid" id="integrationConnections"><div class="integration-empty">Cargando conexiones…</div></div>
@@ -3443,6 +3464,42 @@ const integrationStatusLabel=s=>({connected:'Conectada',active:'Activa',pending:
 const integrationStatusClass=s=>['connected','active','succeeded','completed'].includes(String(s||'').toLowerCase())?'ok':(['error','failed','disconnected'].includes(String(s||'').toLowerCase())?'bad':'warn');
 function integrationWhen(v){if(!v)return'—';const d=new Date(v);return Number.isNaN(d.getTime())?'—':d.toLocaleString('es-CL',{dateStyle:'short',timeStyle:'short'})}
 function integrationTable(rows,kind){if(!rows?.length)return'<div class="integration-empty">No hay registros para mostrar.</div>';if(kind==='events')return `<table class="integration-table"><thead><tr><th>PROVEEDOR</th><th>EVENTO</th><th>ESTADO</th><th>RECIBIDO</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(integrationProviderLabels[x.provider]||x.provider)}</td><td>${esc(x.event_type||'Evento')}</td><td><span class="integration-status ${integrationStatusClass(x.status)}">${esc(integrationStatusLabel(x.status))}</span>${x.error_code?`<br><small>${esc(x.error_code)}</small>`:''}</td><td>${integrationWhen(x.received_at)}</td></tr>`).join('')}</tbody></table>`;if(kind==='jobs')return `<table class="integration-table"><thead><tr><th>PROCESO</th><th>ESTADO</th><th>INTENTOS</th><th>FECHA</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.job_type||'Proceso')}${x.last_error_code?`<br><small>${esc(x.last_error_code)}</small>`:''}</td><td><span class="integration-status ${integrationStatusClass(x.status)}">${esc(integrationStatusLabel(x.status))}</span></td><td>${Number(x.attempts||0)}</td><td>${integrationWhen(x.created_at)}</td></tr>`).join('')}</tbody></table>`;return `<table class="integration-table"><thead><tr><th>PLATAFORMA</th><th>TIPO</th><th>ESTADO</th><th>FECHA</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(integrationProviderLabels[x.provider]||x.provider)}</td><td>${esc(x.event_type||'Evento')}</td><td><span class="integration-status ${integrationStatusClass(x.processing_status)}">${esc(integrationStatusLabel(x.processing_status))}</span></td><td>${integrationWhen(x.created_at||x.occurred_at)}</td></tr>`).join('')}</tbody></table>`}
+function renderIntegrationCatalog(connections){
+ const host=$('#integrationCatalog');if(!host)return;
+ const defs=[
+  {id:'whatsapp_cloud',name:'WhatsApp Cloud',desc:'Mensajería empresarial, recepción de eventos y atención desde NUVORA.',icon:'◉',action:'whatsapp',note:'La configuración y diagnóstico actuales se administran en Redes & Canales.'},
+  {id:'facebook',name:'Facebook',desc:'Autoriza páginas, sincroniza información y administra publicaciones.',icon:'f',action:'facebook',note:'Autorización oficial de Meta mediante OAuth.'},
+  {id:'instagram',name:'Instagram',desc:'Vincula una cuenta profesional para publicaciones y métricas.',icon:'◎',action:'instagram',note:'Autorización oficial de Meta mediante OAuth.'},
+  {id:'custom_api',name:'Otras API',desc:'Conexiones personalizadas con servicios externos.',icon:'↔',action:'later',note:'La configuración de credenciales personalizadas requiere el backend seguro de secretos por empresa.'}
+ ];
+ host.innerHTML=defs.map(d=>{
+  const match=connections.filter(c=>d.id==='whatsapp_cloud'?['whatsapp_cloud','whatsapp'].includes(String(c.provider||'')):c.provider===d.id);
+  const connected=match.some(c=>['connected','active'].includes(String(c.status||'').toLowerCase()));
+  const status=connected?'Conectada':match.length?'Revisar conexión':d.action==='later'?'Próximamente':'Sin configurar';
+  const statusClass=connected?'ok':match.length?'warn':'';
+  const label=connected?(d.action==='later'?'Disponible':'Administrar conexión'):d.action==='later'?'En preparación':d.action==='whatsapp'?'Abrir configuración':`Conectar ${d.name}`;
+  return `<article class="integration-catalog-card"><div class="integration-catalog-card-head"><span class="integration-provider-icon">${d.icon}</span><div><h4>${d.name}</h4><p>${d.desc}</p></div></div><div><span class="integration-status ${statusClass}">${status}</span></div><div class="integration-catalog-note">${d.note}</div><button class="btnx ${connected?'':'primary'}" type="button" data-integration-setup="${d.action}" ${d.action==='later'?'disabled':''}>${label}</button></article>`;
+ }).join('');
+ host.querySelectorAll('[data-integration-setup]').forEach(btn=>btn.addEventListener('click',()=>startIntegrationSetup(btn.dataset.integrationSetup,btn)));
+}
+async function startIntegrationSetup(provider,button){
+ if(!provider||!button)return;
+ if(provider==='later')return;
+ const original=button.textContent;button.disabled=true;button.textContent='Preparando…';
+ try{
+  if(provider==='whatsapp'){
+   await activateTab('social');
+   const target=$('#whatsappMessagingPanel')||$('#view-social');
+   target?.scrollIntoView({behavior:'smooth',block:'start'});
+   $('#whatsappReceptionStatus')?.scrollIntoView({behavior:'smooth',block:'center'});
+   return;
+  }
+  const result=provider==='facebook'?await CRMStore.startFacebookOAuth():await CRMStore.startInstagramOAuth();
+  if(!result?.ok||!result.url)throw new Error(result?.error||'No fue posible iniciar la autorización segura.');
+  window.location.assign(result.url);
+ }catch(error){alert(`No fue posible iniciar la configuración de ${provider==='facebook'?'Facebook':'Instagram'}.\n\n${error?.message||String(error)}`)}
+ finally{if(document.contains(button)){button.disabled=false;button.textContent=original}}
+}
 async function renderIntegrations(){
  const k=$('#integrationKpis'),cards=$('#integrationConnections');if(!k||!cards)return;
  cards.innerHTML='<div class="integration-empty">Consultando conexiones de la empresa activa…</div>';
@@ -3450,6 +3507,7 @@ async function renderIntegrations(){
  const r=await CRMStore.listIntegrationCenter();
  if(!r?.ok&&r?.error){$('#integrationsNotice').innerHTML=`<div class="integration-error">${esc(r.error)}</div>`}else if(Object.keys(r.sourceErrors||{}).length){$('#integrationsNotice').innerHTML=`<div class="integration-error">Algunas consultas no están disponibles: ${esc(Object.entries(r.sourceErrors).map(([a,b])=>`${a}: ${b}`).join(' · '))}. Revisa las políticas RLS de lectura de las tablas NV-08.</div>`}else $('#integrationsNotice').innerHTML='';
  const connections=r.connections||[],accounts=r.accounts||[],events=r.events||[],meta=r.metaEvents||[],jobs=r.jobs||[];
+ renderIntegrationCatalog(connections);
  const activeConnections=connections.filter(x=>['connected','active'].includes(String(x.status||'').toLowerCase())).length,pending=events.filter(x=>!['processed','succeeded','completed'].includes(String(x.status||'').toLowerCase())).length,failed=jobs.filter(x=>['failed','error','dead'].includes(String(x.status||'').toLowerCase())).length;
  k.innerHTML=[[connections.length,'CONEXIONES'],[accounts.length,'CUENTAS VINCULADAS'],[pending,'EVENTOS PENDIENTES'],[failed,'PROCESOS FALLIDOS']].map(x=>`<div class="integration-kpi"><b>${x[0]}</b><small>${x[1]}</small></div>`).join('');
  cards.innerHTML=connections.map(c=>{const provider=integrationProviderLabels[c.provider]||c.provider||'Integración',linked=accounts.filter(a=>String(a.connection_id)===String(c.id));return `<article class="integration-card"><div class="integration-card-head"><span class="integration-provider-icon">${c.provider==='facebook'?'f':c.provider==='instagram'?'◎':c.provider?.includes('whatsapp')?'◉':'↔'}</span><div style="min-width:0;flex:1"><h3>${esc(provider)}</h3><p>${esc(c.connection_name||'Conexión registrada')}</p></div><span class="integration-status ${integrationStatusClass(c.status)}">${esc(integrationStatusLabel(c.status))}</span></div>${linked.length?linked.map(a=>`<div class="integration-account"><span><b>${esc(a.display_name||provider)}</b><br><small>${esc(a.account_type||'Cuenta')} · ${esc(integrationStatusLabel(a.status))}</small></span><span class="integration-status ${integrationStatusClass(a.status)}">${esc(integrationStatusLabel(a.status))}</span></div>`).join(''):'<div class="integration-account"><small>Sin cuentas vinculadas</small></div>'}<div class="integration-account"><small>Última conexión</small><small>${integrationWhen(c.last_connected_at)}</small></div>${c.last_error_message?`<div class="integration-error">${esc(c.last_error_code||'Error')}: ${esc(c.last_error_message)}</div>`:''}</article>`}).join('')||'<div class="integration-empty">No hay conexiones registradas para esta empresa.</div>';
