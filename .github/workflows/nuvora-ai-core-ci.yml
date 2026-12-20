@@ -1,0 +1,34 @@
+name: NUVORA AI Core CI
+
+on:
+  push:
+    paths:
+      - "cloudflare/nuvora-ai-core/**"
+      - ".github/workflows/nuvora-ai-core-ci.yml"
+  pull_request:
+    paths:
+      - "cloudflare/nuvora-ai-core/**"
+      - ".github/workflows/nuvora-ai-core-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloudflare/nuvora-ai-core
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cloudflare/nuvora-ai-core/package.json
+      - name: Install dependencies
+        run: npm install
+      - name: TypeScript check
+        run: npm run check
+      - name: Unit tests
+        run: npm test
