@@ -49,6 +49,10 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
       content TEXT NOT NULL,
       created_at TEXT NOT NULL
     )`;
+    this.sql`CREATE INDEX IF NOT EXISTS idx_nuvora_messages_conversation_time
+      ON conversation_messages (conversation_id, workspace_id, created_at)`;
+    this.sql`CREATE INDEX IF NOT EXISTS idx_nuvora_conversations_owner_updated
+      ON conversations (workspace_id, created_by, updated_at)`;
 
     const existing = this.sql<{ conversation_id: string }>`
       SELECT conversation_id FROM conversations
@@ -87,7 +91,7 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
           ...prior,
           { role: "user", content: input.message.trim().slice(0, 8000) }
         ],
-        max_tokens: 700,
+        max_completion_tokens: 700,
         temperature: 0.3,
         chat_template_kwargs: { enable_thinking: false }
       }) as {
