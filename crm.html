@@ -2143,7 +2143,8 @@ async function renderCalendar(){
   const key=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
   const items=rows.filter(r=>r.scheduled_at&&new Intl.DateTimeFormat('en-CA',{timeZone:r.scheduled_timezone||'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.scheduled_at))===key);
   const today=new Date().toISOString().slice(0,10);
-  cells.push(`<div class="calendar-day ${muted?'muted':''} ${key===today?'today':''}"><div class="calendar-day-num">${day}</div>${items.map(x=>`<span class="calendar-event" title="${esc(x.title||'Publicación')}"><b>${esc(x.title||x.content_type||'Publicación')}</b><small>Planificada</small></span>`).join('')}</div>`);
+  const popup=items.length?`<div class="calendar-day-popup"><strong>${items.length} ${items.length===1?'publicación':'publicaciones'}</strong>${items.map(x=>`<button type="button" class="calendar-popup-item" data-calendar-open="${esc(x.id)}"><b>${esc(x.title||x.content_type||'Publicación')}</b><small>${esc(x.scheduled_at?new Date(x.scheduled_at).toLocaleTimeString('es-CL',{timeZone:x.scheduled_timezone||'America/Santiago',hour:'2-digit',minute:'2-digit'}):'Hora no definida')} · ${esc(x.platform||'Canal no definido')} · ${esc(x.status||'Planificada')}</small></button>`).join('')}</div>`:''; 
+  cells.push(`<div class="calendar-day ${muted?'muted':''} ${key===today?'today':''} ${items.length?'has-publications':''}" data-calendar-day="${key}" ${items.length?`data-calendar-target="${esc(items[0].id)}" tabindex="0" role="button" aria-label="Ver publicaciones del ${key}"`:''}><div class="calendar-day-num">${day}</div>${items.map(x=>`<span class="calendar-event" title="${esc(x.title||'Publicación')}"><b>${esc(x.title||x.content_type||'Publicación')}</b><small>${esc(x.status||'Planificada')}</small></span>`).join('')}${popup}</div>`);
  }
  $('#calendarGrid').innerHTML=cells.join('');
  const cards=$('#calendarPublicationCards');
@@ -2162,7 +2163,7 @@ async function renderCalendar(){
     const isVideo=mime.startsWith('video/')||/\.(mp4|mov|qt)$/i.test(name);
     return isVideo?`<video class="sm-post-media-item" src="${esc(url)}" controls playsinline preload="metadata"></video>`:`<img class="sm-post-media-item" src="${esc(url)}" alt="${esc(m.name||'Imagen de publicación')}" loading="lazy" onerror="this.closest('.sm-post-media-preview').classList.add('media-error');this.replaceWith(Object.assign(document.createElement('div'),{className:'sm-post-media-missing',textContent:'No se pudo cargar la imagen'}))">`;
    }));
-   return `<article class="calendar-publication-card">
+   return `<article class="calendar-publication-card" id="calendar-publication-${esc(x.id)}">
     <div class="calendar-publication-top"><div><span class="calendar-publication-date">${esc(date.toLocaleString('es-CL',{timeZone:x.scheduled_timezone||'America/Santiago',weekday:'long',day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}))}</span><h4>${esc(x.title||x.content_type||'Publicación sin título')}</h4></div><span class="tag">${esc(x.status||'Planificada')}</span></div>
     ${previews.length?`<div class="sm-post-media-preview ${previews.length>1?'multiple':''}">${previews.join('')}</div>`:''}
     <div class="calendar-publication-meta"><span>${esc(x.platform||'Canal no definido')}</span><span>${esc(x.content_type||'Post')}</span><span>${esc(x.campaign||'Sin campaña')}</span><span>${esc(mediaLabel)}</span></div>
@@ -2172,6 +2173,9 @@ async function renderCalendar(){
    </article>`;
   }))).join(''):'<div class="module-note">No hay publicaciones para los filtros seleccionados.</div>';
  }
+ const openCalendarPublication=(id)=>{const target=document.getElementById(`calendar-publication-${id}`);if(!target)return;target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.remove('calendar-card-highlight');void target.offsetWidth;target.classList.add('calendar-card-highlight');setTimeout(()=>target.classList.remove('calendar-card-highlight'),2200)};
+ $$('[data-calendar-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();openCalendarPublication(b.dataset.calendarOpen)});
+ $$('.calendar-day[data-calendar-target]').forEach(day=>{day.addEventListener('click',e=>{if(e.target.closest('.calendar-day-popup'))return;openCalendarPublication(day.dataset.calendarTarget)});day.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCalendarPublication(day.dataset.calendarTarget)}})});
  $$('[data-edit-cal]').forEach(b=>b.onclick=()=>editPublication(rows.find(x=>x.id===b.dataset.editCal)));
  $$('[data-duplicate-cal]').forEach(b=>b.onclick=async()=>{
   const x=rows.find(r=>r.id===b.dataset.duplicateCal);if(!x)return;
@@ -3110,6 +3114,34 @@ html,body{max-width:100%;overflow-x:hidden}
  #view-reports #fin06ProfitPanel .fin06-sale-metrics{gap:8px!important}
 }
 
+
+/* NV-CAL-RESTORE-02 · full-width responsive calendar + publication hover cards */
+#view-calendar{width:100%!important;max-width:none!important;margin:0!important;padding-left:0!important;padding-right:0!important;box-sizing:border-box}
+#view-calendar>.intel-panel{width:100%;max-width:none;box-sizing:border-box}
+#view-calendar .calendar-grid{width:100%;max-width:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));overflow:visible;box-sizing:border-box}
+#view-calendar .calendar-day{position:relative;min-width:0;overflow:visible;cursor:default}
+#view-calendar .calendar-day.has-publications{cursor:pointer}
+#view-calendar .calendar-day.has-publications:hover{background:#102536;z-index:20}
+#view-calendar .calendar-day-popup{display:none;position:absolute;z-index:100;top:calc(100% + 5px);left:0;width:min(310px,calc(100vw - 32px));padding:10px;background:#101e2b;border:1px solid #2c526b;border-radius:11px;box-shadow:0 14px 38px rgba(0,0,0,.42);color:#eaf5ff}
+#view-calendar .calendar-day:nth-child(7n) .calendar-day-popup{left:auto;right:0}
+#view-calendar .calendar-day.has-publications:hover .calendar-day-popup,#view-calendar .calendar-day.has-publications:focus-within .calendar-day-popup{display:block}
+#view-calendar .calendar-day-popup>strong{display:block;font-size:11px;margin:0 0 7px}
+#view-calendar .calendar-popup-item{display:block;width:100%;text-align:left;padding:8px;margin-top:5px;border:1px solid #294153;border-radius:7px;background:#172b3b;color:#eaf5ff;cursor:pointer}
+#view-calendar .calendar-popup-item:hover{background:#20445b}
+#view-calendar .calendar-popup-item b,#view-calendar .calendar-popup-item small{display:block;overflow-wrap:anywhere}
+#view-calendar .calendar-popup-item b{font-size:11px}
+#view-calendar .calendar-popup-item small{font-size:9px;color:#a9c0d2;margin-top:3px}
+#view-calendar .calendar-card-highlight{outline:2px solid #18c8f4;box-shadow:0 0 0 5px rgba(24,200,244,.14);transition:box-shadow .2s}
+@media(max-width:700px){
+ #view-calendar{width:100%!important;max-width:none!important}
+ #view-calendar .calendar-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:0}
+ #view-calendar .calendar-day{min-height:76px;padding:5px 3px}
+ #view-calendar .calendar-day-num{font-size:10px}
+ #view-calendar .calendar-event{font-size:8px;padding:3px 2px;white-space:normal;overflow-wrap:anywhere}
+ #view-calendar .calendar-event b{font-size:8px;white-space:normal}
+ #view-calendar .calendar-day-popup{position:fixed;left:12px!important;right:12px!important;top:auto;bottom:12px;width:auto;max-height:45vh;overflow:auto}
+ #view-calendar .calendar-day.has-publications:active .calendar-day-popup{display:block}
+}
 </style></head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){
  const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;
