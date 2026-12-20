@@ -1,0 +1,24 @@
+export interface Env {
+  NUVORA_AGENT: DurableObjectNamespace;
+  AI: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
+  SUPABASE_URL: string;
+  SUPABASE_PUBLISHABLE_KEY: string;
+  AI_MODEL?: string;
+  ENVIRONMENT?: string;
+}
+
+export interface VerifiedUser {
+  id: string;
+  email?: string;
+}
+
+export interface ChatInput {
+  workspace_id: string;
+  agent_id?: string;
+  conversation_id?: string;
+  message: string;
+}
+
+export interface InternalChatInput extends ChatInput {
+  user_id: string;
+}

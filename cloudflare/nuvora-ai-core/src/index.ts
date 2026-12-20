@@ -1,0 +1,75 @@
+import { authenticateAndAuthorize, isUuid, jsonError } from "./services/supabase-auth";
+import { NuvoraCoordinatorAgent } from "./agents/coordinator";
+import type { ChatInput, Env, InternalChatInput } from "./types";
+
+export { NuvoraCoordinatorAgent };
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "https://somossoftware.net",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+  "Access-Control-Allow-Headers": "authorization, content-type",
+  "Vary": "Origin"
+};
+const ALLOWED_ORIGINS = new Set(["https://somossoftware.net", "http://localhost:8787", "http://127.0.0.1:8787"]);
+
+function withCors(response: Response, origin?: string | null): Response {
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(corsHeaders)) headers.set(key, value);
+  if (origin && ALLOWED_ORIGINS.has(origin)) headers.set("Access-Control-Allow-Origin", origin);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const origin = request.headers.get("origin");
+    if (request.method === "OPTIONS") {
+      if (origin && !ALLOWED_ORIGINS.has(origin)) return jsonError("ORIGIN_NOT_ALLOWED", "Origen no autorizado.", 403);
+      return withCors(new Response(null, { status: 204 }), origin);
+    }
+    if (origin && !ALLOWED_ORIGINS.has(origin)) return jsonError("ORIGIN_NOT_ALLOWED", "Origen no autorizado.", 403);
+
+    const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/health") {
+      return withCors(Response.json({ service: "nuvora-ai-core", status: "ok", version: "0.1.0" }), origin);
+    }
+    if (request.method !== "POST" || url.pathname !== "/v1/chat") {
+      return withCors(jsonError("NOT_FOUND", "Ruta no encontrada.", 404), origin);
+    }
+
+    let input: ChatInput;
+    try {
+      input = await request.json() as ChatInput;
+    } catch {
+      return withCors(jsonError("INVALID_JSON", "El cuerpo JSON no es válido.", 400), origin);
+    }
+    if (!isUuid(input.workspace_id) || !input.message || typeof input.message !== "string" || input.message.trim().length === 0 || input.message.length > 8000) {
+      return withCors(jsonError("INVALID_INPUT", "workspace_id debe ser UUID y message debe contener entre 1 y 8000 caracteres.", 400), origin);
+    }
+    if (input.conversation_id && !isUuid(input.conversation_id)) {
+      return withCors(jsonError("INVALID_CONVERSATION_ID", "conversation_id debe ser UUID.", 400), origin);
+    }
+
+    const authorization = await authenticateAndAuthorize(request, env, input.workspace_id);
+    if ("response" in authorization) return withCors(authorization.response, origin);
+
+    const agentId = (input.agent_id || "coordinator").toLowerCase();
+    if (!/^[a-z0-9_-]{1,48}$/.test(agentId) || agentId !== "coordinator") {
+      return withCors(jsonError("AGENT_NOT_AVAILABLE", "El agente solicitado no está habilitado.", 404), origin);
+    }
+    const durableName = `${input.workspace_id}:coordinator`;
+    const stub = env.NUVORA_AGENT.getByName(durableName);
+    const internal: InternalChatInput = {
+      workspace_id: input.workspace_id,
+      agent_id: agentId,
+      conversation_id: input.conversation_id,
+      message: input.message,
+      user_id: authorization.user.id
+    };
+    const agentResponse = await stub.fetch("https://nuvora-agent/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(internal)
+    });
+    return withCors(agentResponse, origin);
+  }
+} satisfies ExportedHandler<Env>;
