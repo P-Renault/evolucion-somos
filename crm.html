@@ -2436,23 +2436,35 @@ function activityTaskCard(x){const l=x.l,s=activityDayStatus(l.next_date), cls=s
 async function renderActivities(){
  const k=$('#activityKpis'),tasksEl=$('#activityTasks'),recentEl=$('#activityRecent');if(!k||!tasksEl||!recentEl)return;
  const contacts=await CRMStore.listContacts();const acts=await CRMStore.listContactActivitiesRange(30);let agendaRows=[];try{agendaRows=await CRMStore.listCalendarEvents()}catch(err){console.warn('Activities agenda integration:',err)}
- // NV-ACT-KPI-01: use local calendar dates and include agenda events as well as lead follow-ups.
- const localDay=d=>{if(!d)return'';const x=new Date(d);if(Number.isNaN(x.getTime()))return'';return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
- const today=localDay(new Date()),limitDate=localDay(new Date(Date.now()+7*86400000));
- const open=leads.filter(l=>!['Ganado','Perdido'].includes(l.state));
- const agendaOpen=agendaRows.filter(e=>!['completed','cancelled'].includes(String(e.status||'').toLowerCase()));
- const leadDate=l=>String(l.next_date||'').slice(0,10);
- const eventDate=e=>localDay(e.starts_at||e.start_at||e.start_date);
+ // NV-ACT-KPI-02: normalize date-only values without UTC shifting; count the same agenda rows rendered below.
+ const todayDate=new Date();
+ const dateKey=value=>{
+  if(value===null||value===undefined||value==='')return'';
+  if(typeof value==='string'){
+   const m=value.match(/^(\d{4}-\d{2}-\d{2})/);
+   if(m && !/[T ]/.test(value))return m[1];
+  }
+  const d=value instanceof Date?value:new Date(value);
+  if(Number.isNaN(d.getTime()))return'';
+  return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+ };
+ const today=dateKey(todayDate),limitDate=dateKey(new Date(todayDate.getTime()+7*86400000));
+ const open=leads.filter(l=>!['Ganado','Perdido'].includes(String(l.state||'')));
+ const isClosedAgenda=e=>['completed','cancelled','completada','cancelada'].includes(String(e.status||'').trim().toLowerCase());
+ const agendaOpen=agendaRows.filter(e=>!isClosedAgenda(e));
+ const leadDate=l=>dateKey(l.next_date);
+ const eventDate=e=>dateKey(e.starts_at||e.start_at||e.start_date||e.event_date);
  const leadOverdue=open.filter(l=>leadDate(l)&&leadDate(l)<today),leadToday=open.filter(l=>leadDate(l)===today),leadNoDate=open.filter(l=>!leadDate(l)),leadNext7=open.filter(l=>leadDate(l)>today&&leadDate(l)<=limitDate);
- const eventOverdue=agendaOpen.filter(e=>eventDate(e)&&eventDate(e)<today),eventToday=agendaOpen.filter(e=>eventDate(e)===today),eventNoDate=agendaOpen.filter(e=>!eventDate(e)),eventNext7=agendaOpen.filter(e=>eventDate(e)>=today&&eventDate(e)<=limitDate);
- k.innerHTML=[[leadOverdue.length+eventOverdue.length,'VENCIDOS'],[leadToday.length+eventToday.length,'HOY'],[leadNext7.length+eventNext7.length,'PRÓXIMOS 7 DÍAS'],[leadNoDate.length+eventNoDate.length,'SIN FECHA']].map(x=>`<div class="activity-kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ const eventOverdue=agendaOpen.filter(e=>eventDate(e)&&eventDate(e)<today),eventToday=agendaOpen.filter(e=>eventDate(e)===today),eventNoDate=agendaOpen.filter(e=>!eventDate(e)),eventNext7=agendaOpen.filter(e=>eventDate(e)>today&&eventDate(e)<=limitDate);
+ const kpiValues=[[leadOverdue.length+eventOverdue.length,'VENCIDOS'],[leadToday.length+eventToday.length,'HOY'],[leadNext7.length+eventNext7.length,'PRÓXIMOS 7 DÍAS'],[leadNoDate.length+eventNoDate.length,'SIN FECHA']];
+ k.innerHTML=kpiValues.map(([count,label])=>`<div class="activity-kpi"><b>${count}</b><span>${label}</span></div>`).join('');
  const filter=$('#activityFilter')?.value||'all',priority=$('#activityPriority')?.value||'all',q=($('#activitySearch')?.value||'').toLowerCase().trim();
  let list=open.filter(l=>{const d=leadDate(l),status=!d?'none':d<today?'overdue':d===today?'today':d<=limitDate?'next7':'future';const ok=filter==='all'||(filter==='overdue'&&status==='overdue')||(filter==='today'&&status==='today')||(filter==='next7'&&status==='next7')||(filter==='nodate'&&status==='none');const p=priority==='all'||l.priority===priority;const text=[l.name,l.business,l.contact,l.next_action,l.need].join(' ').toLowerCase();return ok&&p&&(!q||text.includes(q))});
  list.sort((a,b)=>{const da=leadDate(a)||'9999-12-31',db=leadDate(b)||'9999-12-31';if(da!==db)return da.localeCompare(db);return (b.priority==='Alta')-(a.priority==='Alta')});
  const visibleAgenda=agendaOpen.filter(e=>{const d=eventDate(e),status=!d?'none':d<today?'overdue':d===today?'today':d<=limitDate?'next7':'future';const ok=filter==='all'||(filter==='overdue'&&status==='overdue')||(filter==='today'&&status==='today')||(filter==='next7'&&status==='next7')||(filter==='nodate'&&status==='none');const p=priority==='all'||!e.priority||e.priority===priority;const text=[e.title,e.description,e.location,e.event_type,e.status].join(' ').toLowerCase();return ok&&p&&(!q||text.includes(q))}).sort((a,b)=>new Date(a.starts_at||a.start_at||a.start_date||0)-new Date(b.starts_at||b.start_at||b.start_date||0));
  activitySnapshot.tasks=list;activitySnapshot.agenda=visibleAgenda;
  const leadCards=list.slice(0,100).map(l=>activityTaskCard({l})).join('');
- const agendaCards=visibleAgenda.slice(0,100).map(e=>{const linkedLead=leads.find(l=>String(l.id)===String(e.lead_id));const linkedContact=contacts.find(c=>String(c.id)===String(e.contact_id));const when=new Date(e.starts_at||e.start_at||e.start_date);const overdue=eventDate(e)&&eventDate(e)<today;return `<article class="activity-task ${overdue?'overdue':''}"><div class="datebox"><b>${when.toLocaleDateString('es-CL',{day:'2-digit'})}</b><span>${when.toLocaleDateString('es-CL',{month:'short'}).replace('.','')}</span></div><div><h4>${esc(e.title||'Actividad de agenda')}</h4><p>${when.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})} · ${esc(agendaTypeNames[e.event_type]||e.event_type||'Actividad')} · ${esc(linkedLead?.name||linkedContact?.name||'Sin vínculo CRM')} · ${esc(agendaStatusNames[e.status]||e.status)}</p></div><div class="activity-actions"><button class="btnx primary" data-agenda-edit="${esc(e.id)}">Abrir en agenda</button></div></article>`}).join('');
+ const agendaCards=visibleAgenda.slice(0,100).map(e=>{const linkedLead=leads.find(l=>String(l.id)===String(e.lead_id));const linkedContact=contacts.find(c=>String(c.id)===String(e.contact_id));const when=new Date(e.starts_at||e.start_at||e.start_date||e.event_date);const overdue=eventDate(e)&&eventDate(e)<today;return `<article class="activity-task ${overdue?'overdue':''}"><div class="datebox"><b>${when.toLocaleDateString('es-CL',{day:'2-digit'})}</b><span>${when.toLocaleDateString('es-CL',{month:'short'}).replace('.','')}</span></div><div><h4>${esc(e.title||'Actividad de agenda')}</h4><p>${when.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})} · ${esc(agendaTypeNames[e.event_type]||e.event_type||'Actividad')} · ${esc(linkedLead?.name||linkedContact?.name||'Sin vínculo CRM')} · ${esc(agendaStatusNames[e.status]||e.status)}</p></div><div class="activity-actions"><button class="btnx primary" data-agenda-edit="${esc(e.id)}">Abrir en agenda</button></div></article>`}).join('');
  tasksEl.innerHTML=leadCards+agendaCards||'<div class="activity-empty">No hay seguimientos con los filtros seleccionados.</div>';
  const contactMap=new Map(contacts.map(c=>[c.id,c]));const recent=acts.slice().sort((a,b)=>new Date(b.activity_at)-new Date(a.activity_at)).slice(0,30);
  recentEl.innerHTML=recent.map(a=>{const c=contactMap.get(a.contact_id);return `<article class="activity-task"><div class="datebox"><b>✓</b><span>${new Date(a.activity_at).toLocaleDateString('es-CL',{day:'2-digit',month:'short'}).replace('.','')}</span></div><div><h4>${esc(a.activity_type||'Actividad')}${a.subject?' · '+esc(a.subject):''}</h4><p>${esc(c?.name||'Contacto')} · ${esc(a.body||'Sin detalle')}</p></div><div class="activity-actions"><span class="tag">${new Date(a.activity_at).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'})}</span></div></article>`}).join('')||'<div class="activity-empty">Sin actividad registrada en los últimos 30 días.</div>';
