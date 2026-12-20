@@ -33,14 +33,14 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
 
     const conversationId = input.conversation_id || crypto.randomUUID();
     const now = new Date().toISOString();
-    this.ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS conversations (
+    this.sql`CREATE TABLE IF NOT EXISTS conversations (
       conversation_id TEXT PRIMARY KEY,
       workspace_id TEXT NOT NULL,
       created_by TEXT NOT NULL,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
-    )`);
-    this.ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS conversation_messages (
+    )`;
+    this.sql`CREATE TABLE IF NOT EXISTS conversation_messages (
       id TEXT PRIMARY KEY,
       conversation_id TEXT NOT NULL,
       workspace_id TEXT NOT NULL,
@@ -48,31 +48,32 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
       role TEXT NOT NULL CHECK(role IN ('user','assistant')),
       content TEXT NOT NULL,
       created_at TEXT NOT NULL
-    )`);
+    )`;
 
-    const existing = this.ctx.storage.sql.exec(
-      "SELECT conversation_id FROM conversations WHERE conversation_id = ? AND workspace_id = ? AND created_by = ?",
-      conversationId, input.workspace_id, input.user_id
-    ).toArray();
+    const existing = this.sql<{ conversation_id: string }>`
+      SELECT conversation_id FROM conversations
+      WHERE conversation_id = ${conversationId}
+        AND workspace_id = ${input.workspace_id}
+        AND created_by = ${input.user_id}
+    `;
     if (!existing.length) {
       if (input.conversation_id) {
         return Response.json({ error: { code: "CONVERSATION_NOT_FOUND", message: "La conversación no existe para este usuario y empresa." } }, { status: 404 });
       }
-      this.ctx.storage.sql.exec(
-        "INSERT INTO conversations (conversation_id, workspace_id, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
-        conversationId, input.workspace_id, input.user_id, now, now
-      );
+      this.sql`INSERT INTO conversations
+        (conversation_id, workspace_id, created_by, created_at, updated_at)
+        VALUES (${conversationId}, ${input.workspace_id}, ${input.user_id}, ${now}, ${now})`;
     }
 
-    const prior = this.ctx.storage.sql.exec(
-      "SELECT role, content FROM conversation_messages WHERE conversation_id = ? AND workspace_id = ? ORDER BY created_at DESC LIMIT 12",
-      conversationId, input.workspace_id
-    ).toArray().reverse() as Array<{ role: "user" | "assistant"; content: string }>;
+    const prior = this.sql<{ role: "user" | "assistant"; content: string }>`
+      SELECT role, content FROM conversation_messages
+      WHERE conversation_id = ${conversationId} AND workspace_id = ${input.workspace_id}
+      ORDER BY created_at DESC LIMIT 12
+    `.reverse();
 
-    this.ctx.storage.sql.exec(
-      "INSERT INTO conversation_messages (id, conversation_id, workspace_id, user_id, role, content, created_at) VALUES (?, ?, ?, ?, 'user', ?, ?)",
-      crypto.randomUUID(), conversationId, input.workspace_id, input.user_id, input.message.trim().slice(0, 8000), now
-    );
+    this.sql`INSERT INTO conversation_messages
+      (id, conversation_id, workspace_id, user_id, role, content, created_at)
+      VALUES (${crypto.randomUUID()}, ${conversationId}, ${input.workspace_id}, ${input.user_id}, 'user', ${input.message.trim().slice(0, 8000)}, ${now})`;
 
     if (!this.env.AI) {
       return Response.json({ error: { code: "AI_PROVIDER_NOT_CONFIGURED", message: "El runtime está activo, pero falta habilitar el proveedor de modelos IA." }, conversation_id: conversationId }, { status: 503 });
@@ -103,14 +104,12 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
       return Response.json({ error: { code: "MODEL_REQUEST_FAILED", message: "El proveedor IA no pudo completar la solicitud." }, conversation_id: conversationId }, { status: 502 });
     }
 
-    this.ctx.storage.sql.exec(
-      "INSERT INTO conversation_messages (id, conversation_id, workspace_id, user_id, role, content, created_at) VALUES (?, ?, ?, ?, 'assistant', ?, ?)",
-      crypto.randomUUID(), conversationId, input.workspace_id, input.user_id, answer, new Date().toISOString()
-    );
-    this.ctx.storage.sql.exec(
-      "UPDATE conversations SET updated_at = ? WHERE conversation_id = ? AND workspace_id = ?",
-      new Date().toISOString(), conversationId, input.workspace_id
-    );
+    const completedAt = new Date().toISOString();
+    this.sql`INSERT INTO conversation_messages
+      (id, conversation_id, workspace_id, user_id, role, content, created_at)
+      VALUES (${crypto.randomUUID()}, ${conversationId}, ${input.workspace_id}, ${input.user_id}, 'assistant', ${answer}, ${completedAt})`;
+    this.sql`UPDATE conversations SET updated_at = ${completedAt}
+      WHERE conversation_id = ${conversationId} AND workspace_id = ${input.workspace_id}`;
 
     return Response.json({
       conversation_id: conversationId,
