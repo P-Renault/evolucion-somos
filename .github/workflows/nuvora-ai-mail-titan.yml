@@ -35,6 +35,11 @@ jobs:
       TITAN_EMAIL_PASSWORD: ${{ secrets.TITAN_EMAIL_PASSWORD }}
       WORKSPACE_ID: '677b0b3c-5fb2-4309-adb4-be7d50b3faae'
       TITAN_EMAIL: 'teayudo@somossoftware.net'
+      NUVORA_AI_CORE_URL: ${{ vars.NUVORA_AI_CORE_URL }}
+      NUVORA_WORKER_SECRET: ${{ secrets.NUVORA_WORKER_SECRET }}
+      NUVORA_MAIL_AI_PROCESSING_ENABLED: ${{ vars.NUVORA_MAIL_AI_PROCESSING_ENABLED || 'false' }}
+      NUVORA_MAIL_AI_PROCESSING_FROM: ${{ vars.NUVORA_MAIL_AI_PROCESSING_FROM }}
+      NUVORA_MAIL_AI_BATCH_SIZE: '5'
       POLL_INTERVAL_SECONDS: '300'
       MAX_MESSAGES_PER_CYCLE: '250'
 
@@ -54,6 +59,11 @@ jobs:
           test -n "$PROJECT_URL" || { echo '::error::Falta Repository secret PROJECT_URL'; exit 1; }
           test -n "$PROJECT_SECRET_KEY" || { echo '::error::Falta Repository secret PROJECT_SECRET_KEY'; exit 1; }
           test -n "$MAIL_ENCRYPTION_KEY" || { echo '::error::Falta Repository secret MAIL_ENCRYPTION_KEY'; exit 1; }
+          if [[ "$NUVORA_MAIL_AI_PROCESSING_ENABLED" == 'true' ]]; then
+            test -n "$NUVORA_AI_CORE_URL" || { echo '::error::Falta Repository variable NUVORA_AI_CORE_URL'; exit 1; }
+            test -n "$NUVORA_WORKER_SECRET" || { echo '::error::Falta Repository secret NUVORA_WORKER_SECRET'; exit 1; }
+            test -n "$NUVORA_MAIL_AI_PROCESSING_FROM" || { echo '::error::Falta Repository variable NUVORA_MAIL_AI_PROCESSING_FROM'; exit 1; }
+          fi
           if [[ "$GITHUB_EVENT_NAME" == 'workflow_dispatch' && "${{ inputs.operation }}" == 'provision' ]]; then
             test -n "$TITAN_EMAIL_PASSWORD" || { echo '::error::Para provisionar, crea temporalmente Repository secret TITAN_EMAIL_PASSWORD'; exit 1; }
           fi
