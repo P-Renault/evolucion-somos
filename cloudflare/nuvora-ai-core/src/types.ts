@@ -15,6 +15,7 @@ export interface VerifiedUser {
 export interface ChatInput {
   workspace_id: string;
   agent_id?: string;
+  autonomy_mode?: "read_only" | "prepare_only" | "supervised";
   conversation_id?: string;
   message: string;
 }

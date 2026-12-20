@@ -13,8 +13,15 @@ const corsHeaders = {
 };
 const ALLOWED_ORIGINS = new Set(["https://somossoftware.net", "http://localhost:8787", "http://127.0.0.1:8787"]);
 
+type AutonomyMode = "read_only" | "prepare_only" | "supervised";
+
 type WorkspaceAgentConfig = {
-  agents?: Array<{ agent_code?: string; enabled?: boolean; can_use?: boolean }>;
+  agents?: Array<{
+    agent_code?: string;
+    enabled?: boolean;
+    can_use?: boolean;
+    autonomy_mode?: AutonomyMode | string;
+  }>;
   workspace_id?: string;
   company_id?: string;
 };
@@ -45,6 +52,16 @@ function usableAgentIds(config: WorkspaceAgentConfig): Set<string> {
   return new Set((config.agents || [])
     .filter(agent => agent.enabled === true && agent.can_use === true && typeof agent.agent_code === "string")
     .map(agent => agent.agent_code as string));
+}
+
+function getAgentConfig(config: WorkspaceAgentConfig, agentCode: string) {
+  return (config.agents || []).find(agent => agent.agent_code === agentCode);
+}
+
+function canPrepareActions(agentConfig: ReturnType<typeof getAgentConfig>): boolean {
+  // Fail closed: a missing or unknown autonomy value never grants proposal access.
+  if (!agentConfig || agentConfig.enabled !== true || agentConfig.can_use !== true) return false;
+  return agentConfig.autonomy_mode === "prepare_only" || agentConfig.autonomy_mode === "supervised";
 }
 
 function withCors(response: Response, origin?: string | null): Response {
@@ -83,6 +100,8 @@ export default {
       const authorization = await authenticateAndAuthorize(request, env, workspaceId);
       if ("response" in authorization) return withCors(authorization.response, origin);
       const bearer = request.headers.get("authorization") || "";
+      const config = await loadWorkspaceAgentAccess(request, env, workspaceId);
+      if (!config) return withCors(jsonError("AGENT_CONFIG_UNAVAILABLE", "No fue posible validar la configuración de autonomía de esta empresa.", 503), origin);
       let rpcName: string;
       let rpcArgs: Record<string, unknown>;
       if (request.method === "GET" && url.pathname === "/v1/action-proposals") {
@@ -93,6 +112,10 @@ export default {
         try { body = await request.json() as Record<string, unknown>; }
         catch { return withCors(jsonError("INVALID_JSON", "El cuerpo JSON no es válido.", 400), origin); }
         const { agent_code, action_code, title, description, preview } = body;
+        const agentConfig = typeof agent_code === "string" ? getAgentConfig(config, agent_code) : undefined;
+        if (!canPrepareActions(agentConfig)) {
+          return withCors(jsonError("AUTONOMY_MODE_BLOCKED", "Este agente no tiene habilitada la preparación de acciones. Configura «Preparar acciones · requiere aprobación» y habilita el agente.", 403), origin);
+        }
         if (typeof agent_code !== "string" || typeof action_code !== "string" || typeof title !== "string" || typeof description !== "string"
           || title.length < 3 || title.length > 180 || description.length < 1 || description.length > 4000
           || !/^[a-z][a-z0-9_.-]{1,79}$/.test(action_code) || JSON.stringify(preview ?? {}).length > 16000) {
@@ -170,6 +193,9 @@ export default {
     const internal: InternalChatInput = {
       workspace_id: input.workspace_id,
       agent_id: agentId,
+      autonomy_mode: getAgentConfig(config, agentId)?.autonomy_mode === "prepare_only"
+        ? "prepare_only"
+        : getAgentConfig(config, agentId)?.autonomy_mode === "supervised" ? "supervised" : "read_only",
       conversation_id: input.conversation_id,
       message: input.message,
       user_id: authorization.user.id,
