@@ -1,5 +1,6 @@
 import { authenticateAndAuthorize, isUuid, jsonError } from "./services/supabase-auth";
 import { NuvoraCoordinatorAgent } from "./agents/coordinator";
+import { getAgent, publicAgentCatalog } from "./agents/registry";
 import type { ChatInput, Env, InternalChatInput } from "./types";
 
 export { NuvoraCoordinatorAgent };
@@ -32,8 +33,14 @@ export default {
     if (request.method === "GET" && url.pathname === "/health") {
       return withCors(Response.json({ service: "nuvora-ai-core", status: "ok", version: "0.1.0" }), origin);
     }
-    if ((request.method === "GET" && (url.pathname === "/v1/conversations" || /^\/v1\/conversations\/[0-9a-f-]+\/messages$/i.test(url.pathname)))
-      || (request.method === "POST" && /^\/v1\/conversations\/[0-9a-f-]+\/hide$/i.test(url.pathname))) {
+    if (request.method === "GET" && url.pathname === "/v1/agents") {
+      const workspaceId = url.searchParams.get("workspace_id") || "";
+      if (!isUuid(workspaceId)) return withCors(jsonError("INVALID_INPUT", "workspace_id debe ser UUID.", 400), origin);
+      const authorization = await authenticateAndAuthorize(request, env, workspaceId);
+      if ("response" in authorization) return withCors(authorization.response, origin);
+      return withCors(Response.json({ agents: publicAgentCatalog() }), origin);
+    }
+    if (request.method === "GET" && (url.pathname === "/v1/conversations" || /^\/v1\/conversations\/[0-9a-f-]+\/messages$/i.test(url.pathname))) {
       const workspaceId = url.searchParams.get("workspace_id") || "";
       if (!isUuid(workspaceId)) return withCors(jsonError("INVALID_INPUT", "workspace_id debe ser UUID.", 400), origin);
       const authorization = await authenticateAndAuthorize(request, env, workspaceId);
@@ -43,7 +50,7 @@ export default {
       const internalUrl = new URL(request.url);
       internalUrl.pathname = url.pathname.replace("/v1", "");
       internalUrl.searchParams.set("user_id", authorization.user.id);
-      const result = await stub.fetch(internalUrl.toString(), { method: request.method });
+      const result = await stub.fetch(internalUrl.toString(), { method: "GET" });
       return withCors(result, origin);
     }
     if (request.method !== "POST" || url.pathname !== "/v1/chat") {
@@ -67,9 +74,8 @@ export default {
     if ("response" in authorization) return withCors(authorization.response, origin);
 
     const agentId = (input.agent_id || "coordinator").toLowerCase();
-    if (!/^[a-z0-9_-]{1,48}$/.test(agentId) || agentId !== "coordinator") {
-      return withCors(jsonError("AGENT_NOT_AVAILABLE", "El agente solicitado no está habilitado.", 404), origin);
-    }
+    const agent = getAgent(agentId);
+    if (!agent) return withCors(jsonError("AGENT_NOT_AVAILABLE", "El agente solicitado no está habilitado.", 404), origin);
     const durableName = `${input.workspace_id}:coordinator`;
     const durableId = env.NUVORA_AGENT.idFromName(durableName);
     const stub = env.NUVORA_AGENT.get(durableId);
