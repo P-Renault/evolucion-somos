@@ -16,23 +16,7 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
     created_at: new Date().toISOString()
   };
 
-  async onRequest(request: Request): Promise<Response> {
-    if (request.method !== "POST" || new URL(request.url).pathname !== "/chat") {
-      return Response.json({ error: { code: "NOT_FOUND", message: "Ruta no encontrada." } }, { status: 404 });
-    }
-
-    let input: InternalChatInput;
-    try {
-      input = await request.json() as InternalChatInput;
-    } catch {
-      return Response.json({ error: { code: "INVALID_JSON", message: "El cuerpo JSON no es válido." } }, { status: 400 });
-    }
-    if (!input.workspace_id || !input.user_id || !input.message?.trim()) {
-      return Response.json({ error: { code: "INVALID_INPUT", message: "Faltan datos obligatorios." } }, { status: 400 });
-    }
-
-    const conversationId = input.conversation_id || crypto.randomUUID();
-    const now = new Date().toISOString();
+  private ensureSchema(): void {
     this.sql`CREATE TABLE IF NOT EXISTS conversations (
       conversation_id TEXT PRIMARY KEY,
       workspace_id TEXT NOT NULL,
@@ -53,6 +37,54 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
       ON conversation_messages (conversation_id, workspace_id, created_at)`;
     this.sql`CREATE INDEX IF NOT EXISTS idx_nuvora_conversations_owner_updated
       ON conversations (workspace_id, created_by, updated_at)`;
+  }
+
+  async onRequest(request: Request): Promise<Response> {
+    const requestUrl = new URL(request.url);
+    if (request.method === "GET" && (requestUrl.pathname === "/conversations" || /^\/conversations\/[0-9a-f-]+\/messages$/i.test(requestUrl.pathname))) {
+      const workspaceId = requestUrl.searchParams.get("workspace_id") || "";
+      const userId = requestUrl.searchParams.get("user_id") || "";
+      if (!workspaceId || !userId) return Response.json({ error: { code: "INVALID_INPUT", message: "Faltan datos de empresa o usuario." } }, { status: 400 });
+      this.ensureSchema();
+      if (requestUrl.pathname === "/conversations") {
+        const rows = this.sql<{ conversation_id: string; updated_at: string; title: string }>`
+          SELECT c.conversation_id, c.updated_at,
+            COALESCE((SELECT substr(m.content, 1, 72) FROM conversation_messages m
+              WHERE m.conversation_id = c.conversation_id AND m.role = 'user'
+              ORDER BY m.created_at ASC LIMIT 1), 'Nueva conversación') AS title
+          FROM conversations c WHERE c.workspace_id = ${workspaceId} AND c.created_by = ${userId}
+          ORDER BY c.updated_at DESC LIMIT 50
+        `;
+        return Response.json({ conversations: rows });
+      }
+      const conversationId = requestUrl.pathname.split("/")[2];
+      const owned = this.sql<{ conversation_id: string }>`SELECT conversation_id FROM conversations
+        WHERE conversation_id = ${conversationId} AND workspace_id = ${workspaceId} AND created_by = ${userId}`;
+      if (!owned.length) return Response.json({ error: { code: "CONVERSATION_NOT_FOUND", message: "La conversación no existe para este usuario y empresa." } }, { status: 404 });
+      const messages = this.sql<{ role: string; content: string; created_at: string }>`
+        SELECT role, content, created_at FROM conversation_messages
+        WHERE conversation_id = ${conversationId} AND workspace_id = ${workspaceId}
+        ORDER BY created_at ASC LIMIT 500
+      `;
+      return Response.json({ conversation_id: conversationId, messages });
+    }
+    if (request.method !== "POST" || requestUrl.pathname !== "/chat") {
+      return Response.json({ error: { code: "NOT_FOUND", message: "Ruta no encontrada." } }, { status: 404 });
+    }
+
+    let input: InternalChatInput;
+    try {
+      input = await request.json() as InternalChatInput;
+    } catch {
+      return Response.json({ error: { code: "INVALID_JSON", message: "El cuerpo JSON no es válido." } }, { status: 400 });
+    }
+    if (!input.workspace_id || !input.user_id || !input.message?.trim()) {
+      return Response.json({ error: { code: "INVALID_INPUT", message: "Faltan datos obligatorios." } }, { status: 400 });
+    }
+
+    const conversationId = input.conversation_id || crypto.randomUUID();
+    const now = new Date().toISOString();
+    this.ensureSchema();
 
     const existing = this.sql<{ conversation_id: string }>`
       SELECT conversation_id FROM conversations
