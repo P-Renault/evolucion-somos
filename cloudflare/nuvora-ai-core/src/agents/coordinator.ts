@@ -39,10 +39,28 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
       ON conversation_messages (conversation_id, workspace_id, created_at)`;
     this.sql`CREATE INDEX IF NOT EXISTS idx_nuvora_conversations_owner_updated
       ON conversations (workspace_id, created_by, updated_at)`;
+    const conversationColumns = this.sql<{ name: string }>`PRAGMA table_info(conversations)`;
+    if (!conversationColumns.some(column => column.name === "hidden_at")) {
+      this.sql`ALTER TABLE conversations ADD COLUMN hidden_at TEXT`;
+    }
   }
 
   async onRequest(request: Request): Promise<Response> {
     const requestUrl = new URL(request.url);
+    const hideMatch = requestUrl.pathname.match(/^\/conversations\/([0-9a-f-]+)\/hide$/i);
+    if (request.method === "POST" && hideMatch) {
+      const workspaceId = requestUrl.searchParams.get("workspace_id") || "";
+      const userId = requestUrl.searchParams.get("user_id") || "";
+      if (!workspaceId || !userId) return Response.json({ error: { code: "INVALID_INPUT", message: "Faltan datos de empresa o usuario." } }, { status: 400 });
+      this.ensureSchema();
+      const conversationId = hideMatch[1];
+      const owned = this.sql<{ conversation_id: string }>`SELECT conversation_id FROM conversations
+        WHERE conversation_id = ${conversationId} AND workspace_id = ${workspaceId} AND created_by = ${userId}`;
+      if (!owned.length) return Response.json({ error: { code: "CONVERSATION_NOT_FOUND", message: "La conversación no existe para este usuario y empresa." } }, { status: 404 });
+      this.sql`UPDATE conversations SET hidden_at = ${new Date().toISOString()}
+        WHERE conversation_id = ${conversationId} AND workspace_id = ${workspaceId} AND created_by = ${userId}`;
+      return Response.json({ ok: true, hidden: true, deleted: false, conversation_id: conversationId });
+    }
     if (request.method === "GET" && (requestUrl.pathname === "/conversations" || /^\/conversations\/[0-9a-f-]+\/messages$/i.test(requestUrl.pathname))) {
       const workspaceId = requestUrl.searchParams.get("workspace_id") || "";
       const userId = requestUrl.searchParams.get("user_id") || "";
@@ -55,6 +73,7 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
               WHERE m.conversation_id = c.conversation_id AND m.role = 'user'
               ORDER BY m.created_at ASC LIMIT 1), 'Nueva conversación') AS title
           FROM conversations c WHERE c.workspace_id = ${workspaceId} AND c.created_by = ${userId}
+            AND c.hidden_at IS NULL
           ORDER BY c.updated_at DESC LIMIT 50
         `;
         return Response.json({ conversations: rows });
