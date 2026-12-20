@@ -1931,7 +1931,7 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
 <script src="supabase-config.js?v=NV-07.3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-import { CRMStore } from './crm-data.js?v=NV-07.3';
+import { CRMStore } from './crm-data.js?v=NV-08.8.1';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const workspaceSelect=$('#workspaceSelect');
 function renderWorkspaceSelector(){
@@ -3525,10 +3525,10 @@ function openIntegrationSetup(provider){
  const modal=$('#integrationSetupModal'),body=$('#integrationSetupBody'),title=$('#integrationSetupTitle'),intro=$('#integrationSetupIntro'),go=$('#integrationSetupContinue');if(!modal||!body)return;
  modal.dataset.provider=provider;go.dataset.provider=provider;
  const forms={
-  whatsapp_cloud:{name:'WhatsApp Cloud',intro:'Ingresa los identificadores y credenciales de WhatsApp Cloud correspondientes a esta empresa. Los secretos deben enviarse exclusivamente al backend seguro.',html:`<div class="integration-setup-grid"><label class="integration-setup-field">Nombre de la conexión<input name="display_name" required maxlength="120" placeholder="WhatsApp de mi empresa"></label><label class="integration-setup-field">Phone Number ID<input name="phone_number_id" required autocomplete="off" placeholder="ID del número de WhatsApp"></label><label class="integration-setup-field">WhatsApp Business Account ID<input name="waba_id" required autocomplete="off" placeholder="WABA ID"></label><label class="integration-setup-field">Access Token<input name="access_token" type="password" required autocomplete="new-password" placeholder="Token de acceso permanente"></label><label class="integration-setup-field full">App Secret<input name="app_secret" type="password" autocomplete="new-password" placeholder="App Secret de Meta (si aplica)"></label><label class="integration-setup-field full">Webhook Verify Token<input name="verify_token" type="password" autocomplete="new-password" placeholder="Token de verificación configurado para el webhook"></label></div>`},
+  whatsapp_cloud:{name:'WhatsApp Cloud',intro:'Ingresa los identificadores y credenciales de WhatsApp Cloud correspondientes a esta empresa. Los secretos se guardan cifrados en Supabase Vault y nunca se almacenan en el navegador.',html:`<div class="integration-setup-grid"><label class="integration-setup-field">Nombre de la conexión<input name="display_name" required maxlength="120" placeholder="WhatsApp de mi empresa"></label><label class="integration-setup-field">Phone Number ID<input name="phone_number_id" required autocomplete="off" placeholder="ID del número de WhatsApp"></label><label class="integration-setup-field">WhatsApp Business Account ID<input name="waba_id" required autocomplete="off" placeholder="WABA ID"></label><label class="integration-setup-field">Access Token<input name="access_token" type="password" required autocomplete="new-password" placeholder="Token de acceso permanente"></label><label class="integration-setup-field full">App Secret<input name="app_secret" type="password" autocomplete="new-password" placeholder="App Secret de Meta (si aplica)"></label><label class="integration-setup-field full">Webhook Verify Token<input name="verify_token" type="password" autocomplete="new-password" placeholder="Token de verificación configurado para el webhook"></label></div>`},
   facebook:{name:'Facebook',intro:'Conecta tu página mediante autorización oficial de Meta. No ingreses tu contraseña ni pegues tokens en este formulario.',html:`<div class="integration-setup-meta"><strong>Autorización segura de Meta</strong><span class="integration-setup-intro">Al continuar, NUVORA iniciará el flujo OAuth existente. Podrás iniciar sesión en Meta, revisar los permisos y seleccionar la página que deseas vincular a esta empresa.</span><label class="integration-setup-field">Nombre interno de la conexión<input name="display_name" maxlength="120" placeholder="Facebook de mi empresa"></label></div>`},
   instagram:{name:'Instagram',intro:'Vincula una cuenta profesional mediante autorización oficial de Meta. No ingreses tu contraseña ni pegues tokens aquí.',html:`<div class="integration-setup-meta"><strong>Autorización segura de Meta</strong><span class="integration-setup-intro">Al continuar, NUVORA iniciará el flujo OAuth existente. Debes autorizar los permisos y seleccionar la cuenta profesional asociada a tu empresa.</span><label class="integration-setup-field">Nombre interno de la conexión<input name="display_name" maxlength="120" placeholder="Instagram de mi empresa"></label></div>`},
-  custom_api:{name:'Otra API',intro:'Define los datos de conexión del proveedor. Las credenciales solo podrán guardarse cuando esté habilitado el servicio seguro de secretos por empresa.',html:`<div class="integration-setup-grid"><label class="integration-setup-field full">Nombre del servicio<input name="display_name" required maxlength="120" placeholder="Ej. Sistema de facturación"></label><label class="integration-setup-field full">URL base / Endpoint<input name="endpoint_url" type="url" required placeholder="https://api.proveedor.com/v1"></label><label class="integration-setup-field">Método de autenticación<select name="auth_type"><option value="bearer">Bearer Token</option><option value="api_key">API Key</option><option value="basic">Basic Auth</option></select></label><label class="integration-setup-field">Nombre del encabezado<input name="auth_header" value="Authorization" placeholder="Authorization o X-API-Key"></label><label class="integration-setup-field full">API Key / Token<input name="api_secret" type="password" autocomplete="new-password" required placeholder="Credencial del proveedor"></label></div>`}
+  custom_api:{name:'Otra API',intro:'Define los datos de conexión del proveedor. Las credenciales se almacenan cifradas en Supabase Vault y quedan asociadas a esta empresa.',html:`<div class="integration-setup-grid"><label class="integration-setup-field full">Nombre del servicio<input name="display_name" required maxlength="120" placeholder="Ej. Sistema de facturación"></label><label class="integration-setup-field full">URL base / Endpoint<input name="endpoint_url" type="url" required placeholder="https://api.proveedor.com/v1"></label><label class="integration-setup-field">Método de autenticación<select name="auth_type"><option value="bearer">Bearer Token</option><option value="api_key">API Key</option><option value="basic">Basic Auth</option></select></label><label class="integration-setup-field">Nombre del encabezado<input name="auth_header" value="Authorization" placeholder="Authorization o X-API-Key"></label><label class="integration-setup-field full">API Key / Token<input name="api_secret" type="password" autocomplete="new-password" required placeholder="Credencial del proveedor"></label></div>`}
  };
  const f=forms[provider];if(!f)return;title.textContent=`Configurar ${f.name}`;intro.textContent=f.intro;body.innerHTML=f.html;
  go.textContent=(provider==='facebook'||provider==='instagram')?'Continuar con Meta':'Validar y guardar';
@@ -3538,17 +3538,47 @@ function closeIntegrationSetup(){const modal=$('#integrationSetupModal');if(!mod
 $$('[data-integration-setup-close]').forEach(x=>x.addEventListener('click',closeIntegrationSetup));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#integrationSetupModal')?.classList.contains('open'))closeIntegrationSetup()});
 $('#integrationSetupContinue')?.addEventListener('click',async e=>{
- const provider=e.currentTarget.dataset.provider,body=$('#integrationSetupBody'),formData=Object.fromEntries([...body.querySelectorAll('input,select')].map(x=>[x.name,x.value]));
+ const btn=e.currentTarget,provider=btn.dataset.provider,body=$('#integrationSetupBody'),formData=Object.fromEntries([...body.querySelectorAll('input,select')].map(x=>[x.name,String(x.value||'').trim()]));
  if(provider==='facebook'||provider==='instagram'){
-  const btn=e.currentTarget;btn.disabled=true;btn.textContent='Conectando…';
+  btn.disabled=true;btn.textContent='Conectando…';
   try{const result=provider==='facebook'?await CRMStore.startFacebookOAuth():await CRMStore.startInstagramOAuth();if(!result?.ok||!result.url)throw new Error(result?.error||'No fue posible iniciar OAuth.');window.location.assign(result.url)}catch(err){alert(`No fue posible iniciar la autorización: ${err.message||err}`);btn.disabled=false;btn.textContent='Continuar con Meta'}
   return;
  }
  const required=provider==='whatsapp_cloud'?['display_name','phone_number_id','waba_id','access_token']:['display_name','endpoint_url','api_secret'];
- for(const key of required){if(!String(formData[key]||'').trim()){const input=body.querySelector(`[name="${key}"]`);input?.focus();alert('Completa todos los campos obligatorios.');return}}
+ for(const key of required){if(!formData[key]){body.querySelector(`[name="${key}"]`)?.focus();alert('Completa todos los campos obligatorios.');return}}
  if(provider==='custom_api'&&!/^https:\/\//i.test(formData.endpoint_url)){alert('La URL del servicio debe utilizar HTTPS.');return}
- // No se transmite ni persiste ningún secreto desde el frontend hasta que exista el endpoint seguro por workspace.
- alert('Formulario validado. El guardado está pendiente de habilitar el servicio backend seguro de credenciales por empresa. Por seguridad, estos datos no se han enviado ni almacenado.');
+ if(!['whatsapp_cloud','custom_api'].includes(provider)){alert('Proveedor no habilitado para esta configuración.');return}
+ const connectionName=formData.display_name;
+ const config=provider==='whatsapp_cloud'?{
+  phone_number_id:formData.phone_number_id,
+  waba_id:formData.waba_id,
+  configured_via:'nuvora_integration_center',
+  credential_version:1
+ }:{
+  endpoint_url:formData.endpoint_url,
+  auth_type:formData.auth_type||'bearer',
+  auth_header:formData.auth_header||'Authorization',
+  configured_via:'nuvora_integration_center',
+  credential_version:1
+ };
+ const credentials=provider==='whatsapp_cloud'?{
+  phone_number_id:formData.phone_number_id,
+  waba_id:formData.waba_id,
+  access_token:formData.access_token,
+  app_secret:formData.app_secret||null,
+  verify_token:formData.verify_token||null
+ }:{api_secret:formData.api_secret};
+ btn.disabled=true;btn.textContent='Guardando de forma segura…';
+ try{
+  const result=await CRMStore.saveIntegrationCredentials(provider==='whatsapp_cloud'?'whatsapp_cloud':'custom',connectionName,config,credentials);
+  if(!result?.ok)throw new Error(result?.error||'Supabase no confirmó el guardado.');
+  body.querySelectorAll('input[type="password"]').forEach(input=>input.value='');
+  closeIntegrationSetup();
+  const notice=$('#integrationsNotice');if(notice)notice.innerHTML='<div class="integration-empty">Credenciales almacenadas en Supabase Vault y asociadas a la empresa activa. La conexión queda pendiente de validación con una cuenta real.</div>';
+  await renderIntegrations();
+  if(notice)notice.innerHTML='<div class="integration-empty">Configuración guardada de forma segura en Supabase Vault. Estado: pendiente de validación externa. La prueba con una cuenta nueva queda pendiente.</div>';
+ }catch(err){alert(`No se pudo guardar la configuración: ${err.message||err}`)}
+ finally{btn.disabled=false;btn.textContent='Validar y guardar'}
 });
 async function renderIntegrations(){
  const k=$('#integrationKpis'),cards=$('#integrationConnections');if(!k||!cards)return;

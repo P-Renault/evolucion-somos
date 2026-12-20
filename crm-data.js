@@ -11,7 +11,6 @@ let socialWorkspacePromise = null;
 let crmWorkspaces = [];
 let crmWorkspaceId = null;
 const crmWorkspaceStorageKey = 'nuvora_crm_active_workspace';
-function crmQueryWithTimeout(promise,ms,label='Consulta'){let timer;return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(`${label}: tiempo de espera agotado (${Math.round(ms/1000)} s).`)),ms)})]).finally(()=>clearTimeout(timer))}
 async function loadCrmWorkspaces(){
  if(!sb||!authUser){crmWorkspaces=[];crmWorkspaceId=null;return[];}
  const {data,error}=await sb.rpc('crm_list_my_workspaces');
@@ -55,23 +54,33 @@ export const CRMStore={
  getWorkspaces(){return crmWorkspaces.slice()},
  getWorkspaceId(){return crmWorkspaceId},
  async listIntegrationCenter(){
-  const empty={ok:false,error:null,connections:[],accounts:[],events:[],metaEvents:[],jobs:[],sourceErrors:{}};
-  if(!sb||!authUser)return{...empty,error:'Debes iniciar sesión para consultar las integraciones.'};
-  if(!crmWorkspaceId)return{...empty,error:'No hay una empresa activa seleccionada. Selecciona una empresa e inténtalo nuevamente.'};
-  const workspaceId=crmWorkspaceId;
-  const specs=[
-   ['connections',()=>sb.from('crm_integration_connections').select('id,workspace_id,provider,connection_name,status,last_connected_at,last_sync_at,last_error_code,last_error_message,updated_at').eq('workspace_id',workspaceId).order('updated_at',{ascending:false}).limit(50)],
-   ['accounts',()=>sb.from('crm_integration_accounts').select('id,workspace_id,connection_id,provider,display_name,account_type,status,last_verified_at,updated_at').eq('workspace_id',workspaceId).order('updated_at',{ascending:false}).limit(100)],
-   ['events',()=>sb.from('crm_integration_events').select('id,provider,direction,event_type,status,error_code,error_message,attempts,received_at,processed_at').eq('workspace_id',workspaceId).order('received_at',{ascending:false}).limit(12)],
-   ['jobs',()=>sb.from('crm_integration_jobs').select('id,job_type,status,attempts,last_error_code,last_error_message,created_at,finished_at').eq('workspace_id',workspaceId).order('created_at',{ascending:false}).limit(12)]
-  ];
-  const out={...empty,ok:true};
-  await Promise.all(specs.map(async([key,query])=>{
-   try{const result=await crmQueryWithTimeout(query(),12000,`Consulta ${key} de integraciones`);if(result.error){out.sourceErrors[key]=result.error.message||String(result.error);out.ok=false}else out[key]=result.data||[]}
-   catch(error){out.sourceErrors[key]=error?.message||String(error);out.ok=false}
-  }));
-  if(Object.keys(out.sourceErrors).length){out.error='No fue posible completar todas las consultas del Centro de Integraciones. Revisa los permisos de lectura RLS y la disponibilidad de las tablas NV-08.'}
-  return out;
+  if(!sb||!authUser||!crmWorkspaceId)return{ok:false,error:'No hay una sesión autenticada o una empresa activa.',connections:[],accounts:[],events:[],jobs:[],metaEvents:[],sourceErrors:{}};
+  const specs={
+   connections:()=>sb.from('crm_integration_connections').select('id,workspace_id,provider,connection_name,status,scopes,config,last_connected_at,last_sync_at,last_error_code,last_error_message,created_at,updated_at').eq('workspace_id',crmWorkspaceId).order('created_at',{ascending:false}).limit(100),
+   accounts:()=>sb.from('crm_integration_accounts').select('id,workspace_id,connection_id,provider,external_account_id,external_parent_id,display_name,account_type,status,metadata,last_verified_at,created_at,updated_at').eq('workspace_id',crmWorkspaceId).order('created_at',{ascending:false}).limit(200),
+   events:()=>sb.from('crm_integration_events').select('id,workspace_id,connection_id,account_id,provider,direction,event_type,external_event_id,status,error_code,error_message,attempts,received_at,processed_at,created_at').eq('workspace_id',crmWorkspaceId).order('received_at',{ascending:false}).limit(50),
+   jobs:()=>sb.from('crm_integration_jobs').select('id,workspace_id,connection_id,event_id,job_type,status,attempts,max_attempts,last_error_code,last_error_message,created_at,updated_at,finished_at').eq('workspace_id',crmWorkspaceId).order('created_at',{ascending:false}).limit(50)
+  };
+  const results=await Promise.all(Object.entries(specs).map(async([key,run])=>{try{const{data,error}=await run();if(error)throw error;return[key,data||null,null]}catch(error){return[key,[],error?.message||String(error)]}}));
+  const output={ok:true,connections:[],accounts:[],events:[],jobs:[],metaEvents:[],sourceErrors:{}};
+  for(const[key,data,error]of results){output[key]=data;if(error)output.sourceErrors[key]=error;}
+  return output;
+ },
+ async saveIntegrationCredentials(provider,connectionName,config,credentials){
+  if(!sb||!authUser)return{ok:false,error:'Debes iniciar sesión en NUVORA.'};
+  if(!crmWorkspaceId)return{ok:false,error:'No hay una empresa activa seleccionada.'};
+  if(!['whatsapp_cloud','custom'].includes(provider))return{ok:false,error:'Proveedor no habilitado para credenciales manuales.'};
+  try{
+   const{data,error}=await sb.rpc('crm_save_integration_credentials',{
+    p_workspace_id:crmWorkspaceId,
+    p_provider:provider,
+    p_connection_name:connectionName,
+    p_config:config||{},
+    p_credentials:credentials||{}
+   });
+   if(error){console.warn('crm_save_integration_credentials:',error);return{ok:false,error:error.message||'No fue posible guardar las credenciales.'};}
+   return data||{ok:false,error:'Supabase no devolvió confirmación del guardado.'};
+  }catch(e){console.warn('crm_save_integration_credentials:',e);return{ok:false,error:e?.message||String(e)}}
  },
  async selectWorkspace(id){if(!crmWorkspaces.some(w=>w.workspace_id===id))return false;crmWorkspaceId=id;try{localStorage.setItem(crmWorkspaceStorageKey,id)}catch(e){}notify();return true},
  async startInstagramOAuth(){
