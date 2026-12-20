@@ -868,6 +868,61 @@ body.crm-authenticated .crm{display:grid}
 @media(max-width:900px){.agenda-layout{grid-template-columns:1fr}.agenda-day{min-height:84px}}
 @media(max-width:600px){.agenda-cards-grid{grid-template-columns:minmax(0,1fr)}.agenda-upcoming-legend{align-items:flex-start;flex-direction:column}.agenda-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.agenda-day{min-height:66px;padding:4px}.agenda-day-num{font-size:8px}.agenda-event-chip{font-size:6px;padding:3px}.agenda-month-head{align-items:flex-start;flex-wrap:wrap}.agenda-month-head select{max-width:100%}.agenda-event-row{grid-template-columns:45px minmax(0,1fr)}.agenda-event-actions{grid-column:2}.agenda-form-actions{justify-content:stretch}.agenda-form-actions button{flex:1}}
 </style>
+
+<!-- NV-08.5 · Restauración de navegación inferior móvil -->
+<style id="nuvora-mobile-bottom-nav-restore">
+@media (max-width:700px){
+  body{padding-bottom:calc(78px + env(safe-area-inset-bottom))!important;overflow-x:hidden}
+  body.crm-authenticated .crm{
+    display:grid!important;
+    width:100%!important;min-width:0!important;max-width:none!important;
+    margin:0!important;padding:8px 10px 22px!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto 1fr!important;
+    column-gap:0!important;row-gap:10px!important;
+    box-sizing:border-box!important;
+  }
+  body.crm-authenticated .crm-sidebar{display:none!important}
+  body.crm-authenticated .crm>.top{grid-column:1!important;grid-row:1!important;width:100%!important;min-width:0!important;flex-direction:column!important;align-items:stretch!important}
+  body.crm-authenticated .crm>.view{grid-column:1!important;grid-row:2!important;width:100%!important;min-width:0!important}
+  body.crm-authenticated .crm-mobile-bottom-nav{
+    display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    position:fixed!important;z-index:100!important;left:0!important;right:0!important;bottom:0!important;
+    width:100%!important;box-sizing:border-box!important;
+    padding:6px 5px calc(7px + env(safe-area-inset-bottom))!important;
+    background:rgba(7,17,29,.98)!important;border-top:1px solid #24374a!important;
+    box-shadow:0 -8px 28px rgba(0,0,0,.34)!important;backdrop-filter:blur(14px)!important;
+  }
+  body.crm-authenticated .crm-mobile-nav-item{
+    display:flex!important;min-width:0!important;min-height:48px!important;
+    flex-direction:column!important;align-items:center!important;justify-content:center!important;
+    gap:3px!important;padding:5px 2px!important;border:1px solid transparent!important;
+    border-radius:11px!important;background:#07111d!important;color:#91a2b5!important;
+  }
+  body.crm-authenticated .crm-mobile-nav-item .crm-nav-svg{width:25px!important;height:25px!important;color:#75bfe8!important}
+  body.crm-authenticated .crm-mobile-nav-item small{font-size:9px!important;line-height:1.1!important;color:inherit!important}
+  body.crm-authenticated .crm-mobile-nav-item.active{background:#0b3341!important;border-color:#1687a5!important;color:#dff9ff!important}
+  body.crm-authenticated .crm-mobile-nav-item.active .crm-nav-svg{color:#35c9ff!important}
+  body.crm-authenticated .crm-mobile-sheet-backdrop:not([hidden]){
+    display:block!important;position:fixed!important;inset:0!important;z-index:109!important;
+    background:rgba(3,10,20,.62)!important;backdrop-filter:blur(3px)!important;
+  }
+  body.crm-authenticated .crm-mobile-sheet:not([hidden]){
+    display:block!important;position:fixed!important;z-index:110!important;left:0!important;right:0!important;bottom:0!important;
+    max-height:min(86dvh,780px)!important;overflow-y:auto!important;
+    padding:18px 16px calc(20px + env(safe-area-inset-bottom))!important;
+    border-radius:26px 26px 0 0!important;background:#07111d!important;color:#e6f4ff!important;
+    border:1px solid #24374a!important;border-bottom:0!important;
+    box-shadow:0 -18px 55px rgba(0,0,0,.48)!important;
+  }
+  body.crm-authenticated .crm-mobile-sheet-head h2{color:#e6f4ff!important}
+  body.crm-authenticated .crm-mobile-sheet-head button{background:#0b2234!important;border:1px solid #29445b!important;color:#9edfff!important}
+}
+@media (min-width:701px){
+  .crm-mobile-bottom-nav,.crm-mobile-sheet-backdrop,.crm-mobile-sheet{display:none!important}
+}
+</style>
+
 </head>
 <body>
 <div class="login open" id="login">
