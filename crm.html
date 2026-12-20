@@ -823,6 +823,41 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
  #view-workorders #workOrderCards{display:none!important}
 }
 
+
+/* NUVORA 1.0 · navegación vertical lateral y acceso posterior a autenticación */
+.crm{display:none;width:min(1680px,calc(100% - 24px));max-width:none;margin:0 auto;padding:12px 0 28px;box-sizing:border-box;grid-template-columns:218px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:18px;row-gap:12px;align-items:start}
+body.crm-authenticated .crm{display:grid}
+.crm-sidebar{grid-column:1;grid-row:1 / span 2;position:sticky;top:12px;height:calc(100vh - 24px);min-height:520px;overflow-y:auto;overflow-x:hidden;padding:12px 10px;border:1px solid #172432;border-radius:18px;background:linear-gradient(180deg,#071522 0%,#050b13 100%);box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#24394a transparent}
+.crm-sidebar-brand{padding:4px 4px 14px;margin-bottom:12px;border-bottom:1px solid #172432}
+.crm-sidebar-brand .brand{width:100%;min-width:0}
+.crm-sidebar-brand .brand-logos{display:block;width:100%}
+.crm-sidebar-brand .brand-logo-somos{display:none!important}
+.crm-sidebar-brand .brand-logo-nuvora{display:block!important;width:100%;max-width:190px;max-height:76px;object-fit:contain;object-position:left center}
+.crm-sidebar-brand .brand small{font-size:7px;line-height:1.5;letter-spacing:.12em}
+.crm-sidebar-brand .session{display:flex;flex-wrap:wrap;line-height:1.5}
+.crm-sidebar .navtabs{display:flex;flex-direction:column;align-items:stretch;gap:7px;margin:0;padding:0;overflow:visible}
+.crm-sidebar .tabx{display:flex;width:100%;min-height:42px;box-sizing:border-box;align-items:center;justify-content:flex-start;gap:9px;padding:10px 11px;white-space:normal;text-align:left;border-radius:11px;font-size:8px;line-height:1.25}
+.crm-sidebar .tabx span{display:block}
+.crm-sidebar .tabx .crm-nav-svg{width:16px;height:16px;flex:0 0 16px;color:#65caff}
+.crm-sidebar .tabx.active .crm-nav-svg{color:#35c9ff}
+.crm>.top{grid-column:2;grid-row:1;min-width:0;margin:0;padding:4px 0 14px;align-items:center}
+.crm>.view{grid-column:2;grid-row:2;min-width:0;width:100%;box-sizing:border-box}
+.crm-mobile-bottom-nav,.crm-mobile-sheet-backdrop,.crm-mobile-sheet{display:none!important}
+@media(max-width:900px){
+ .crm{width:calc(100% - 16px);grid-template-columns:190px minmax(480px,1fr);column-gap:12px;padding:8px 0 20px}
+ .crm-sidebar{top:8px;height:calc(100vh - 16px);padding:10px 8px}
+ .crm-sidebar .tabx{min-height:40px;padding:9px;font-size:7px}
+ .crm>.top{align-items:flex-start;flex-direction:column;gap:10px}
+ .crm>.top .actions{width:100%;flex-wrap:wrap}
+}
+@media(max-width:520px){
+ .crm{width:max-content;min-width:100%;margin:0; padding:8px;grid-template-columns:178px minmax(480px,1fr);column-gap:10px}
+ .crm-sidebar{width:178px;height:calc(100dvh - 16px);min-height:420px;padding:9px 7px}
+ .crm-sidebar .tabx{font-size:7px;gap:7px}
+ .crm-sidebar-brand .brand-logo-nuvora{max-width:155px}
+ .crm>.top{width:100%;}
+}
+
 </style>
 <style>
 /* NV-08 Agenda operativa: separada del calendario editorial */
@@ -867,19 +902,9 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
 </div>
 
 <main class="crm">
-<header class="top">
- <div class="brand"><div class="brand-logos"><img class="brand-logo-somos" src="assets/logo-somos-software.png" alt="Somos Software"><img class="brand-logo-nuvora" src="assets/logo-nuvora-crm.png" alt="NUVORA CRM Empresarial"></div><small>CRM COMERCIAL + INTELIGENCIA · B10.9</small><div class="session" id="session"></div></div>
- <div class="actions">
-  <div class="workspace-switcher" id="workspaceSwitcher"><label for="workspaceSelect">EMPRESA</label><select id="workspaceSelect" aria-label="Empresa activa" disabled><option>Cargando empresas…</option></select></div>
-  <button class="btnx" id="export">Exportar CSV</button>
-  <button class="btnx" id="importLocal">Importar locales</button>
-  <button class="btnx primary" id="new">+ Nuevo lead</button>
-  <button class="btnx" id="logout" style="display:none">Salir</button>
-  <a class="btnx" href="index.html">Volver a .net</a>
- </div>
-</header>
-
-<nav class="navtabs" aria-label="Módulos CRM">
+<aside class="crm-sidebar" aria-label="Navegación NUVORA">
+ <div class="crm-sidebar-brand"><div class="brand"><div class="brand-logos"><img class="brand-logo-somos" src="assets/logo-somos-software.png" alt="Somos Software"><img class="brand-logo-nuvora" src="assets/logo-nuvora-crm.png" alt="NUVORA CRM Empresarial"></div><small>CRM COMERCIAL + INTELIGENCIA · B10.9</small><div class="session" id="session"></div></div></div>
+ <nav class="navtabs" aria-label="Módulos CRM">
  <button class="tabx" data-tab="executive"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5M9 21v-6h6v6"/></svg><span>CENTRO EJECUTIVO</span></button>
  <button class="tabx" data-tab="workflows"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4a2 2 0 0 1 2 2V14M14 17.5h-4a2 2 0 0 1-2-2V10"/></svg><span>WORKFLOWS</span></button>
  
@@ -899,6 +924,19 @@ body{margin:0;background:radial-gradient(circle at 80% -10%,#102c43 0,#07121f 25
  <button class="tabx" data-tab="documents"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v5h5M8 13h8M8 17h8"/></svg><span>DOCUMENTOS</span></button>
  <button class="tabx" data-tab="attribution"><svg class="crm-nav-svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 6.5v5M12 11.5 5 16.5M12 11.5l7 5"/></svg><span>ATRIBUCIÓN</span></button>
 </nav>
+</aside>
+<header class="top">
+ <div class="actions">
+  <div class="workspace-switcher" id="workspaceSwitcher"><label for="workspaceSelect">EMPRESA</label><select id="workspaceSelect" aria-label="Empresa activa" disabled><option>Cargando empresas…</option></select></div>
+  <button class="btnx" id="export">Exportar CSV</button>
+  <button class="btnx" id="importLocal">Importar locales</button>
+  <button class="btnx primary" id="new">+ Nuevo lead</button>
+  <button class="btnx" id="logout" style="display:none">Salir</button>
+  <a class="btnx" href="index.html">Volver a .net</a>
+ </div>
+</header>
+
+
 
 <!-- Navegación móvil estilo app: barra inferior + panel de todos los módulos -->
 <div class="crm-mobile-bottom-nav" id="crmMobileBottomNav" aria-label="Navegación principal">
@@ -3559,9 +3597,10 @@ if($('#calFilterPlatform'))$('#calFilterPlatform').onchange=renderCalendar;if($(
 renderWaContacts();
 waLoadConversationList();
 
-CRMStore.onStateChange=({authenticated,email,mode})=>{renderWorkspaceSelector();$('#logout').style.display=authenticated?'inline-block':'none';$('#session').innerHTML=authenticated?`<span>Sesión:</span> <b>${esc(email||'usuario')}</b>`:`<span>Modo:</span> <b>${mode==='supabase'?'Supabase':'local'}</b>`;if(authenticated){$('#loginError').classList.remove('show');$('#modeNote').textContent='Sesión activa. CRM + inteligencia comercial disponibles.';startRealtime().catch(console.warn);waCheckReception(false).catch(console.warn);waLoadConversationList().catch(console.warn)}else if(mode==='supabase')$('#modeNote').textContent='Supabase conectado. Inicia sesión o crea una cuenta.';else $('#modeNote').textContent='No se pudo conectar con Supabase.'};
+CRMStore.onStateChange=({authenticated,email,mode})=>{document.body.classList.toggle('crm-authenticated',!!authenticated);if(!authenticated)$('#login').classList.add('open');renderWorkspaceSelector();$('#logout').style.display=authenticated?'inline-block':'none';$('#session').innerHTML=authenticated?`<span>Sesión:</span> <b>${esc(email||'usuario')}</b>`:`<span>Modo:</span> <b>${mode==='supabase'?'Supabase':'local'}</b>`;if(authenticated){$('#loginError').classList.remove('show');$('#modeNote').textContent='Sesión activa. CRM + inteligencia comercial disponibles.';startRealtime().catch(console.warn);waCheckReception(false).catch(console.warn);waLoadConversationList().catch(console.warn)}else if(mode==='supabase')$('#modeNote').textContent='Supabase conectado. Inicia sesión o crea una cuenta.';else $('#modeNote').textContent='No se pudo conectar con Supabase.'};
+$('#logout').onclick=async()=>{try{await CRMStore.logout();$('#login').classList.add('open')}catch(err){console.error('Cerrar sesión:',err);showAuthError(err?.message||'No fue posible cerrar la sesión.')}};
 function showAuthError(message){const el=$('#loginError');el.textContent=message;el.classList.add('show')}function clearAuthError(){const el=$('#loginError');el.textContent='';el.classList.remove('show')}
-$('#loginForm').onsubmit=async e=>{e.preventDefault();clearAuthError();const d=Object.fromEntries(new FormData(e.currentTarget).entries());const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Validando…';try{const r=await CRMStore.login(d.email.trim(),d.password);if(!r.ok){let msg=r.error||'No fue posible iniciar sesión.';if(/email not confirmed|email_not_confirmed/i.test(msg))msg='El correo todavía no está confirmado. Revisa tu correo y confirma la cuenta antes de iniciar sesión.';if(/invalid login credentials/i.test(msg))msg='Correo o contraseña incorrectos. Si acabas de crear la cuenta, confirma primero el correo.';showAuthError(msg)}else{$('#login').classList.remove('open');await load()}}catch(err){showAuthError(err?.message||'Error inesperado al iniciar sesión.')}finally{btn.disabled=false;btn.textContent='Iniciar sesión'}};
+$('#loginForm').onsubmit=async e=>{e.preventDefault();clearAuthError();const d=Object.fromEntries(new FormData(e.currentTarget).entries());const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Validando…';try{const r=await CRMStore.login(d.email.trim(),d.password);if(!r.ok){let msg=r.error||'No fue posible iniciar sesión.';if(/email not confirmed|email_not_confirmed/i.test(msg))msg='El correo todavía no está confirmado. Revisa tu correo y confirma la cuenta antes de iniciar sesión.';if(/invalid login credentials/i.test(msg))msg='Correo o contraseña incorrectos. Si acabas de crear la cuenta, confirma primero el correo.';showAuthError(msg)}else{document.body.classList.add('crm-authenticated');$('#login').classList.remove('open');await load()}}catch(err){showAuthError(err?.message||'Error inesperado al iniciar sesión.')}finally{btn.disabled=false;btn.textContent='Iniciar sesión'}};
 document.getElementById('createAccount').addEventListener('click',ev=>{ev.preventDefault();const email=$('#loginForm input[name=email]').value.trim();const password=$('#loginForm input[name=password]').value;$('#signupEmail').value=email;$('#signupPassword').value=password;$('#signupPassword2').value='';$('#signupError').classList.remove('show');$('#signupError').textContent='';$('#signupNote').textContent='Supabase conectado. Completa los datos para crear tu cuenta.';const panel=$('#signup');panel.style.setProperty('display','grid','important');panel.classList.add('open')});
 $('#backToLogin').onclick=ev=>{ev.preventDefault();$('#signup').style.setProperty('display','none','important');$('#signup').classList.remove('open');$('#signupError').classList.remove('show')};
 $('#signupForm').onsubmit=async e=>{e.preventDefault();const email=$('#signupEmail').value.trim(),password=$('#signupPassword').value,password2=$('#signupPassword2').value,err=$('#signupError');err.classList.remove('show');err.textContent='';if(!email){err.textContent='Ingresa un correo válido.';err.classList.add('show');return}if(password.length<6){err.textContent='La contraseña debe tener al menos 6 caracteres.';err.classList.add('show');return}if(password!==password2){err.textContent='Las contraseñas no coinciden.';err.classList.add('show');return}const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Creando cuenta…';try{const r=await CRMStore.signUp(email,password);if(!r.ok){err.textContent=r.error||'No fue posible crear la cuenta.';err.classList.add('show');return}if(r.confirmed){$('#signup').style.display='none';$('#login').classList.remove('open');await load();alert('Cuenta creada y sesión iniciada correctamente.')}else{$('#signupNote').textContent='Cuenta creada. Revisa tu correo y confirma la cuenta antes de iniciar sesión.';err.textContent='Te enviamos el correo de confirmación. Revisa bandeja de entrada y spam.';err.classList.add('show')}}catch(errx){err.textContent=errx?.message||'Error inesperado al crear la cuenta.';err.classList.add('show')}finally{btn.disabled=false;btn.textContent='Crear cuenta'}};
@@ -3583,7 +3622,7 @@ document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',
 $('#modal')?.addEventListener('click',e=>{if(e.target.classList.contains('back'))closeLeadModal()});
 async function load(){const remote=await CRMStore.list();leads=(remote?.length?remote:localLeads()).map(normalize);render();if(CRMStore.authenticated){await renderSocial();await renderExecutive();await renderAttribution();quoteRowsCache=await listQuotes();salesRowsCache=await listSales();if(document.getElementById('view-sales')?.classList.contains('active'))renderSales()}}
 let realtimeChannel=null;async function startRealtime(){if(!CRMStore.authenticated||realtimeChannel)return;realtimeChannel=await CRMStore.subscribeRealtime?.(async({table})=>{if(table==='contacts'||table==='contact_activities')await renderContacts();if(table==='whatsapp_messages'){await waLoadConversationList();if(waSelectedPhone)await waLoadConversation(waSelectedPhone)}if(table==='social_publication_calendar')await renderCalendar();if(table==='crm_calendar_events'&&document.getElementById('view-agenda')?.classList.contains('active'))await renderAgenda();if(table==='social_posts'||table==='social_metrics')await renderSocial();if(table==='crm_quotes'&&document.getElementById('view-quotes')?.classList.contains('active'))await renderQuotes();if(table==='crm_catalog'&&document.getElementById('view-catalog')?.classList.contains('active'))await renderCatalog();if((table==='crm_work_orders'||table==='crm_work_order_logs')&&document.getElementById('view-workorders')?.classList.contains('active'))await renderWorkOrders();if(table==='crm_sales'&&document.getElementById('view-sales')?.classList.contains('active')){salesRowsCache=await listSales();renderSales()}});}
-try{await CRMStore.init();renderWorkspaceSelector();if(CRMStore.authenticated){$('#login').classList.remove('open');$('#signup').style.display='none'}else{$('#login').classList.add('open');$('#signup').style.display='none'}if(!CRMStore.requiresLogin)showAuthError('No se pudo conectar con Supabase. Revisa la URL, la publishable key y la conexión a Internet.')}catch(initErr){console.error(initErr);$('#login').classList.add('open');showAuthError('No se pudo inicializar Supabase: '+(initErr?.message||'error desconocido'))}await load();
+try{await CRMStore.init();document.body.classList.toggle('crm-authenticated',!!CRMStore.authenticated);renderWorkspaceSelector();if(CRMStore.authenticated){$('#login').classList.remove('open');$('#signup').style.display='none'}else{$('#login').classList.add('open');$('#signup').style.display='none'}if(!CRMStore.requiresLogin)showAuthError('No se pudo conectar con Supabase. Revisa la URL, la publishable key y la conexión a Internet.')}catch(initErr){console.error(initErr);$('#login').classList.add('open');showAuthError('No se pudo inicializar Supabase: '+(initErr?.message||'error desconocido'))}await load();
 if(CRMStore.authenticated){await startRealtime();await waCheckReception(false);await waLoadConversationList()}else{waSetReception('Inicia sesión para diagnosticar la recepción de WhatsApp')}
 </script>
 </body></html>
