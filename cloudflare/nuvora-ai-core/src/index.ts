@@ -21,6 +21,7 @@ type WorkspaceAgentConfig = {
     enabled?: boolean;
     can_use?: boolean;
     autonomy_mode?: AutonomyMode | string;
+    allowed_tools?: string[];
   }>;
   workspace_id?: string;
   company_id?: string;
@@ -61,7 +62,16 @@ function getAgentConfig(config: WorkspaceAgentConfig, agentCode: string) {
 function canPrepareActions(agentConfig: ReturnType<typeof getAgentConfig>): boolean {
   // Fail closed: a missing or unknown autonomy value never grants proposal access.
   if (!agentConfig || agentConfig.enabled !== true || agentConfig.can_use !== true) return false;
-  return agentConfig.autonomy_mode === "prepare_only";
+  return agentConfig.autonomy_mode === "prepare_only" || agentConfig.autonomy_mode === "supervised";
+}
+
+function requiredToolForAction(actionCode: string): string | null {
+  if (actionCode.startsWith("crm.")) return "crm.write";
+  if (actionCode.startsWith("whatsapp.")) return "whatsapp.send";
+  if (actionCode.startsWith("email.")) return "email.send";
+  if (actionCode.startsWith("finance.")) return "finance.approve";
+  if (actionCode.startsWith("admin.")) return "admin.manage";
+  return null;
 }
 
 function withCors(response: Response, origin?: string | null): Response {
@@ -120,6 +130,11 @@ export default {
           || title.length < 3 || title.length > 180 || description.length < 1 || description.length > 4000
           || !/^[a-z][a-z0-9_.-]{1,79}$/.test(action_code) || JSON.stringify(preview ?? {}).length > 16000) {
           return withCors(jsonError("INVALID_INPUT", "Datos de propuesta inválidos o demasiado extensos.", 400), origin);
+        }
+        const requiredTool = requiredToolForAction(action_code);
+        const allowedTools = Array.isArray(agentConfig?.allowed_tools) ? agentConfig.allowed_tools : [];
+        if (!requiredTool || !allowedTools.includes(requiredTool)) {
+          return withCors(jsonError("AGENT_TOOL_NOT_ALLOWED", "El agente no tiene autorizada la herramienta necesaria para esta acción.", 403), origin);
         }
         rpcName = "nuvora_ai_action_proposal_create";
         rpcArgs = { p_workspace_id: workspaceId, p_agent_code: agent_code, p_action_code: action_code, p_title: title, p_description: description, p_preview: preview ?? {} };
