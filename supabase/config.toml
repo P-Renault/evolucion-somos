@@ -1,16 +1,5 @@
-[functions.whatsapp-webhook]
+[functions.crm-integration-webhook]
 verify_jwt = false
 
-[functions.meta-instagram-webhook]
-verify_jwt = false
-
-[functions.meta-oauth-callback]
-verify_jwt = false
-[functions.meta-facebook-oauth-callback]
-verify_jwt = false
-
-[functions.meta-facebook-oauth-start]
-verify_jwt = true
-
-[functions.sm-publication-worker]
+[functions.crm-integration-worker]
 verify_jwt = false
