@@ -1,4 +1,4 @@
-name = "nuvora-ai-core"
+name = "nuvora-ai-core-dev"
 main = "src/index.ts"
 compatibility_date = "2026-12-20"
 compatibility_flags = ["nodejs_compat"]
@@ -6,7 +6,7 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 SUPABASE_URL = "https://yhfwuipuhavhngubmxxm.supabase.co"
 AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
-ENVIRONMENT = "production"
+ENVIRONMENT = "development"
 
 [ai]
 binding = "AI"
