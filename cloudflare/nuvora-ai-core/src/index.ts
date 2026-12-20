@@ -61,7 +61,7 @@ function getAgentConfig(config: WorkspaceAgentConfig, agentCode: string) {
 function canPrepareActions(agentConfig: ReturnType<typeof getAgentConfig>): boolean {
   // Fail closed: a missing or unknown autonomy value never grants proposal access.
   if (!agentConfig || agentConfig.enabled !== true || agentConfig.can_use !== true) return false;
-  return agentConfig.autonomy_mode === "prepare_only" || agentConfig.autonomy_mode === "supervised";
+  return agentConfig.autonomy_mode === "prepare_only";
 }
 
 function withCors(response: Response, origin?: string | null): Response {
@@ -193,9 +193,7 @@ export default {
     const internal: InternalChatInput = {
       workspace_id: input.workspace_id,
       agent_id: agentId,
-      autonomy_mode: getAgentConfig(config, agentId)?.autonomy_mode === "prepare_only"
-        ? "prepare_only"
-        : getAgentConfig(config, agentId)?.autonomy_mode === "supervised" ? "supervised" : "read_only",
+      autonomy_mode: getAgentConfig(config, agentId)?.autonomy_mode === "prepare_only" ? "prepare_only" : "read_only",
       conversation_id: input.conversation_id,
       message: input.message,
       user_id: authorization.user.id,
