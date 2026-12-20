@@ -193,7 +193,7 @@ export default {
     const internal: InternalChatInput = {
       workspace_id: input.workspace_id,
       agent_id: agentId,
-      autonomy_mode: getAgentConfig(config, agentId)?.autonomy_mode === "prepare_only" ? "prepare_only" : "read_only",
+      autonomy_mode: getAgentConfig(config, agentId)?.autonomy_mode === "supervised" ? "supervised" : getAgentConfig(config, agentId)?.autonomy_mode === "prepare_only" ? "prepare_only" : "read_only",
       conversation_id: input.conversation_id,
       message: input.message,
       user_id: authorization.user.id,
