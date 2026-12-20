@@ -32,6 +32,19 @@ export default {
     if (request.method === "GET" && url.pathname === "/health") {
       return withCors(Response.json({ service: "nuvora-ai-core", status: "ok", version: "0.1.0" }), origin);
     }
+    if (request.method === "GET" && (url.pathname === "/v1/conversations" || /^\/v1\/conversations\/[0-9a-f-]+\/messages$/i.test(url.pathname))) {
+      const workspaceId = url.searchParams.get("workspace_id") || "";
+      if (!isUuid(workspaceId)) return withCors(jsonError("INVALID_INPUT", "workspace_id debe ser UUID.", 400), origin);
+      const authorization = await authenticateAndAuthorize(request, env, workspaceId);
+      if ("response" in authorization) return withCors(authorization.response, origin);
+      const durableId = env.NUVORA_AGENT.idFromName(`${workspaceId}:coordinator`);
+      const stub = env.NUVORA_AGENT.get(durableId);
+      const internalUrl = new URL(request.url);
+      internalUrl.pathname = url.pathname.replace("/v1", "");
+      internalUrl.searchParams.set("user_id", authorization.user.id);
+      const result = await stub.fetch(internalUrl.toString(), { method: "GET" });
+      return withCors(result, origin);
+    }
     if (request.method !== "POST" || url.pathname !== "/v1/chat") {
       return withCors(jsonError("NOT_FOUND", "Ruta no encontrada.", 404), origin);
     }
