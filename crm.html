@@ -1054,7 +1054,7 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
   <div style="color:#18c8f4;font-size:8px;font-weight:900;letter-spacing:.18em">SOMOS SOFTWARE · B10.7</div>
   <h1>Acceso al CRM</h1>
   <p>CRM privado de Somos Software. Inicia sesión con tu usuario de Supabase. La sesión queda persistente en este dispositivo.</p>
-  <form id="loginForm">
+  <form id="loginForm" method="post" action="#" onsubmit="event.preventDefault();">
    <label>CORREO</label><input type="email" name="email" autocomplete="username" required>
    <label>CONTRASEÑA</label><input type="password" name="password" autocomplete="current-password" required>
    <div class="login-error" id="loginError"></div>
@@ -1071,7 +1071,7 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
   <div style="color:#18c8f4;font-size:8px;font-weight:900;letter-spacing:.18em">SOMOS SOFTWARE · B10.7</div>
   <h1>Crear cuenta</h1>
   <p>Crea tu usuario de acceso al CRM. Supabase enviará un correo de confirmación si las confirmaciones de email están activadas.</p>
-  <form id="signupForm">
+  <form id="signupForm" method="post" action="#" onsubmit="event.preventDefault();">
    <label>CORREO</label><input id="signupEmail" type="email" autocomplete="email" required>
    <label>CONTRASEÑA</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="6" required>
    <label>CONFIRMAR CONTRASEÑA</label><input id="signupPassword2" type="password" autocomplete="new-password" minlength="6" required>
