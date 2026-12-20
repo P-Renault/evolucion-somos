@@ -212,7 +212,8 @@ export default {
       conversation_id: input.conversation_id,
       message: input.message,
       user_id: authorization.user.id,
-      access_token: (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "")
+      access_token: (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""),
+      enabled_agent_ids: [...usableAgentIds(config)]
     };
     const agentResponse = await stub.fetch("https://nuvora-agent/chat", {
       method: "POST",

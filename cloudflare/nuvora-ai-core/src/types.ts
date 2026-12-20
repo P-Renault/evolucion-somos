@@ -23,4 +23,5 @@ export interface ChatInput {
 export interface InternalChatInput extends ChatInput {
   user_id: string;
   access_token: string;
+  enabled_agent_ids?: string[];
 }
