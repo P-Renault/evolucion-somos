@@ -1738,7 +1738,7 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
  <div class="module-toolbar report-toolbar"><div><div class="module-kicker">NV-02 · CATÁLOGO COMERCIAL</div><h2>Productos y servicios</h2><div class="module-note">Administra un catálogo único para reutilizar productos, servicios, precios e impuestos en tus cotizaciones.</div></div><div class="report-controls"><button class="btnx primary" id="catalogNew" type="button">+ Nuevo ítem</button><button class="btnx" id="catalogRefresh" type="button">Actualizar</button></div></div>
  <div class="catalog-kpis" id="catalogKpis"></div>
  <div class="catalog-toolbar"><input id="catalogSearch" placeholder="Buscar nombre, SKU o descripción"><select id="catalogType"><option value="">Todos los tipos</option><option value="producto">Productos</option><option value="servicio">Servicios</option></select><select id="catalogState"><option value="active">Activos</option><option value="all">Todos</option><option value="inactive">Inactivos</option></select><select id="catalogCategory"><option value="">Todas las categorías</option></select></div>
- <section class="intel-panel"><h3>Catálogo maestro</h3><div class="catalog-table-wrap"><table class="intel-table catalog-table"><thead><tr><th>SKU</th><th>Nombre</th><th>Tipo</th><th>Categoría</th><th>Precio neto</th><th>IVA</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="catalogRows"></tbody></table></div></section>
+ <section class="intel-panel catalog-master-panel"><div class="catalog-master-head"><div><h3>Catálogo maestro</h3><p class="muted-note">Productos y servicios organizados en tarjetas para consultar rápidamente su información comercial.</p></div><span class="tag" id="catalogResultCount">0 ítems</span></div><div class="catalog-product-grid" id="catalogProductCards"></div><div class="catalog-table-wrap" hidden><table class="intel-table catalog-table"><thead><tr><th>SKU</th><th>Nombre</th><th>Tipo</th><th>Categoría</th><th>Precio neto</th><th>IVA</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="catalogRows"></tbody></table></div></section>
 </section>
 
 <div class="modal" id="catalogModal"><div class="back" data-catalog-close></div><div class="panel"><button class="close" data-catalog-close>×</button><div class="module-kicker">NV-02 · FICHA DE CATÁLOGO</div><h2 id="catalogModalTitle">Nuevo producto / servicio</h2><form id="catalogForm"><div class="catalog-form-grid">
@@ -2346,7 +2346,7 @@ async function renderCalendar(){
  const summary={Borrador:allRows.filter(x=>x.status==='Borrador').length,Planificada:allRows.filter(x=>x.status==='Planificada').length,Publicada:allRows.filter(x=>x.status==='Publicada').length,Cancelada:allRows.filter(x=>x.status==='Cancelada').length};
  $('#calendarSummary').innerHTML=Object.entries(summary).map(([k,v])=>`<span class="tag">${k}: ${v}</span>`).join('');
  const first=new Date(y,m,1),offset=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),prevDays=new Date(y,m,0).getDate();
- const cells=[];
+ const cells=['<div class="calendar-weekday">Lun</div>','<div class="calendar-weekday">Mar</div>','<div class="calendar-weekday">Mié</div>','<div class="calendar-weekday">Jue</div>','<div class="calendar-weekday">Vie</div>','<div class="calendar-weekday">Sáb</div>','<div class="calendar-weekday">Dom</div>'];
  for(let i=0;i<42;i++){
   const d=i-offset+1;let day=d,muted=false,dt;
   if(d<1){day=prevDays+d;muted=true;dt=new Date(y,m-1,day)}
@@ -2356,7 +2356,7 @@ async function renderCalendar(){
   const items=rows.filter(r=>r.scheduled_at&&new Intl.DateTimeFormat('en-CA',{timeZone:r.scheduled_timezone||'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.scheduled_at))===key);
   const today=new Date().toISOString().slice(0,10);
   const popup=items.length?`<div class="calendar-day-popup"><strong>${items.length} ${items.length===1?'publicación':'publicaciones'} · ${key}</strong>${items.map(x=>`<div class="calendar-popup-card"><div class="calendar-popup-card-head"><b>${esc(x.title||x.content_type||'Publicación sin título')}</b><span>${esc(x.status||'Planificada')}</span></div><div class="calendar-popup-card-meta">${esc(x.scheduled_at?new Date(x.scheduled_at).toLocaleTimeString('es-CL',{timeZone:x.scheduled_timezone||'America/Santiago',hour:'2-digit',minute:'2-digit'}):'Hora no definida')} · ${esc(x.platform||'Canal no definido')} · ${esc(x.content_type||'Post')}</div>${x.caption?`<p>${esc(x.caption)}</p>`:'<p class="calendar-popup-empty">Sin descripción de publicación.</p>'}<button type="button" class="calendar-popup-item" data-calendar-open="${esc(x.id)}">Ver tarjeta de publicación</button></div>`).join('')}</div>`:''; 
-  cells.push(`<div class="calendar-day ${muted?'muted':''} ${key===today?'today':''} ${items.length?'has-publications':''}" data-calendar-day="${key}" ${items.length?`data-calendar-target="${esc(items[0].id)}" tabindex="0" role="button" aria-label="Ver publicaciones del ${key}"`:''}><div class="calendar-day-num">${day}</div>${items.map(x=>`<span class="calendar-event" title="${esc(x.title||'Publicación')}"><b>${esc(x.title||x.content_type||'Publicación')}</b><small>${esc(x.status||'Planificada')}</small></span>`).join('')}${popup}</div>`);
+  cells.push(`<div class="calendar-day ${muted?'muted':''} ${key===today?'today':''} ${items.length?'has-publications':''}" data-calendar-day="${key}" ${items.length?`data-calendar-target="${esc(items[0].id)}" tabindex="0" role="button" aria-label="Ver publicaciones del ${key}"`:''}><div class="calendar-day-num">${day}</div>${items.map(x=>`<button type="button" class="calendar-event" data-calendar-open="${esc(x.id)}" title="${esc(x.title||'Publicación')}"><b>${esc(x.title||x.content_type||'Publicación')}</b><small>${esc(x.scheduled_at?new Date(x.scheduled_at).toLocaleTimeString('es-CL',{timeZone:x.scheduled_timezone||'America/Santiago',hour:'2-digit',minute:'2-digit'}):'Hora sin definir')} · ${esc(x.status||'Planificada')}</small></button>`).join('')}${popup}</div>`);
  }
  $('#calendarGrid').innerHTML=cells.join('');
  const cards=$('#calendarPublicationCards');
@@ -2970,7 +2970,30 @@ async function convertQuoteToSale(id){alert('La conversión manual fue deshabili
 
 let catalogRowsCache=[];let catalogEditingId=null;
 const catalogMoney=v=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(Number(v||0));
-async function renderCatalog(){catalogRowsCache=await CRMStore.listCatalog?.()||[];const q=($('#catalogSearch')?.value||'').toLowerCase().trim(),type=$('#catalogType')?.value||'',state=$('#catalogState')?.value||'active',cat=$('#catalogCategory')?.value||'';const cats=[...new Set(catalogRowsCache.map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));const ce=$('#catalogCategory');if(ce){const old=ce.value;ce.innerHTML='<option value="">Todas las categorías</option>'+cats.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');ce.value=cats.includes(old)?old:''}let rows=catalogRowsCache.filter(x=>(state==='all'||(state==='active'?x.is_active:x.is_active===false))&&(!type||x.item_type===type)&&(!cat||x.category===cat)&&(!q||[x.sku,x.name,x.description,x.category].join(' ').toLowerCase().includes(q)));const active=catalogRowsCache.filter(x=>x.is_active),products=active.filter(x=>x.item_type==='producto').length,services=active.filter(x=>x.item_type==='servicio').length;$('#catalogKpis').innerHTML=[[catalogRowsCache.length,'TOTAL ÍTEMS'],[active.length,'ACTIVOS'],[products,'PRODUCTOS'],[services,'SERVICIOS']].map(x=>`<div class="catalog-kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');$('#catalogRows').innerHTML=rows.map(x=>`<tr><td data-label="SKU">${esc(x.sku||'—')}</td><td data-label="Nombre"><b>${esc(x.name)}</b><span class="catalog-description">${esc(x.description||'Sin descripción')}</span></td><td data-label="Tipo">${x.item_type==='producto'?'Producto':'Servicio'}</td><td data-label="Categoría">${esc(x.category||'—')}</td><td data-label="Precio neto" class="catalog-price">${catalogMoney(x.unit_price)}</td><td data-label="IVA">${Number(x.tax_rate??19)}%</td><td data-label="Estado"><span class="catalog-badge ${x.is_active?'':'off'}">${x.is_active?'Activo':'Inactivo'}</span></td><td data-label="Acciones"><div class="quote-actions"><button class="btnx" data-catalog-edit="${esc(x.id)}">Editar</button><button class="btnx" data-catalog-toggle="${esc(x.id)}">${x.is_active?'Desactivar':'Activar'}</button></div></td></tr>`).join('')||'<tr><td colspan="8">No hay ítems para los filtros seleccionados.</td></tr>';$('#catalogRows').querySelectorAll('[data-catalog-edit]').forEach(b=>b.onclick=()=>openCatalogModal(b.dataset.catalogEdit));$('#catalogRows').querySelectorAll('[data-catalog-toggle]').forEach(b=>b.onclick=async()=>{const x=catalogRowsCache.find(z=>z.id===b.dataset.catalogToggle);if(!x)return;const r=await CRMStore.updateCatalog(x.id,{is_active:!x.is_active});if(!r){alert('No fue posible actualizar el estado del ítem.');return}await renderCatalog()})}
+async function renderCatalog(){
+ catalogRowsCache=await CRMStore.listCatalog?.()||[];
+ const q=($('#catalogSearch')?.value||'').toLowerCase().trim(),type=$('#catalogType')?.value||'',state=$('#catalogState')?.value||'active',cat=$('#catalogCategory')?.value||'';
+ const cats=[...new Set(catalogRowsCache.map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+ const ce=$('#catalogCategory');if(ce){const old=ce.value;ce.innerHTML='<option value="">Todas las categorías</option>'+cats.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');ce.value=cats.includes(old)?old:''}
+ const rows=catalogRowsCache.filter(x=>(state==='all'||(state==='active'?x.is_active:x.is_active===false))&&(!type||x.item_type===type)&&(!cat||x.category===cat)&&(!q||[x.sku,x.name,x.description,x.category].join(' ').toLowerCase().includes(q)));
+ const active=catalogRowsCache.filter(x=>x.is_active),products=active.filter(x=>x.item_type==='producto').length,services=active.filter(x=>x.item_type==='servicio').length;
+ $('#catalogKpis').innerHTML=[[catalogRowsCache.length,'TOTAL ÍTEMS'],[active.length,'ACTIVOS'],[products,'PRODUCTOS'],[services,'SERVICIOS']].map(x=>`<div class="catalog-kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ const cards=$('#catalogProductCards');if(cards){
+  $('#catalogResultCount').textContent=`${rows.length} ${rows.length===1?'ítem':'ítems'}`;
+  cards.innerHTML=rows.map(x=>`<article class="catalog-product-card">
+   <div class="catalog-product-card-head"><span class="catalog-product-icon">${x.item_type==='producto'?'▣':'✦'}</span><span class="catalog-badge ${x.is_active?'':'off'}">${x.is_active?'Activo':'Inactivo'}</span></div>
+   <div class="catalog-product-kicker">${esc(x.item_type==='producto'?'PRODUCTO':'SERVICIO')} · ${esc(x.sku||'SIN SKU')}</div>
+   <h4>${esc(x.name)}</h4>
+   <p class="catalog-product-description">${esc(x.description||'Sin descripción registrada.')}</p>
+   <div class="catalog-product-meta"><span>${esc(x.category||'Sin categoría')}</span><span>IVA ${Number(x.tax_rate??19)}%</span><span>${esc(x.unit||'unidad')}</span></div>
+   <div class="catalog-product-price"><small>PRECIO NETO</small><strong>${catalogMoney(x.unit_price)}</strong></div>
+   <div class="catalog-product-actions"><button class="btnx" data-catalog-edit="${esc(x.id)}">Editar</button><button class="btnx ${x.is_active?'':'primary'}" data-catalog-toggle="${esc(x.id)}">${x.is_active?'Desactivar':'Activar'}</button></div>
+  </article>`).join('')||'<div class="catalog-empty-state">No hay productos o servicios para los filtros seleccionados.</div>';
+ }
+ $('#catalogRows').innerHTML=rows.map(x=>`<tr><td data-label="SKU">${esc(x.sku||'—')}</td><td data-label="Nombre"><b>${esc(x.name)}</b><span class="catalog-description">${esc(x.description||'Sin descripción')}</span></td><td data-label="Tipo">${x.item_type==='producto'?'Producto':'Servicio'}</td><td data-label="Categoría">${esc(x.category||'—')}</td><td data-label="Precio neto" class="catalog-price">${catalogMoney(x.unit_price)}</td><td data-label="IVA">${Number(x.tax_rate??19)}%</td><td data-label="Estado"><span class="catalog-badge ${x.is_active?'':'off'}">${x.is_active?'Activo':'Inactivo'}</span></td><td data-label="Acciones"><div class="quote-actions"><button class="btnx" data-catalog-edit="${esc(x.id)}">Editar</button><button class="btnx" data-catalog-toggle="${esc(x.id)}">${x.is_active?'Desactivar':'Activar'}</button></div></td></tr>`).join('')||'<tr><td colspan="8">No hay ítems para los filtros seleccionados.</td></tr>';
+ document.querySelectorAll('#catalogProductCards [data-catalog-edit],#catalogRows [data-catalog-edit]').forEach(b=>b.onclick=()=>openCatalogModal(b.dataset.catalogEdit));
+ document.querySelectorAll('#catalogProductCards [data-catalog-toggle],#catalogRows [data-catalog-toggle]').forEach(b=>b.onclick=async()=>{const x=catalogRowsCache.find(z=>z.id===b.dataset.catalogToggle);if(!x)return;const r=await CRMStore.updateCatalog(x.id,{is_active:!x.is_active});if(!r){alert('No fue posible actualizar el estado del ítem.');return}await renderCatalog()});
+}
 function openCatalogModal(id=''){catalogEditingId=id||null;const f=$('#catalogForm');f.reset();$('#catalogModalTitle').textContent=id?'Editar ítem':'Nuevo producto / servicio';const x=id?catalogRowsCache.find(z=>z.id===id):null;if(id&&!x)return;for(const k of ['sku','item_type','name','category','unit','description','unit_price','unit_cost','tax_rate','is_active'])if(f.elements[k])f.elements[k].value=x?.[k]??({item_type:'servicio',unit:'unidad',unit_price:0,unit_cost:0,tax_rate:19,is_active:true}[k]??'');$('#catalogModal').classList.add('open')}
 function closeCatalogModal(){$('#catalogModal')?.classList.remove('open')}
 async function saveCatalog(e){e.preventDefault();const f=e.currentTarget,p={sku:f.elements.sku.value.trim()||null,item_type:f.elements.item_type.value,name:f.elements.name.value.trim(),category:f.elements.category.value.trim()||null,unit:f.elements.unit.value.trim()||'unidad',description:f.elements.description.value.trim()||null,unit_price:Number(f.elements.unit_price.value),unit_cost:Number(f.elements.unit_cost.value||0),tax_rate:Number(f.elements.tax_rate.value),is_active:f.elements.is_active.value==='true'};if(!p.name||!Number.isFinite(p.unit_price)||p.unit_price<0||!Number.isFinite(p.unit_cost)||p.unit_cost<0||!Number.isFinite(p.tax_rate)||p.tax_rate<0||p.tax_rate>100){alert('Revisa nombre, precios e IVA.');return}const saved=catalogEditingId?await CRMStore.updateCatalog(catalogEditingId,p):await CRMStore.saveCatalog(p);if(!saved){alert('No fue posible guardar el ítem. Revisa la migración NV-02 y los permisos RLS.');return}closeCatalogModal();await renderCatalog()}
@@ -3463,8 +3486,14 @@ body.crm-authenticated #view-integrations .integration-section-title{
 .nuvora-ai-chat-head{align-items:flex-start;gap:14px;flex-wrap:wrap}
 .nuvora-ai-chat-heading{display:flex;flex-direction:column;gap:5px;min-width:220px;flex:1}
 .nuvora-ai-agent-label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#8da5b8;font-weight:700;margin-top:5px}
-.nuvora-ai-agent-select{width:min(100%,420px);min-height:42px;padding:9px 13px;border-radius:10px;border:1px solid rgba(76,174,216,.34);background:#071522;color:#e7f5ff;font-size:14px;font-weight:600;outline:none}
-.nuvora-ai-agent-select:focus{border-color:#22b8df;box-shadow:0 0 0 3px rgba(34,184,223,.12)}
+/* Selector de agente: lenguaje visual NUVORA */
+.nuvora-ai-agent-label{display:block;margin:9px 0 6px;color:#8fb4c8;font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase}
+.nuvora-ai-agent-select{appearance:none;-webkit-appearance:none;width:min(100%,420px);min-height:44px;padding:10px 42px 10px 14px;border-radius:11px;border:1px solid rgba(48,190,220,.38);background-color:#071a2a;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237bd9ec' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;color:#e8f8ff;font-size:13px;font-weight:700;letter-spacing:.01em;outline:none;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.025);transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}
+.nuvora-ai-agent-select:hover{border-color:rgba(37,199,224,.72);background-color:#0a2234}
+.nuvora-ai-agent-select:focus-visible{border-color:#25c7e0;box-shadow:0 0 0 3px rgba(37,199,224,.16),0 0 18px rgba(37,199,224,.08)}
+.nuvora-ai-agent-select option{background:#071a2a;color:#e8f8ff;font-weight:600}
+.nuvora-ai-agent-select:disabled{opacity:.65;cursor:not-allowed}
+@media(max-width:700px){.nuvora-ai-agent-select{width:100%;max-width:100%}}
 .nuvora-ai-chat-tools{display:flex;align-items:flex-end;flex-direction:column;gap:8px}
 .nuvora-ai-admin-toggle,.nuvora-ai-admin-secondary{border:1px solid rgba(76,174,216,.32);background:rgba(12,105,139,.18);color:#bceeff;border-radius:9px;padding:9px 12px;font-weight:700;cursor:pointer}
 .nuvora-ai-admin-toggle:hover,.nuvora-ai-admin-secondary:hover{background:rgba(12,135,170,.28)}
@@ -3516,6 +3545,92 @@ body.crm-authenticated #view-integrations .integration-section-title{
  .nuvora-ai-admin-head-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
  #nuvoraAiAdminToggle{width:100%}
 }
+</style>
+<style id="nuvora-catalog-cards-calendar-restoration">
+
+/* NV-CATALOG-CARDS-01 · catálogo visual en tarjetas de escritorio y móvil */
+#view-catalog .catalog-master-panel{width:100%;min-width:0}
+#view-catalog .catalog-master-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+#view-catalog .catalog-master-head h3{margin:0 0 5px}
+#view-catalog .catalog-master-head .muted-note{margin:0}
+#view-catalog .catalog-product-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+#view-catalog .catalog-product-card{display:flex;flex-direction:column;min-width:0;padding:16px;border:1px solid #20394b;border-radius:16px;background:linear-gradient(150deg,#0b1d2b,#07131f 75%);box-shadow:0 8px 22px rgba(0,0,0,.16);transition:border-color .18s,transform .18s,box-shadow .18s}
+#view-catalog .catalog-product-card:hover{border-color:#167f9c;transform:translateY(-2px);box-shadow:0 12px 28px rgba(0,0,0,.24)}
+#view-catalog .catalog-product-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#view-catalog .catalog-product-icon{display:grid;place-items:center;width:36px;height:36px;border:1px solid #17627a;border-radius:11px;background:#0b2a3a;color:#55d9f2;font-size:20px}
+#view-catalog .catalog-product-kicker{margin-top:13px;color:#75a9bd;font-size:8px;font-weight:900;letter-spacing:.11em}
+#view-catalog .catalog-product-card h4{margin:6px 0 8px;color:#eff8ff;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+#view-catalog .catalog-product-description{color:#a9bdcc;font-size:11px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;min-height:5.5em}
+#view-catalog .catalog-product-meta{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#view-catalog .catalog-product-meta span{padding:5px 8px;border:1px solid #20394b;border-radius:20px;background:#0a1c2a;color:#9db7c8;font-size:8px}
+#view-catalog .catalog-product-price{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;margin-top:auto;padding:12px 0;border-top:1px solid #1b3040}
+#view-catalog .catalog-product-price small{color:#7896a9;font-size:8px;font-weight:900;letter-spacing:.09em}
+#view-catalog .catalog-product-price strong{color:#9deaff;font-size:18px}
+#view-catalog .catalog-product-actions{display:flex;gap:8px;flex-wrap:wrap}
+#view-catalog .catalog-product-actions .btnx{flex:1;min-width:90px}
+#view-catalog .catalog-empty-state{grid-column:1/-1;padding:28px;border:1px dashed #29475b;border-radius:14px;color:#8fa8ba;text-align:center}
+#view-calendar .calendar-grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+#view-calendar .calendar-weekday{padding:9px 6px;background:#0b2030;border-right:1px solid var(--crm-line);border-bottom:1px solid var(--crm-line);color:#8fb7c9;text-align:center;font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+#view-calendar .calendar-weekday:nth-child(7n){border-right:0}
+#view-calendar .calendar-day{min-height:112px}
+#view-calendar .calendar-event{display:block;width:100%;margin-top:5px;padding:5px 6px;border:1px solid #18546a;border-radius:7px;background:#0b3341;color:#dff9ff;text-align:left;cursor:pointer;white-space:normal;overflow:hidden}
+#view-calendar .calendar-event:hover,#view-calendar .calendar-event:focus-visible{background:#10506a;border-color:#27c4e8;outline:none}
+#view-calendar .calendar-event b{display:block;font-size:8px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+#view-calendar .calendar-event small{display:block;margin-top:3px;color:#8ee8fa;font-size:7px;line-height:1.3;white-space:normal}
+#view-calendar .calendar-day-popup{pointer-events:auto}
+@media(max-width:1050px){#view-catalog .catalog-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+ #view-catalog .catalog-product-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ #view-catalog .catalog-product-card{padding:13px}
+ #view-calendar>.intel-panel{width:100%!important;max-width:none!important}
+ #view-calendar .calendar-day{min-height:88px!important;padding:4px 2px!important}
+ #view-calendar .calendar-weekday{padding:7px 1px;font-size:7px}
+ #view-calendar .calendar-event{padding:3px 2px;margin-top:3px}
+ #view-calendar .calendar-event b{font-size:7px}
+ #view-calendar .calendar-event small{font-size:6px}
+}
+
+
+/* NV-CATALOG-CALENDAR-UX-02 · refuerzo visual escritorio y responsive */
+@media(min-width:1051px){
+  body.crm-authenticated #view-catalog .catalog-product-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important;width:100%!important}
+  body.crm-authenticated #view-catalog .catalog-table-wrap{display:none!important}
+  body.crm-authenticated #view-calendar{width:100%!important;max-width:none!important}
+  body.crm-authenticated #view-calendar>.intel-panel:first-child{width:100%!important;max-width:none!important;box-sizing:border-box!important}
+  body.crm-authenticated #view-calendar .calendar-grid{width:100%!important;grid-template-columns:repeat(7,minmax(0,1fr))!important}
+}
+body.crm-authenticated #view-catalog .catalog-product-card{min-height:100%;box-sizing:border-box}
+body.crm-authenticated #view-catalog .catalog-product-card h4{font-size:15px;line-height:1.4}
+body.crm-authenticated #view-catalog .catalog-product-description{min-height:5.5em}
+body.crm-authenticated #view-catalog .catalog-product-actions{margin-top:10px}
+body.crm-authenticated #view-calendar{width:100%;max-width:none;min-width:0}
+body.crm-authenticated #view-calendar>.intel-panel:first-child{width:100%;max-width:none;box-sizing:border-box}
+body.crm-authenticated #view-calendar .calendar-grid{width:100%;min-width:0;grid-template-columns:repeat(7,minmax(0,1fr));}
+body.crm-authenticated #view-calendar .calendar-day{position:relative;min-width:0;overflow:visible;}
+body.crm-authenticated #view-calendar .calendar-event{display:block;width:100%;min-width:0;box-sizing:border-box;text-align:left;}
+body.crm-authenticated #view-calendar .calendar-event b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+body.crm-authenticated #view-calendar .calendar-day-popup{display:none;pointer-events:auto;}
+body.crm-authenticated #view-calendar .calendar-day.has-publications:hover>.calendar-day-popup,
+body.crm-authenticated #view-calendar .calendar-day.has-publications:focus-within>.calendar-day-popup{display:block;}
+body.crm-authenticated #view-calendar .calendar-popup-card{padding:9px;margin-top:7px;border:1px solid #24485c;border-radius:9px;background:#0a1a28;}
+body.crm-authenticated #view-calendar .calendar-popup-card p{font-size:10px;line-height:1.45;color:#a9bdcc;margin:6px 0;max-height:4.4em;overflow:hidden;}
+body.crm-authenticated #view-calendar .calendar-popup-item{display:block;width:100%;margin-top:6px;padding:7px 9px;border:1px solid #17647c;border-radius:8px;background:#0b3547;color:#c9f5ff;text-align:center;cursor:pointer;font-size:10px;font-weight:800;}
+body.crm-authenticated #view-calendar .calendar-day-popup{max-height:min(440px,70vh);overflow-y:auto;}
+@media(max-width:1050px){
+ body.crm-authenticated #view-catalog .catalog-product-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+ body.crm-authenticated #view-catalog .catalog-table-wrap{display:none!important}
+}
+@media(max-width:700px){
+ body.crm-authenticated #view-catalog .catalog-product-grid{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ body.crm-authenticated #view-catalog .catalog-product-card{padding:14px}
+ body.crm-authenticated #view-calendar{width:100vw!important;max-width:100vw!important;margin-left:calc(50% - 50vw)!important;margin-right:calc(50% - 50vw)!important}
+ body.crm-authenticated #view-calendar>.intel-panel:first-child{width:100%!important;max-width:none!important;padding:8px!important;border-radius:0!important;border-left:0!important;border-right:0!important}
+ body.crm-authenticated #view-calendar .calendar-grid{width:100%!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;border-radius:0!important}
+ body.crm-authenticated #view-calendar .calendar-day{min-width:0;min-height:82px!important;padding:4px 2px!important}
+ body.crm-authenticated #view-calendar .calendar-day-popup{position:fixed!important;left:10px!important;right:10px!important;top:auto!important;bottom:calc(74px + env(safe-area-inset-bottom))!important;width:auto!important;max-height:45vh!important;z-index:10000!important}
+ body.crm-authenticated #view-calendar .calendar-day.has-publications:focus-within>.calendar-day-popup{display:block!important}
+}
+
 </style>
 </head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){
@@ -4358,7 +4473,7 @@ function nuvoraAiRenderMessages(rows){if(!nuvoraAiEls.messages)return;if(!rows?.
 async function nuvoraAiCredentials(){const client=window.__SOMOS_SUPABASE_CLIENT__;if(!client)throw new Error('No se encontró la sesión de Supabase del CRM.');const{data,error}=await client.auth.getSession();if(error)throw error;const token=data?.session?.access_token;if(!token)throw new Error('La sesión expiró. Inicia sesión nuevamente en NUVORA.');const workspaceId=CRMStore.getWorkspaceId();if(!workspaceId)throw new Error('No hay una empresa activa seleccionada.');return{token,workspaceId};}
 async function nuvoraAiRequest(path,{method='GET',body}={}){const{token,workspaceId}=await nuvoraAiCredentials();const url=new URL(path,NUVORA_AI_ENDPOINT);url.searchParams.set('workspace_id',workspaceId);const response=await fetch(url.toString(),{method,headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify({...body,workspace_id:workspaceId})}:{})});let data;try{data=await response.json()}catch{throw new Error('El servicio IA devolvió una respuesta no válida.')}if(!response.ok)throw new Error(data?.error?.message||`Error del servicio IA (${response.status}).`);return data;}
 async function nuvoraAiSupabaseRpc(name,args){const client=window.__SOMOS_SUPABASE_CLIENT__;if(!client)throw new Error('No se encontró el cliente Supabase del CRM.');const{data,error}=await client.rpc(name,args);if(error)throw error;return data;}
-async function nuvoraAiLoadAgents(){if(!nuvoraAiEls.agentSelect)return;try{const data=await nuvoraAiRequest('/v1/agents');const agents=Array.isArray(data.agents)?data.agents:[];if(!agents.length){nuvoraAiSelectedAgent='';nuvoraAiEls.agentSelect.innerHTML='<option value="" disabled selected>No hay agentes habilitados</option>';nuvoraAiEls.status.textContent='No hay agentes habilitados o autorizados para esta empresa.';nuvoraAiUpdateAgentContext();return;}nuvoraAiEls.agentSelect.innerHTML=agents.map(a=>`<option value="${nuvoraAiEscape(a.id)}">${nuvoraAiEscape(a.name)}</option>`).join('');if(!agents.some(a=>a.id===nuvoraAiSelectedAgent))nuvoraAiSelectedAgent=agents[0].id;nuvoraAiEls.agentSelect.value=nuvoraAiSelectedAgent;nuvoraAiUpdateAgentContext();}catch(error){nuvoraAiSelectedAgent='';nuvoraAiEls.agentSelect.innerHTML='<option value="" disabled selected>No se pudo validar el catálogo</option>';nuvoraAiEls.status.textContent=error.message||'No se pudo cargar el catálogo de agentes.';nuvoraAiUpdateAgentContext();}}
+async function nuvoraAiLoadAgents(){if(!nuvoraAiEls.agentSelect)return;try{const data=await nuvoraAiRequest('/v1/agents');const agents=Array.isArray(data.agents)?data.agents:[];if(!agents.length){nuvoraAiSelectedAgent='';nuvoraAiEls.agentSelect.innerHTML='<option value="" disabled selected>No hay agentes habilitados</option>';nuvoraAiEls.status.textContent='No hay agentes habilitados o autorizados para esta empresa.';nuvoraAiUpdateAgentContext();return;}nuvoraAiEls.agentSelect.innerHTML=agents.map(a=>`<option value="${nuvoraAiEscape(a.id)}">${nuvoraAiEscape(a.name)}</option>`).join('');if(!agents.some(a=>a.id==='coordinator')){nuvoraAiEls.status.textContent='Coordinador no habilitado para esta empresa. Actívalo en Configurar agentes y verifica su permiso efectivo.';}if(!agents.some(a=>a.id===nuvoraAiSelectedAgent))nuvoraAiSelectedAgent=agents[0].id;nuvoraAiEls.agentSelect.value=nuvoraAiSelectedAgent;nuvoraAiUpdateAgentContext();}catch(error){nuvoraAiSelectedAgent='';nuvoraAiEls.agentSelect.innerHTML='<option value="" disabled selected>No se pudo validar el catálogo</option>';nuvoraAiEls.status.textContent=error.message||'No se pudo cargar el catálogo de agentes.';nuvoraAiUpdateAgentContext();}}
 function nuvoraAiUpdateAgentContext(){const option=nuvoraAiEls.agentSelect?.selectedOptions?.[0];const workspace=CRMStore.getWorkspaces().find(w=>w.workspace_id===CRMStore.getWorkspaceId());if(nuvoraAiEls.context)nuvoraAiEls.context.textContent=`${option?.textContent||'Coordinador NUVORA AI'} · ${workspace?.workspace_name||'Empresa activa'}`;}
 const NUVORA_AI_TOOL_CATALOG=[{code:'crm.read',label:'CRM · lectura',description:'Consultar contactos, oportunidades, ventas y actividades.'},{code:'crm.write',label:'CRM · escritura',description:'Preparar cambios en registros del CRM.'},{code:'whatsapp.send',label:'WhatsApp · envío',description:'Preparar mensajes para WhatsApp.'},{code:'email.send',label:'Correo · envío',description:'Preparar correos electrónicos.'},{code:'finance.approve',label:'Finanzas · aprobación',description:'Preparar operaciones financieras para revisión.'},{code:'admin.manage',label:'Administración',description:'Preparar cambios administrativos.'}];
 function nuvoraAiRenderAdminConfig(config){const agents=Array.isArray(config?.agents)?config.agents:[];nuvoraAiEls.adminAgents.innerHTML=agents.map(a=>{const allowed=Array.isArray(a.allowed_tools)?a.allowed_tools:[];return `<article class="nuvora-ai-agent-card" data-agent-card="${nuvoraAiEscape(a.agent_code)}"><div class="nuvora-ai-agent-card-head"><div><h4>${nuvoraAiEscape(a.display_name)}</h4><p>${nuvoraAiEscape(a.description||a.specialty||'Agente especializado')}</p></div><span class="nuvora-ai-agent-state ${a.enabled?'is-enabled':''}">${a.enabled?'Habilitado':'Deshabilitado'}</span></div><div class="nuvora-ai-agent-config-row"><label for="nuvoraAgentEnabled-${nuvoraAiEscape(a.agent_code)}">Permitir uso en esta empresa</label><input id="nuvoraAgentEnabled-${nuvoraAiEscape(a.agent_code)}" type="checkbox" data-agent-enabled ${a.enabled?'checked':''}></div><div class="nuvora-ai-agent-config-row"><label for="nuvoraAgentMode-${nuvoraAiEscape(a.agent_code)}">Autonomía</label><select id="nuvoraAgentMode-${nuvoraAiEscape(a.agent_code)}" class="nuvora-ai-agent-mode" data-agent-mode><option value="read_only" ${a.autonomy_mode==='read_only'?'selected':''}>Solo lectura</option><option value="prepare_only" ${a.autonomy_mode==='prepare_only'?'selected':''}>Preparar acciones · requiere aprobación</option><option value="supervised" ${a.autonomy_mode==='supervised'?'selected':''}>Supervisado · ejecución controlada</option></select></div><fieldset class="nuvora-ai-tool-permissions"><legend>Herramientas autorizadas para este agente</legend>${NUVORA_AI_TOOL_CATALOG.map(t=>`<label title="${t.description}"><input type="checkbox" data-agent-tool value="${t.code}" ${allowed.includes(t.code)?'checked':''}> <span>${t.label}</span></label>`).join('')}</fieldset><div class="nuvora-ai-agent-tools">Permiso efectivo: ${a.can_use?'autorizado':'no autorizado'} · Herramientas activas: ${allowed.length?allowed.map(x=>NUVORA_AI_TOOL_CATALOG.find(t=>t.code===x)?.label||x).join(', '):'ninguna'}.</div><button type="button" class="nuvora-ai-agent-save" data-agent-save>Guardar configuración</button></article>`;}).join('');}
