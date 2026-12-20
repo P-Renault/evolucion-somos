@@ -1,0 +1,2 @@
+# Copiar a .dev.vars para desarrollo local. No subir secretos al repositorio.
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_REEMPLAZAR_CON_CLAVE_PUBLICA
