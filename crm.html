@@ -5,19 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05070c">
 <script>
-/* NUVORA AUTH GUARD: prevent credential-bearing GET navigation even if the module fails to initialize. */
+/* NUVORA URL SAFETY: remove any legacy credential query parameters; never intercept auth form events here. */
 (function(){
   try {
     if (/[?&](email|password)=/i.test(window.location.search)) {
       window.history.replaceState(null, document.title, window.location.pathname + window.location.hash);
     }
   } catch (_) {}
-  document.addEventListener('submit', function(event) {
-    var form = event.target;
-    if (form && (form.id === 'loginForm' || form.id === 'signupForm')) {
-      event.preventDefault();
-    }
-  }, true);
 })();
 </script>
 <title>Somos Software · CRM + Inteligencia Comercial B10.10</title>
@@ -1070,7 +1064,7 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
   <div style="color:#18c8f4;font-size:8px;font-weight:900;letter-spacing:.18em">SOMOS SOFTWARE · B10.7</div>
   <h1>Acceso al CRM</h1>
   <p>CRM privado de Somos Software. Inicia sesión con tu usuario de Supabase. La sesión queda persistente en este dispositivo.</p>
-  <form id="loginForm">
+  <form id="loginForm" method="post" action="#">
    <label>CORREO</label><input type="email" name="email" autocomplete="username" required>
    <label>CONTRASEÑA</label><input type="password" name="password" autocomplete="current-password" required>
    <div class="login-error" id="loginError"></div>
@@ -1087,7 +1081,7 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
   <div style="color:#18c8f4;font-size:8px;font-weight:900;letter-spacing:.18em">SOMOS SOFTWARE · B10.7</div>
   <h1>Crear cuenta</h1>
   <p>Crea tu usuario de acceso al CRM. Supabase enviará un correo de confirmación si las confirmaciones de email están activadas.</p>
-  <form id="signupForm">
+  <form id="signupForm" method="post" action="#">
    <label>CORREO</label><input id="signupEmail" type="email" autocomplete="email" required>
    <label>CONTRASEÑA</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="6" required>
    <label>CONFIRMAR CONTRASEÑA</label><input id="signupPassword2" type="password" autocomplete="new-password" minlength="6" required>
@@ -1979,115 +1973,7 @@ body.crm-authenticated #view-integrations .integration-card>.integration-account
 </div>
 
 <script src="supabase-config.js?v=NV-07.3"></script>
-<script type="module">
-/* NUVORA AUTH CONTROLLER v2: standalone login, signup and password recovery. */
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-(() => {
-  const $ = (id) => document.getElementById(id);
-  let client = null;
-  const cfg = window.SOMOS_SUPABASE;
-  function show(box, message) {
-    const el = $(box);
-    if (!el) { window.alert(message); return; }
-    el.textContent = message;
-    el.classList.add('show');
-  }
-  function clear(box) {
-    const el = $(box);
-    if (el) { el.textContent = ''; el.classList.remove('show'); }
-  }
-  function init() {
-    const loginForm = $('loginForm');
-    const signupForm = $('signupForm');
-    const createBtn = $('createAccount');
-    const resetBtn = $('resetPassword');
-    const backBtn = $('backToLogin');
-    if (!cfg || !cfg.enabled || !cfg.url || !cfg.anonKey) {
-      show('loginError', 'Configuración de Supabase incompleta. Revisa supabase-config.js.');
-      return;
-    }
-    client = createClient(cfg.url, cfg.anonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-    });
-    window.__NUVORA_AUTH_CLIENT__ = client;
 
-    if (loginForm) {
-      loginForm.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        clear('loginError');
-        const email = (loginForm.querySelector('[name="email"]')?.value || '').trim();
-        const password = loginForm.querySelector('[name="password"]')?.value || '';
-        const button = loginForm.querySelector('button[type="submit"]');
-        if (!email || !password) { show('loginError', 'Ingresa tu correo y contraseña.'); return; }
-        if (button) { button.disabled = true; button.textContent = 'Validando…'; }
-        try {
-          const { error } = await client.auth.signInWithPassword({ email, password });
-          if (error) throw error;
-          window.location.replace(window.location.pathname + window.location.hash);
-        } catch (error) {
-          let message = error?.message || 'No fue posible iniciar sesión.';
-          if (/invalid login credentials/i.test(message)) message = 'Correo o contraseña incorrectos.';
-          if (/email not confirmed/i.test(message)) message = 'Debes confirmar tu correo antes de iniciar sesión.';
-          show('loginError', message);
-        } finally {
-          if (button) { button.disabled = false; button.textContent = 'Iniciar sesión'; }
-        }
-      }, true);
-    }
-    if (createBtn) createBtn.addEventListener('click', (event) => {
-      event.preventDefault(); event.stopImmediatePropagation(); clear('signupError');
-      const panel = $('signup');
-      if (panel) { panel.style.setProperty('display', 'grid', 'important'); panel.classList.add('open'); }
-    }, true);
-    if (backBtn) backBtn.addEventListener('click', (event) => {
-      event.preventDefault(); event.stopImmediatePropagation();
-      const panel = $('signup');
-      if (panel) { panel.style.setProperty('display', 'none', 'important'); panel.classList.remove('open'); }
-    }, true);
-    if (signupForm) signupForm.addEventListener('submit', async (event) => {
-      event.preventDefault(); event.stopImmediatePropagation(); clear('signupError');
-      const email = ($('signupEmail')?.value || '').trim();
-      const password = $('signupPassword')?.value || '';
-      const password2 = $('signupPassword2')?.value || '';
-      const button = signupForm.querySelector('button[type="submit"]');
-      if (!email) { show('signupError', 'Ingresa un correo válido.'); return; }
-      if (password.length < 6) { show('signupError', 'La contraseña debe tener al menos 6 caracteres.'); return; }
-      if (password !== password2) { show('signupError', 'Las contraseñas no coinciden.'); return; }
-      if (button) { button.disabled = true; button.textContent = 'Creando cuenta…'; }
-      try {
-        const redirectTo = window.location.origin + window.location.pathname;
-        const { data, error } = await client.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
-        if (error) throw error;
-        if (data?.session) {
-          window.location.replace(window.location.pathname + window.location.hash);
-        } else {
-          show('signupError', 'Cuenta creada. Revisa tu correo y confirma la dirección antes de iniciar sesión.');
-        }
-      } catch (error) {
-        show('signupError', error?.message || 'No fue posible crear la cuenta.');
-      } finally {
-        if (button) { button.disabled = false; button.textContent = 'Crear cuenta'; }
-      }
-    }, true);
-    if (resetBtn) resetBtn.addEventListener('click', async (event) => {
-      event.preventDefault(); event.stopImmediatePropagation(); clear('loginError');
-      const email = (loginForm?.querySelector('[name="email"]')?.value || '').trim();
-      if (!email) { show('loginError', 'Escribe tu correo antes de solicitar la recuperación.'); return; }
-      try {
-        const redirectTo = window.location.origin + window.location.pathname;
-        const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo });
-        if (error) throw error;
-        show('loginError', 'Solicitud enviada. Revisa tu correo y la carpeta de spam.');
-      } catch (error) {
-        show('loginError', error?.message || 'No fue posible solicitar la recuperación.');
-      }
-    }, true);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
-  else init();
-})();
-</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
