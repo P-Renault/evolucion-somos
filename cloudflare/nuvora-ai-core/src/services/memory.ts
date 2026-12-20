@@ -34,11 +34,27 @@ export async function retrieveMemory(
   input: InternalChatInput,
   query: string
 ): Promise<MemoryRow[]> {
-  return await rpc<MemoryRow[]>(env, jwt, "nuvora_ai_memory_search", {
-    p_workspace_id: input.workspace_id,
-    p_query: query.slice(0, 2000),
-    p_limit: 8
-  });
+  const [profile, memories] = await Promise.all([
+    rpc<Array<{ content: string; updated_at: string }>>(env, jwt, "nuvora_ai_company_context_get", {
+      p_workspace_id: input.workspace_id
+    }),
+    rpc<MemoryRow[]>(env, jwt, "nuvora_ai_memory_search", {
+      p_workspace_id: input.workspace_id,
+      p_query: query.slice(0, 2000),
+      p_limit: 8
+    })
+  ]);
+  const companyProfile: MemoryRow[] = profile?.[0]?.content ? [{
+    id: "company-profile",
+    memory_type: "company_profile",
+    scope: "company",
+    content: profile[0].content,
+    source_conversation_id: null,
+    confidence: 1,
+    status: "active",
+    created_at: profile[0].updated_at
+  }] : [];
+  return [...companyProfile, ...memories];
 }
 
 export async function storeConversationMemory(
