@@ -80,16 +80,25 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
 
     let answer: string;
     try {
-      const result = await this.env.AI.run(this.env.AI_MODEL || "@cf/meta/llama-3.2-3b-instruct", {
+      const result = await this.env.AI.run(this.env.AI_MODEL || "@cf/google/gemma-4-26b-a4b-it", {
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
           ...prior,
           { role: "user", content: input.message.trim().slice(0, 8000) }
         ],
         max_tokens: 700,
-        temperature: 0.3
-      }) as { response?: string; result?: { response?: string } };
-      answer = result?.response || result?.result?.response || "No pude generar una respuesta en este momento.";
+        temperature: 0.3,
+        chat_template_kwargs: { enable_thinking: false }
+      }) as {
+        response?: string;
+        result?: { response?: string };
+        choices?: Array<{ message?: { content?: string | Array<{ text?: string }> } }>;
+      };
+      const choiceContent = result?.choices?.[0]?.message?.content;
+      const normalizedChoice = Array.isArray(choiceContent)
+        ? choiceContent.map(part => part.text || "").join("").trim()
+        : choiceContent;
+      answer = result?.response || result?.result?.response || normalizedChoice || "No pude generar una respuesta en este momento.";
     } catch {
       return Response.json({ error: { code: "MODEL_REQUEST_FAILED", message: "El proveedor IA no pudo completar la solicitud." }, conversation_id: conversationId }, { status: 502 });
     }
