@@ -1974,29 +1974,33 @@ async function connectFacebook(){
 async function renderSocial(){
  socialAccounts=await CRMStore.listSocialAccounts();
  socialMetrics=await CRMStore.listSocialMetrics(90);
+ // Las métricas Meta actuales son multiempresa y se consultan por workspace.
+ // No usar social_metrics (tabla histórica global) para alimentar las tarjetas.
+ const socialInsights=await CRMStore.listSocialAccountInsights(90);
  syncLogs=await CRMStore.listSocialSyncLogs(20);
  socialPosts=await CRMStore.listSocialPosts(50);
  const whatsapp=await getWhatsAppStatus();
  const platforms=['facebook','instagram','whatsapp'];
  $('#socialCards').innerHTML=platforms.map(p=>{
    const a=socialAccounts.find(x=>x.platform===p&&x.active);
-   // Nunca mezclar registros demo con métricas reales.
-   const arr=socialMetrics
-     .filter(x=>x.platform===p && x.account_id!=='demo')
+   // Facebook e Instagram: exclusivamente métricas del workspace actual.
+   const arr=socialInsights
+     .filter(x=>x.platform===p && x.external_account_id)
      .sort((x,y)=>String(x.metric_date).localeCompare(String(y.metric_date)));
    const last=arr.at(-1);
    const prev=arr.length>1?arr.at(-2):null;
-   const hasRealMetric=!!last;
-   const followers=Number.isFinite(Number(last?.followers))?Number(last.followers):null;
-   const growth=(last&&prev&&followers!=null&&prev.followers!=null)
-     ? followers-Number(prev.followers||0)
+   const hasRealMetric=!!last && (last.followers!==null || !!last.raw?.profile);
+   const followers=last && last.followers!==null && Number.isFinite(Number(last.followers))
+     ? Number(last.followers) : null;
+   const growth=(last&&prev&&followers!==null&&prev.followers!==null)
+     ? followers-Number(prev.followers)
      : null;
    const connected=p==='whatsapp'?!!whatsapp?.ok:!!a?.active;
    const apiOk=p==='whatsapp'?!!whatsapp?.ok:(connected && (a.sync_status==='success' || a.sync_status==='synced' || a.sync_status==='ok'));
    const sourceLabel=p==='whatsapp'
      ? (apiOk?'META REAL · API operativa':'SIN CONEXIÓN API')
      : (hasRealMetric
-       ? (last?.raw ? 'META REAL · dato recibido' : 'META REAL · sin respuesta de métrica')
+       ? (last?.raw?.profile ? 'META REAL · perfil recibido' : 'META REAL · dato recibido')
        : (connected ? 'META REAL · esperando primera métrica' : 'Sin conexión API'));
    const status=p==='whatsapp'
      ? (apiOk?'Conectado · API operativa':'Pendiente de conexión API')
