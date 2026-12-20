@@ -10,6 +10,7 @@ Primer runtime de agentes IA para NUVORA CRM. Proyecto aislado en Cloudflare Wor
 - Un Durable Agent por `workspace_id` (coordinador inicial).
 - Persistencia SQLite del agente para conversaciones y mensajes.
 - Inferencia a través del binding Workers AI, sin introducir un VPS ni una clave de proveedor externa.
+- Modelo inicial: `@cf/google/gemma-4-26b-a4b-it` (modelo activo en el catálogo de Cloudflare al preparar esta entrega).
 - Sin herramientas de escritura del CRM, envío de mensajes ni autonomía externa en esta versión.
 
 ## Requisitos
@@ -42,14 +43,15 @@ npm run dev
 El binding de Workers AI y la clase SQLite Durable Object están declarados en `wrangler.toml`. Antes del primer despliegue:
 
 1. Confirmar en el Dashboard que Workers AI está habilitado para la cuenta.
-2. Revisar el modelo configurado en `AI_MODEL` y confirmar que está disponible en la cuenta/región.
-3. Cargar la publishable key como variable secreta del Worker:
+2. Revisar el modelo configurado en `AI_MODEL` y confirmar que está habilitado para la cuenta. El modelo anterior `@cf/meta/llama-3.2-3b-instruct` fue retirado por Cloudflare el 20-11-2026; por eso se sustituyó por Gemma 4 26B A4B. Se desactiva el modo de razonamiento extendido para el chat inicial y se normalizan las variantes de respuesta documentadas por Workers AI.
+3. Confirmar el consumo y los límites de Workers AI antes de habilitar usuarios comerciales.
+4. Cargar la publishable key como variable secreta del Worker:
 
 ```bash
 npx wrangler secret put SUPABASE_PUBLISHABLE_KEY
 ```
 
-4. Desplegar:
+5. Desplegar:
 
 ```bash
 npm run deploy
