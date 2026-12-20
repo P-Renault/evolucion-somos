@@ -55,6 +55,20 @@ export const CRMStore={
  async getSocialWorkspace(){return await ensureSocialWorkspace();},
  getWorkspaces(){return crmWorkspaces.slice()},
  getWorkspaceId(){return crmWorkspaceId},
+ async listIntegrationCenter(){
+  if(!sb||!authUser)return{ok:false,error:'Debes iniciar sesión para consultar las integraciones.',connections:[],accounts:[],events:[],metaEvents:[],jobs:[]};
+  if(!crmWorkspaceId)return{ok:false,error:'No hay una empresa activa seleccionada.',connections:[],accounts:[],events:[],metaEvents:[],jobs:[]};
+  const specs=[
+   ['connections',()=>sb.from('crm_integration_connections').select('id,workspace_id,provider,connection_name,status,last_connected_at,last_sync_at,last_error_code,last_error_message,updated_at').eq('workspace_id',crmWorkspaceId).order('updated_at',{ascending:false}).limit(50)],
+   ['accounts',()=>sb.from('crm_integration_accounts').select('id,workspace_id,connection_id,provider,display_name,account_type,status,last_verified_at,updated_at').eq('workspace_id',crmWorkspaceId).order('updated_at',{ascending:false}).limit(100)],
+   ['events',()=>sb.from('crm_integration_events').select('id,provider,direction,event_type,status,error_code,error_message,attempts,received_at,processed_at').eq('workspace_id',crmWorkspaceId).order('received_at',{ascending:false}).limit(12)],
+   ['jobs',()=>sb.from('crm_integration_jobs').select('id,job_type,status,attempts,last_error_code,last_error_message,created_at,finished_at').eq('workspace_id',crmWorkspaceId).order('created_at',{ascending:false}).limit(12)]
+  ];
+  const out={ok:true,error:null,connections:[],accounts:[],events:[],metaEvents:[],jobs:[],sourceErrors:{}};
+  await Promise.all(specs.map(async([key,run])=>{try{const{data,error}=await withTimeout(run(),12000,`Consulta ${key} de integraciones`);if(error){out.sourceErrors[key]=error.message||String(error);out.ok=false}else out[key]=data||[]}catch(e){out.sourceErrors[key]=e?.message||String(e);out.ok=false}}));
+  if(!out.connections.length&&Object.keys(out.sourceErrors).length)out.error='No fue posible leer el centro de integraciones. Revisa los permisos de lectura RLS para el usuario y la empresa activa.';
+  return out;
+ },
  async selectWorkspace(id){if(!crmWorkspaces.some(w=>w.workspace_id===id))return false;crmWorkspaceId=id;try{localStorage.setItem(crmWorkspaceStorageKey,id)}catch(e){}notify();return true},
  async startInstagramOAuth(){
   if(!sb||!authUser)return{ok:false,error:'Debes iniciar sesión en el CRM.'};
