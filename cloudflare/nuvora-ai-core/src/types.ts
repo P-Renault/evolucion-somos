@@ -2,7 +2,7 @@ export interface Env {
   NUVORA_AGENT: DurableObjectNamespace;
   AI: { run(model: string, input: Record<string, unknown>): Promise<unknown> };
   SUPABASE_URL: string;
-  SUPABASE_PUBLISHABLE_KEY: string;
+  PROJECT_PUBLISHABLE_KEY: string;
   AI_MODEL?: string;
   ENVIRONMENT?: string;
 }
