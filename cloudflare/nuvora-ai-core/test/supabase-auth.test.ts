@@ -7,7 +7,7 @@ const WORKSPACE_ID = "22222222-2222-4222-8222-222222222222";
 
 const env = {
   SUPABASE_URL: "https://example.supabase.co",
-  SUPABASE_PUBLISHABLE_KEY: "test-publishable-key",
+  PROJECT_PUBLISHABLE_KEY: "test-publishable-key",
   NUVORA_AGENT: {} as DurableObjectNamespace,
   AI: { run: vi.fn() }
 } as unknown as Env;
