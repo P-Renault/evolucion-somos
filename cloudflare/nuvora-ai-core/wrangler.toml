@@ -18,3 +18,22 @@ class_name = "NuvoraCoordinatorAgent"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["NuvoraCoordinatorAgent"]
+
+# Cloudflare Workers Observability
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = false
+head_sampling_rate = 1
+persist = true
+
+[observability.issue_detection]
+enabled = false
