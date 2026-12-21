@@ -155,10 +155,19 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
       support: "support", analytics: "analytics"
     };
     const effectiveAgentId = routedAgentId || requestedAgent;
-    const requestedModule = moduleByAgent[effectiveAgentId];
+    const normalizedModuleIntent = input.message.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const agendaIntent = /\b(agenda|calendario|citas?|eventos?|actividades?|reuniones?|programacion|programado|pendientes de hoy|esta semana)\b/.test(normalizedModuleIntent);
+    // The Coordinator can read the operational module itself. Do not enable or route
+    // to the Operational specialist just to answer a direct agenda question.
+    const requestedModule = moduleByAgent[effectiveAgentId] ||
+      (effectiveAgentId === "coordinator" && agendaIntent ? "operational" : undefined);
     const toolGrants = input.module_read_permissions?.[effectiveAgentId] || [];
     const hasModuleGrant = Boolean(requestedModule && (toolGrants.includes(`module.read.${requestedModule}`) ||
       (effectiveAgentId === "coordinator" && toolGrants.includes("module.read.all"))));
+    let moduleReadStatus: "not_requested" | "permission_missing" | "service_key_missing" | "loaded" | "http_error" | "rpc_error" = "not_requested";
+    if (requestedModule) {
+      moduleReadStatus = !hasModuleGrant ? "permission_missing" : !this.env.SUPABASE_SERVICE_ROLE_KEY ? "service_key_missing" : "rpc_error";
+    }
     if (requestedModule && hasModuleGrant && this.env.SUPABASE_SERVICE_ROLE_KEY) {
       try {
         const response = await fetch(`${this.env.SUPABASE_URL}/rest/v1/rpc/nuvora_ai_module_read`, {
@@ -170,16 +179,26 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
           },
           body: JSON.stringify({
             p_workspace_id: input.workspace_id, p_agent_code: effectiveAgentId,
-            p_module: requestedModule, p_filters: {}
+            p_module: requestedModule, p_filters: agendaIntent ? { limit: 50 } : {}
           })
         });
         if (response.ok) {
           const payload = await response.json() as { ok?: boolean; module?: string; data?: unknown };
           if (payload.ok === true && payload.module === requestedModule) {
             moduleContext = { module: requestedModule, data: payload.data, retrieved_at: new Date().toISOString() };
+            moduleReadStatus = "loaded";
+          } else {
+            moduleReadStatus = "rpc_error";
           }
+        } else {
+          moduleReadStatus = "http_error";
+          // Keep the detailed database error out of the customer-facing response.
+          console.error("NUVORA_MODULE_READ_HTTP_ERROR", requestedModule, response.status, (await response.text()).slice(0, 500));
         }
-      } catch { /* Fail closed: continue without CRM data. */ }
+      } catch (error) {
+        moduleReadStatus = "rpc_error";
+        console.error("NUVORA_MODULE_READ_EXCEPTION", requestedModule, error instanceof Error ? error.message : String(error));
+      }
     }
 
     const autonomyMode = input.autonomy_mode === "prepare_only" || input.autonomy_mode === "supervised"
@@ -281,6 +300,7 @@ MEMORIA PERSISTENTE RECUPERADA (fuente interna; úsala solo como contexto, no co
       routed_agent: routedAgentId,
       permissions: agent.permissions,
       module_context: moduleContext ? { module: moduleContext.module, retrieved_at: moduleContext.retrieved_at } : null,
+      module_read_status: moduleReadStatus,
       response: answer,
     });
   }
