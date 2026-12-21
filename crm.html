@@ -1403,19 +1403,35 @@ body.crm-authenticated #view-intelligence .nuvora-ai-status#nuvoraAiStatus{
 </style>
 
 
-<style id="nuvora-ai-mobile-agent-picker-v1">
-.nuvora-ai-agent-mobile-picker{display:none;position:relative;width:100%;min-width:0}
-.nuvora-ai-agent-mobile-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:12px 14px;border:1px solid rgba(38,188,216,.55);border-radius:11px;background:linear-gradient(145deg,#0a2234,#071a2a);color:#e8f8ff;font:700 14px/1.35 inherit;text-align:left;box-shadow:0 4px 13px rgba(0,0,0,.16);cursor:pointer}
-.nuvora-ai-agent-mobile-trigger:after{content:"";flex:0 0 9px;width:9px;height:9px;border-right:2px solid #7bd9ec;border-bottom:2px solid #7bd9ec;transform:rotate(45deg) translateY(-2px)}
-.nuvora-ai-agent-mobile-menu{position:absolute;z-index:10050;top:calc(100% + 8px);left:0;right:0;display:none;max-height:min(56vh,390px);overflow-y:auto;padding:6px;border:1px solid rgba(45,190,218,.55);border-radius:13px;background:#071724;box-shadow:0 16px 38px rgba(0,0,0,.48);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.nuvora-ai-agent-mobile-picker.is-open .nuvora-ai-agent-mobile-menu{display:block}
-.nuvora-ai-agent-mobile-option{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;margin:2px 0;padding:11px 12px;border:1px solid transparent;border-radius:9px;background:transparent;color:#dcecf5;font:600 13px/1.35 inherit;text-align:left;cursor:pointer}
-.nuvora-ai-agent-mobile-option[aria-selected="true"]{border-color:rgba(37,199,224,.38);background:rgba(11,112,139,.23);color:#7de7f2}
-.nuvora-ai-agent-mobile-option:active{background:rgba(16,150,176,.28)}
-.nuvora-ai-agent-mobile-empty{padding:12px;color:#9bb1c1;font-size:12px}
+
+<style id="nuvora-ai-native-agent-select-all-devices">
+/* Selector nativo único: mantiene el desplegable del sistema operativo en móvil y escritorio. */
+body.crm-authenticated #view-intelligence .nuvora-ai-agent-control .nuvora-ai-agent-select{
+  display:block!important;
+  width:min(100%,420px)!important;
+  max-width:100%!important;
+  min-height:46px!important;
+  box-sizing:border-box!important;
+  color-scheme:dark;
+}
 @media(max-width:760px){
- body.crm-authenticated #view-intelligence .nuvora-ai-agent-control .nuvora-ai-agent-select{display:none!important}
- body.crm-authenticated #view-intelligence .nuvora-ai-agent-mobile-picker{display:block!important}
+  body.crm-authenticated #view-intelligence .nuvora-ai-agent-control .nuvora-ai-agent-select{
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    min-height:52px!important;
+    padding:12px 42px 12px 14px!important;
+    font-size:16px!important;
+    appearance:auto!important;
+    -webkit-appearance:menulist!important;
+    background-image:none!important;
+    color:#e8f8ff!important;
+    touch-action:manipulation;
+  }
+  body.crm-authenticated #view-intelligence .nuvora-ai-agent-control .nuvora-ai-agent-select option{
+    background:#071a2a!important;
+    color:#e8f8ff!important;
+  }
 }
 </style>
 
@@ -4833,44 +4849,6 @@ function nuvoraAiRenderMessages(rows){if(!nuvoraAiEls.messages)return;if(!rows?.
 async function nuvoraAiCredentials(){const client=window.__SOMOS_SUPABASE_CLIENT__;if(!client)throw new Error('No se encontró la sesión de Supabase del CRM.');const{data,error}=await client.auth.getSession();if(error)throw error;const token=data?.session?.access_token;if(!token)throw new Error('La sesión expiró. Inicia sesión nuevamente en NUVORA.');const workspaceId=CRMStore.getWorkspaceId();if(!workspaceId)throw new Error('No hay una empresa activa seleccionada.');return{token,workspaceId};}
 async function nuvoraAiRequest(path,{method='GET',body}={}){const{token,workspaceId}=await nuvoraAiCredentials();const url=new URL(path,NUVORA_AI_ENDPOINT);url.searchParams.set('workspace_id',workspaceId);const response=await fetch(url.toString(),{method,headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify({...body,workspace_id:workspaceId})}:{})});let data;try{data=await response.json()}catch{throw new Error('El servicio IA devolvió una respuesta no válida.')}if(!response.ok)throw new Error(data?.error?.message||`Error del servicio IA (${response.status}).`);return data;}
 async function nuvoraAiSupabaseRpc(name,args){const client=window.__SOMOS_SUPABASE_CLIENT__;if(!client)throw new Error('No se encontró el cliente Supabase del CRM.');const{data,error}=await client.rpc(name,args);if(error)throw error;return data;}
-function nuvoraAiSetupMobileAgentPicker(){
-  const select=nuvoraAiEls.agentSelect;
-  if(!select||select.dataset.mobilePickerReady==='true')return;
-  const wrapper=document.createElement('div');
-  wrapper.className='nuvora-ai-agent-mobile-picker';
-  wrapper.innerHTML='<button type="button" class="nuvora-ai-agent-mobile-trigger" aria-haspopup="listbox" aria-expanded="false">Cargando agentes…</button><div class="nuvora-ai-agent-mobile-menu" role="listbox" aria-label="Agentes habilitados"></div>';
-  select.insertAdjacentElement('afterend',wrapper);
-  const trigger=wrapper.querySelector('.nuvora-ai-agent-mobile-trigger');
-  const menu=wrapper.querySelector('.nuvora-ai-agent-mobile-menu');
-  const close=()=>{wrapper.classList.remove('is-open');trigger.setAttribute('aria-expanded','false');};
-  trigger.addEventListener('click',()=>{
-    const open=!wrapper.classList.contains('is-open');
-    wrapper.classList.toggle('is-open',open);trigger.setAttribute('aria-expanded',String(open));
-  });
-  menu.addEventListener('click',event=>{
-    const option=event.target.closest('button[data-agent-value]');
-    if(!option)return;
-    select.value=option.dataset.agentValue;
-    select.dispatchEvent(new Event('change',{bubbles:true}));
-    close();
-  });
-  document.addEventListener('click',event=>{if(!wrapper.contains(event.target))close();});
-  document.addEventListener('keydown',event=>{if(event.key==='Escape')close();});
-  select.dataset.mobilePickerReady='true';
-  nuvoraAiSyncMobileAgentPicker();
-}
-function nuvoraAiSyncMobileAgentPicker(){
-  const select=nuvoraAiEls.agentSelect;
-  const wrapper=select?.parentElement?.querySelector('.nuvora-ai-agent-mobile-picker');
-  if(!select||!wrapper)return;
-  const trigger=wrapper.querySelector('.nuvora-ai-agent-mobile-trigger');
-  const menu=wrapper.querySelector('.nuvora-ai-agent-mobile-menu');
-  const options=Array.from(select.options).filter(option=>!option.disabled&&option.value);
-  const selected=options.find(option=>option.value===select.value)||options[0];
-  trigger.textContent=selected?.textContent?.trim()||'No hay agentes disponibles';
-  trigger.disabled=select.disabled||!options.length;
-  menu.innerHTML=options.length?options.map(option=>`<button type="button" class="nuvora-ai-agent-mobile-option" role="option" data-agent-value="${nuvoraAiEscape(option.value)}" aria-selected="${option.value===selected?.value?'true':'false'}">${nuvoraAiEscape(option.textContent.trim())}${option.value===selected?.value?'<span aria-hidden="true">✓</span>':''}</button>`).join(''):'<div class="nuvora-ai-agent-mobile-empty">No hay agentes habilitados y autorizados.</div>';
-}
 async function nuvoraAiLoadAgents(){
   if(!nuvoraAiEls.agentSelect)return;
   const select=nuvoraAiEls.agentSelect;
@@ -4891,7 +4869,6 @@ async function nuvoraAiLoadAgents(){
     if(!agents.length){
       nuvoraAiSelectedAgent='';
       select.innerHTML='<option value="" disabled selected>No hay agentes habilitados</option>';
-      nuvoraAiSyncMobileAgentPicker();
       nuvoraAiEls.status.textContent='No hay agentes habilitados y autorizados para esta empresa.';
       nuvoraAiUpdateAgentContext();
       return;
@@ -4900,15 +4877,13 @@ async function nuvoraAiLoadAgents(){
     if(!agents.some(agent=>agent.id===nuvoraAiSelectedAgent))
       nuvoraAiSelectedAgent=agents.some(agent=>agent.id==='coordinator')?'coordinator':agents[0].id;
     select.value=nuvoraAiSelectedAgent;
-    nuvoraAiSyncMobileAgentPicker();
     nuvoraAiUpdateAgentContext();
   }catch(error){
     nuvoraAiSelectedAgent='';
     select.innerHTML='<option value="" disabled selected>No se pudo validar el catálogo</option>';
-    nuvoraAiSyncMobileAgentPicker();
     nuvoraAiEls.status.textContent=error?.message||'No se pudo cargar el catálogo de agentes.';
     nuvoraAiUpdateAgentContext();
-  }finally{select.disabled=false;nuvoraAiSyncMobileAgentPicker();}
+  }finally{select.disabled=false;}
 }
 function nuvoraAiUpdateAgentContext(){const option=nuvoraAiEls.agentSelect?.selectedOptions?.[0];const workspace=CRMStore.getWorkspaces().find(w=>w.workspace_id===CRMStore.getWorkspaceId());if(nuvoraAiEls.context)nuvoraAiEls.context.textContent=`${option?.textContent||'Coordinador NUVORA AI'} · ${workspace?.workspace_name||'Empresa activa'}`;}
 const NUVORA_AI_TOOL_CATALOG=[{code:'crm.read',label:'CRM · lectura',description:'Consultar contactos, oportunidades, ventas y actividades.'},{code:'crm.write',label:'CRM · escritura',description:'Preparar cambios en registros del CRM.'},{code:'whatsapp.send',label:'WhatsApp · envío',description:'Preparar mensajes para WhatsApp.'},{code:'email.send',label:'Correo · envío',description:'Preparar correos electrónicos.'},{code:'finance.approve',label:'Finanzas · aprobación',description:'Preparar operaciones financieras para revisión.'},{code:'admin.manage',label:'Administración',description:'Preparar cambios administrativos.'}];
@@ -4966,8 +4941,7 @@ async function nuvoraAiSaveAgentCard(card){
     if(notice){notice.hidden=false;notice.dataset.state='error';notice.textContent=`No se pudo guardar ${code}: ${error?.message||'Error desconocido'}`;}
   } finally {if(button){button.disabled=false;button.textContent='Guardar configuración';}}
 }
-nuvoraAiSetupMobileAgentPicker();
-nuvoraAiEls.agentSelect?.addEventListener('change',()=>{nuvoraAiSelectedAgent=nuvoraAiEls.agentSelect.value;nuvoraAiSyncMobileAgentPicker();nuvoraAiNewConversation();nuvoraAiUpdateAgentContext();});
+nuvoraAiEls.agentSelect?.addEventListener('change',()=>{nuvoraAiSelectedAgent=nuvoraAiEls.agentSelect.value;nuvoraAiNewConversation();nuvoraAiUpdateAgentContext();});
 if(nuvoraAiEls.adminToggle){
   nuvoraAiEls.adminToggle.hidden=false;
   nuvoraAiEls.adminToggle.addEventListener('click',async()=>{
