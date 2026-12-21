@@ -1349,7 +1349,7 @@ body.crm-authenticated #view-intelligence .nuvora-ai-agent-label{
   line-height:1.3!important;text-transform:uppercase!important;
 }
 body.crm-authenticated #view-intelligence .nuvora-ai-agent-select{
-  display:block!important;appearance:none!important;-webkit-appearance:none!important;
+  display:block!important;appearance:auto!important;-webkit-appearance:menulist!important;
   width:100%!important;max-width:none!important;min-width:0!important;min-height:43px!important;
   box-sizing:border-box!important;padding:10px 42px 10px 13px!important;
   border:1px solid rgba(38,188,216,.4)!important;border-radius:10px!important;
@@ -1405,32 +1405,56 @@ body.crm-authenticated #view-intelligence .nuvora-ai-status#nuvoraAiStatus{
 
 
 <style id="nuvora-ai-native-agent-select-all-devices">
-/* Selector nativo único: mantiene el desplegable del sistema operativo en móvil y escritorio. */
-body.crm-authenticated #view-intelligence .nuvora-ai-agent-control .nuvora-ai-agent-select{
+/* Restaurar el desplegable real del navegador en escritorio y móvil. */
+body.crm-authenticated #view-intelligence .nuvora-ai-agent-control{
+  position:relative!important;
+  overflow:visible!important;
+  z-index:30!important;
+}
+body.crm-authenticated #view-intelligence .nuvora-ai-agent-select{
   display:block!important;
-  width:min(100%,420px)!important;
+  position:relative!important;
+  z-index:31!important;
+  width:100%!important;
   max-width:100%!important;
-  min-height:46px!important;
+  min-height:48px!important;
   box-sizing:border-box!important;
-  color-scheme:dark;
+  padding:11px 42px 11px 14px!important;
+  appearance:auto!important;
+  -webkit-appearance:menulist!important;
+  background:#071a2a!important;
+  background-image:none!important;
+  color:#e8f8ff!important;
+  border:1px solid #27bcd6!important;
+  border-radius:10px!important;
+  font:inherit!important;
+  font-size:14px!important;
+  line-height:1.35!important;
+  cursor:pointer!important;
+  pointer-events:auto!important;
+  touch-action:manipulation!important;
+  opacity:1!important;
+  visibility:visible!important;
+}
+body.crm-authenticated #view-intelligence .nuvora-ai-agent-select:disabled{
+  cursor:wait!important;
+}
+body.crm-authenticated #view-intelligence .nuvora-ai-agent-select option{
+  background:#071a2a!important;
+  color:#e8f8ff!important;
 }
 @media(max-width:760px){
-  body.crm-authenticated #view-intelligence .nuvora-ai-agent-control .nuvora-ai-agent-select{
-    display:block!important;
-    width:100%!important;
-    max-width:100%!important;
-    min-height:52px!important;
-    padding:12px 42px 12px 14px!important;
-    font-size:16px!important;
-    appearance:auto!important;
-    -webkit-appearance:menulist!important;
-    background-image:none!important;
-    color:#e8f8ff!important;
-    touch-action:manipulation;
+  body.crm-authenticated #view-intelligence .nuvora-ai-agent-control{
+    overflow:visible!important;
+    z-index:50!important;
   }
-  body.crm-authenticated #view-intelligence .nuvora-ai-agent-control .nuvora-ai-agent-select option{
-    background:#071a2a!important;
-    color:#e8f8ff!important;
+  body.crm-authenticated #view-intelligence .nuvora-ai-agent-select{
+    width:100%!important;
+    min-height:54px!important;
+    font-size:16px!important;
+    -webkit-appearance:menulist!important;
+    appearance:auto!important;
+    touch-action:manipulation!important;
   }
 }
 </style>
