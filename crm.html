@@ -3103,13 +3103,19 @@ async function renderCatalog(){
  const cards=$('#catalogProductCards');if(cards){
   $('#catalogResultCount').textContent=`${rows.length} ${rows.length===1?'ítem':'ítems'}`;
   cards.innerHTML=rows.map(x=>`<article class="catalog-product-card">
-   <div class="catalog-product-card-head"><span class="catalog-product-icon">${x.item_type==='producto'?'▣':'✦'}</span><span class="catalog-badge ${x.is_active?'':'off'}">${x.is_active?'Activo':'Inactivo'}</span></div>
-   <div class="catalog-product-kicker">${esc(x.item_type==='producto'?'PRODUCTO':'SERVICIO')} · ${esc(x.sku||'SIN SKU')}</div>
-   <h4>${esc(x.name)}</h4>
+   <div class="catalog-card-topline">
+    <div class="catalog-card-field"><span>SKU</span><strong>${esc(x.sku||'—')}</strong></div>
+    <div class="catalog-card-field"><span>TIPO</span><strong>${esc(x.item_type==='producto'?'Producto':'Servicio')}</strong></div>
+   </div>
+   <div class="catalog-card-name"><span>NOMBRE</span><h4>${esc(x.name)}</h4></div>
    <p class="catalog-product-description">${esc(x.description||'Sin descripción registrada.')}</p>
-   <div class="catalog-product-meta"><span>${esc(x.category||'Sin categoría')}</span><span>IVA ${Number(x.tax_rate??19)}%</span><span>${esc(x.unit||'unidad')}</span></div>
-   <div class="catalog-product-price"><small>PRECIO NETO</small><strong>${catalogMoney(x.unit_price)}</strong></div>
-   <div class="catalog-product-actions"><button class="btnx" data-catalog-edit="${esc(x.id)}">Editar</button><button class="btnx ${x.is_active?'':'primary'}" data-catalog-toggle="${esc(x.id)}">${x.is_active?'Desactivar':'Activar'}</button></div>
+   <div class="catalog-card-details">
+    <div class="catalog-card-field"><span>CATEGORÍA</span><strong>${esc(x.category||'—')}</strong></div>
+    <div class="catalog-card-field"><span>PRECIO NETO</span><strong class="catalog-card-price">${catalogMoney(x.unit_price)}</strong></div>
+    <div class="catalog-card-field"><span>IVA</span><strong>${Number(x.tax_rate??19)}%</strong></div>
+    <div class="catalog-card-field"><span>ESTADO</span><strong><span class="catalog-badge ${x.is_active?'':'off'}">${x.is_active?'Activo':'Inactivo'}</span></strong></div>
+   </div>
+   <div class="catalog-card-actions"><span>ACCIONES</span><div class="catalog-product-actions"><button class="btnx" data-catalog-edit="${esc(x.id)}">Editar</button><button class="btnx ${x.is_active?'':'primary'}" data-catalog-toggle="${esc(x.id)}">${x.is_active?'Desactivar':'Activar'}</button></div></div>
   </article>`).join('')||'<div class="catalog-empty-state">No hay productos o servicios para los filtros seleccionados.</div>';
  }
  $('#catalogRows').innerHTML=rows.map(x=>`<tr><td data-label="SKU">${esc(x.sku||'—')}</td><td data-label="Nombre"><b>${esc(x.name)}</b><span class="catalog-description">${esc(x.description||'Sin descripción')}</span></td><td data-label="Tipo">${x.item_type==='producto'?'Producto':'Servicio'}</td><td data-label="Categoría">${esc(x.category||'—')}</td><td data-label="Precio neto" class="catalog-price">${catalogMoney(x.unit_price)}</td><td data-label="IVA">${Number(x.tax_rate??19)}%</td><td data-label="Estado"><span class="catalog-badge ${x.is_active?'':'off'}">${x.is_active?'Activo':'Inactivo'}</span></td><td data-label="Acciones"><div class="quote-actions"><button class="btnx" data-catalog-edit="${esc(x.id)}">Editar</button><button class="btnx" data-catalog-toggle="${esc(x.id)}">${x.is_active?'Desactivar':'Activar'}</button></div></td></tr>`).join('')||'<tr><td colspan="8">No hay ítems para los filtros seleccionados.</td></tr>';
@@ -3754,7 +3760,40 @@ body.crm-authenticated #view-calendar .calendar-day-popup{max-height:min(440px,7
 }
 
 </style>
-</head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
+</head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script>
+<style id="nuvora-catalog-desktop-layout-03">
+/* Solo NV-02 Catálogo: controles y tarjetas alineados con el sistema NUVORA. */
+#view-catalog .catalog-toolbar{display:grid;grid-template-columns:minmax(220px,1.55fr) repeat(3,minmax(145px,1fr));gap:10px;margin:14px 0 16px;align-items:center}
+#view-catalog .catalog-toolbar input,#view-catalog .catalog-toolbar select{width:100%;min-width:0;min-height:42px;box-sizing:border-box;padding:10px 36px 10px 13px;border:1px solid #263d50!important;border-radius:11px!important;background-color:#081724!important;color:#e7f2fb!important;font:inherit;font-size:12px;outline:none;box-shadow:inset 0 1px 2px rgba(0,0,0,.16);transition:border-color .18s,box-shadow .18s}
+#view-catalog .catalog-toolbar input::placeholder{color:#8296a9;opacity:1}
+#view-catalog .catalog-toolbar select{color-scheme:dark;cursor:pointer}
+#view-catalog .catalog-toolbar select option{background:#081724;color:#e7f2fb}
+#view-catalog .catalog-toolbar input:focus,#view-catalog .catalog-toolbar select:focus{border-color:#20bfd6!important;box-shadow:0 0 0 3px rgba(32,191,214,.13)}
+#view-catalog .catalog-product-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+#view-catalog .catalog-product-card{padding:19px;border:2px solid #20c7d3;border-radius:20px;background:linear-gradient(155deg,#061722 0%,#03101a 100%);box-shadow:0 5px 18px rgba(0,0,0,.17);gap:0}
+#view-catalog .catalog-product-card:hover{border-color:#42e1e7;transform:translateY(-2px);box-shadow:0 10px 25px rgba(0,0,0,.23)}
+#view-catalog .catalog-card-topline,#view-catalog .catalog-card-details{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;row-gap:14px}
+#view-catalog .catalog-card-topline{padding-bottom:13px}
+#view-catalog .catalog-card-field{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+#view-catalog .catalog-card-field>span,#view-catalog .catalog-card-name>span,#view-catalog .catalog-card-actions>span{color:#9aabba;font-size:10px;font-weight:850;letter-spacing:.08em}
+#view-catalog .catalog-card-field>strong{max-width:100%;color:#e8f2fa;font-size:13px;font-weight:500;line-height:1.4;overflow-wrap:anywhere}
+#view-catalog .catalog-card-name{padding:3px 0 8px}
+#view-catalog .catalog-card-name h4{margin:6px 0 0;color:#f2f8fc;font-size:17px;font-weight:850;line-height:1.3}
+#view-catalog .catalog-product-description{display:-webkit-box;min-height:0;margin:0 0 17px;color:#b2c0cd;font-size:12px;line-height:1.5;white-space:normal;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#view-catalog .catalog-card-details{padding:0 0 14px}
+#view-catalog .catalog-card-field .catalog-card-price{color:#f3f8fc;font-size:17px;font-weight:900;white-space:nowrap}
+#view-catalog .catalog-card-field .catalog-badge{font-size:10px;padding:5px 11px}
+#view-catalog .catalog-card-actions{margin-top:auto;padding-top:12px;border-top:1px solid #29404e}
+#view-catalog .catalog-card-actions>span{display:block;margin-bottom:9px}
+#view-catalog .catalog-product-actions{display:flex;gap:9px;flex-wrap:wrap;margin:0}
+#view-catalog .catalog-product-actions .btnx{flex:0 1 auto;min-width:96px;min-height:39px;padding:8px 15px;border:1px solid #294354;border-radius:12px;background:#071722;color:#e7f2fb;font-size:12px;font-weight:750}
+#view-catalog .catalog-product-actions .btnx:hover{border-color:#1cb9cc;background:#0b2634}
+#view-catalog .catalog-product-actions .btnx.primary{background:#087f9c;border-color:#1199b5;color:#fff}
+@media(max-width:1050px){#view-catalog .catalog-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}#view-catalog .catalog-toolbar input{grid-column:1/-1}#view-catalog .catalog-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){#view-catalog .catalog-toolbar{grid-template-columns:1fr;gap:8px}#view-catalog .catalog-toolbar input{grid-column:auto}#view-catalog .catalog-product-grid{grid-template-columns:minmax(0,1fr);gap:12px}#view-catalog .catalog-product-card{padding:15px;border-radius:16px}}
+</style>
+
+</body></html>`);w.document.close()}
 async function acceptQuote(){
  const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;
  if(!CRMStore.authenticated){alert('Debes iniciar sesión para aceptar una cotización.');return}
