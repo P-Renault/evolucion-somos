@@ -49,10 +49,11 @@ async function generateWhatsAppDraft(args: {
   if (existing?.id) return;
 
   const { data: settings, error: settingsError } = await supabase.from("whatsapp_agent_reply_settings")
-    .select("personality,tone,response_length,emoji_style,instructions,knowledge,auto_enabled,require_approval")
+    .select("user_id,personality,tone,response_length,emoji_style,instructions,knowledge,auto_enabled,require_approval")
     .eq("workspace_id", workspaceId).eq("agent_code", "commercial").maybeSingle();
   if (settingsError) console.warn("[whatsapp-webhook] No se pudo leer la configuración del agente:", settingsError.message);
   const agentSettings = settings || {};
+  if (!agentSettings.user_id) throw new Error("La configuración del agente Comercial no tiene user_id asociado.");
   const { data: history, error: historyError } = await supabase.from("whatsapp_messages")
     .select("direction,body,created_at")
     .eq("phone_number", args.phone)
@@ -77,7 +78,7 @@ ${String(args.messageText || "[mensaje multimedia]").slice(0, 2000)}`;
   const response = await fetch(`${NUVORA_AI_CORE_URL}/v1/internal/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-nuvora-worker-secret": NUVORA_WORKER_SECRET },
-    body: JSON.stringify({ workspace_id: workspaceId, agent_id: "commercial", message: prompt }),
+    body: JSON.stringify({ workspace_id: workspaceId, user_id: agentSettings.user_id, agent_id: "commercial", message: prompt }),
   });
   const ai = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(`NUVORA AI (${response.status}): ${ai?.error?.message || ai?.error || "respuesta no válida"}`);
@@ -85,9 +86,9 @@ ${String(args.messageText || "[mensaje multimedia]").slice(0, 2000)}`;
   if (!draftText) throw new Error("NUVORA AI no devolvió texto.");
 
   const { data: draftRow, error: insertError } = await supabase.from("whatsapp_reply_drafts").upsert({
-    workspace_id: workspaceId, phone_number: args.phone, source_message_id: args.savedMessageId,
-    source_wamid: args.messageId, draft_text: draftText, status: "pending", agent_code: "commercial",
-    ai_conversation_id: ai?.conversation_id || null, created_by: "whatsapp-webhook",
+    workspace_id: workspaceId, user_id: agentSettings.user_id, phone_number: args.phone,
+    source_message_id: args.savedMessageId, draft_text: draftText, status: "pending", agent_code: "commercial",
+    ai_conversation_id: ai?.conversation_id || null,
   }, { onConflict: "workspace_id,source_message_id" }).select("id").single();
   if (insertError) throw new Error(`No se pudo guardar el borrador: ${insertError.message}`);
   console.log("[whatsapp-webhook] Borrador IA generado", { wamid: args.messageId, workspace_id: workspaceId });
