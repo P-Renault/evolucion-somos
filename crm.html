@@ -1765,6 +1765,15 @@ body.crm-authenticated #view-intelligence .nuvora-ai-agent-select option{
 .wa-ai-agent-instructions textarea{min-width:0;max-width:100%;box-sizing:border-box}
 @media(max-width:1000px){.wa-ai-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.wa-ai-settings-grid,.wa-ai-agent-instructions{grid-template-columns:minmax(0,1fr)}.wa-ai-settings-grid select{width:100%;min-height:42px;font-size:14px}.wa-ai-settings-actions #waAiAutoEnabledControl{width:100%;flex-basis:100%}.wa-ai-settings-actions #waAiSaveSettings{width:100%}}
+/* WhatsApp AI settings: checkbox beside its description, save button below */
+.wa-ai-settings-actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:10px!important;width:100%;}
+.wa-ai-settings-actions #waAiAutoEnabledControl{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;flex:0 0 auto!important;width:100%!important;min-width:0;box-sizing:border-box;}
+.wa-ai-settings-actions #waAiAutoEnabledControl input{flex:0 0 16px!important;margin:0!important;}
+.wa-ai-settings-actions #waAiAutoEnabledControl span{display:block!important;flex:1 1 auto!important;min-width:0!important;margin:0!important;}
+.wa-ai-settings-actions #waAiSettingsStatus{display:block!important;flex:0 0 auto!important;width:100%;}
+.wa-ai-settings-actions #waAiSaveSettings{display:inline-flex!important;flex:0 0 auto!important;align-self:flex-end!important;margin-top:0!important;}
+@media(max-width:600px){.wa-ai-settings-actions #waAiSaveSettings{width:100%!important;justify-content:center}.wa-ai-settings-actions #waAiAutoEnabledControl{align-items:flex-start!important}.wa-ai-settings-actions #waAiAutoEnabledControl input{margin-top:2px!important}}
+
 </style>
  <section class="intel-panel wa-panel" id="whatsappMessagingPanel" style="margin-top:10px">
   <div class="wa-head">
