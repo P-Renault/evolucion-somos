@@ -117,11 +117,24 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
         ["support", "soporte, incidencias, problemas y ayuda técnica"],
         ["analytics", "indicadores, métricas, reportes y análisis de datos"]
       ].filter(([id]) => enabled.has(id));
-      if (routingCatalog.length && this.env.AI) {
+      // Deterministic routing for WhatsApp-style customer messages:
+      // resolve existing-customer issues to Support before considering sales intent.
+      const normalizedMessage = input.message.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const supportIntent = /\b(soporte|ayuda|atencion|reclamo|queja|problema|error|falla|no funciona|no puedo|no me deja|incidencia|ticket|garantia|devolucion|reembolso|seguimiento|estado de mi|mi cuenta|mi servicio|soy cliente|ya soy cliente|contrate|contratamos|implementacion|factura|boleta|cobro|pago realizado|renovar|cancelar servicio|acceso bloqueado|olvide mi contrasena)\b/.test(normalizedMessage);
+      const commercialIntent = /\b(precio|precios|valor|valores|cuanto cuesta|cuanto sale|cotizacion|presupuesto|contratar|contratacion|comprar|adquirir|servicios|planes|plan|demo|demostracion|desarrollo de software|pagina web|sitio web|aplicacion|sistema a medida|estoy interesado|informacion comercial)\b/.test(normalizedMessage);
+      if (supportIntent && enabled.has("support")) {
+        routedAgentId = "support";
+        agent = getAgent("support") || agent;
+      } else if (commercialIntent && enabled.has("commercial")) {
+        routedAgentId = "commercial";
+        agent = getAgent("commercial") || agent;
+      }
+
+      if (!routedAgentId && routingCatalog.length && this.env.AI) {
         try {
           const routing = await this.env.AI.run(this.env.AI_MODEL || "@cf/google/gemma-4-26b-a4b-it", {
             messages: [
-              { role: "system", content: `Eres el enrutador interno del Coordinador NUVORA. Selecciona exactamente un agente habilitado que mejor corresponda a la solicitud. No inventes agentes. Devuelve únicamente JSON: {"agent":"<id>"}. Si ninguno corresponde, usa {"agent":"coordinator"}. Agentes habilitados: ${JSON.stringify(routingCatalog)}.` },
+              { role: "system", content: `Eres el enrutador interno del Coordinador NUVORA. Clasifica la intención principal del mensaje y selecciona exactamente un agente habilitado. REGLAS: (1) commercial para preventa, información de servicios, precios, planes, cotizaciones, demos y contratación; (2) support para clientes actuales, atención posventa, dudas sobre un servicio contratado, incidencias, reclamos, pagos, facturación, acceso, seguimiento y resolución de problemas; (3) si existe una incidencia o relación de cliente actual, support tiene prioridad aunque el mensaje mencione un producto o precio; (4) no confundas una consulta de precio antes de contratar con soporte. Si ninguno corresponde, usa coordinator. Devuelve únicamente JSON: {"agent":"<id>"}. No inventes agentes. Agentes habilitados: ${JSON.stringify(routingCatalog)}.` },
               { role: "user", content: input.message.trim().slice(0, 8000) }
             ], max_completion_tokens: 80, temperature: 0
           }) as { response?: string; result?: { response?: string }; choices?: Array<{ message?: { content?: string } }> };
