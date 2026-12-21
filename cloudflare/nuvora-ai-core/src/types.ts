@@ -26,4 +26,6 @@ export interface InternalChatInput extends ChatInput {
   user_id: string;
   access_token: string;
   enabled_agent_ids?: string[];
+  module_read_permissions?: Record<string, string[]>;
+  module_context?: { module: string; data: unknown; retrieved_at: string } | null;
 }

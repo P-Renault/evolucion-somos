@@ -125,7 +125,8 @@ export default {
         body: JSON.stringify({
           workspace_id: input.workspace_id, agent_id: agentId, autonomy_mode: "read_only",
           conversation_id: input.conversation_id, message: input.message,
-          user_id: `worker:${input.workspace_id}`, access_token: "", enabled_agent_ids: [...usableAgentIds(config)]
+          user_id: `worker:${input.workspace_id}`, access_token: "", enabled_agent_ids: [...usableAgentIds(config)],
+          module_read_permissions: Object.fromEntries((config.agents || []).map(item => [item.agent_code || "", item.allowed_tools || []]))
         } satisfies InternalChatInput)
       });
     }
