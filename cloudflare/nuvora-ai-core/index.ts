@@ -67,6 +67,32 @@ export default {
     if (request.method === "GET" && url.pathname === "/health") {
       return withCors(Response.json({ service: "nuvora-ai-core", status: "ok", version: "0.2.0" }), origin);
     }
+    // Endpoint interno exclusivo para Edge Functions confiables (p. ej. whatsapp-webhook).
+    // No se expone a sesiones de navegador: exige el secreto compartido del backend.
+    if (request.method === "POST" && url.pathname === "/v1/internal/chat") {
+      const suppliedSecret = request.headers.get("x-nuvora-worker-secret") || "";
+      if (!env.NUVORA_WORKER_SECRET || suppliedSecret !== env.NUVORA_WORKER_SECRET) {
+        return withCors(jsonError("UNAUTHORIZED_INTERNAL", "Servicio interno no autorizado.", 401), origin);
+      }
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; }
+      catch { return withCors(jsonError("INVALID_JSON", "El cuerpo JSON no es válido.", 400), origin); }
+      const workspaceId = typeof body.workspace_id === "string" ? body.workspace_id : "";
+      const userId = typeof body.user_id === "string" ? body.user_id : "";
+      const message = typeof body.message === "string" ? body.message.trim() : "";
+      const agentId = typeof body.agent_id === "string" ? body.agent_id.toLowerCase() : "coordinator";
+      if (!isUuid(workspaceId) || !isUuid(userId) || !message || message.length > 8000) {
+        return withCors(jsonError("INVALID_INPUT", "workspace_id y user_id deben ser UUID y message debe contener entre 1 y 8000 caracteres.", 400), origin);
+      }
+      if (!getAgent(agentId)) return withCors(jsonError("AGENT_NOT_AVAILABLE", "El agente solicitado no está registrado.", 404), origin);
+      const durableId = env.NUVORA_AGENT.idFromName(`${workspaceId}:coordinator`);
+      const stub = env.NUVORA_AGENT.get(durableId);
+      const internal: InternalChatInput = { workspace_id: workspaceId, user_id: userId, access_token: "", agent_id: agentId, message };
+      const result = await stub.fetch("https://nuvora-agent/chat", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(internal)
+      });
+      return withCors(result, origin);
+    }
     if (request.method === "GET" && url.pathname === "/v1/agents") {
       const workspaceId = url.searchParams.get("workspace_id") || "";
       if (!isUuid(workspaceId)) return withCors(jsonError("INVALID_INPUT", "workspace_id debe ser UUID.", 400), origin);
