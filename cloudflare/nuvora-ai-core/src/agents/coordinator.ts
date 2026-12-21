@@ -144,7 +144,13 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
             routedAgentId = parsed.agent;
             agent = getAgent(parsed.agent) || agent;
           }
-        } catch { /* Fallback seguro: el Coordinador responde sin delegar. */ }
+        } catch (error) {
+          console.error("NUVORA_AI_ROUTING_ERROR", {
+            name: error instanceof Error ? error.name : typeof error,
+            message: error instanceof Error ? error.message : String(error)
+          });
+          /* Fallback seguro: el Coordinador responde sin delegar. */
+        }
       }
     }
     const autonomyMode = input.autonomy_mode === "prepare_only" || input.autonomy_mode === "supervised"
@@ -255,7 +261,15 @@ MEMORIA PERSISTENTE RECUPERADA (fuente interna; úsala solo como contexto, no co
         ? choiceContent.map(part => part.text || "").join("").trim()
         : choiceContent;
       answer = result?.response || result?.result?.response || normalizedChoice || "No pude generar una respuesta en este momento.";
-    } catch {
+    } catch (error) {
+      console.error("NUVORA_AI_RESPONSE_ERROR", {
+        model: this.env.AI_MODEL || "@cf/google/gemma-4-26b-a4b-it",
+        agent_id: requestedAgent,
+        routed_agent_id: routedAgentId,
+        name: error instanceof Error ? error.name : typeof error,
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined
+      });
       return Response.json({ error: { code: "MODEL_REQUEST_FAILED", message: "El proveedor IA no pudo completar la solicitud." }, conversation_id: conversationId }, { status: 502 });
     }
 
