@@ -64,21 +64,26 @@ async function generateWhatsAppDraft(args: {
   ).join("\n");
   const prompt = `Actúa como asistente de atención por WhatsApp de Somos Software.
 Personalidad: ${agentSettings.personality || "professional"}. Tono: ${agentSettings.tone || "warm"}. Extensión: ${agentSettings.response_length || "balanced"}. Uso de emojis: ${agentSettings.emoji_style || "moderate"}.
-Instrucciones particulares: ${agentSettings.instructions || "Atiende consultas comerciales con cordialidad y precisión."}
-Conocimiento autorizado: ${agentSettings.knowledge || "Utiliza solo información confirmada."}
+Instrucciones particulares: ${String(agentSettings.instructions || "Atiende consultas comerciales con cordialidad y precisión.").slice(0, 1400)}
+Conocimiento autorizado: ${String(agentSettings.knowledge || "Utiliza solo información confirmada.").slice(0, 1800)}
 Reglas: responde en español de Chile; no inventes precios, disponibilidad, promesas ni datos; si falta información, pregunta brevemente. Devuelve solo el texto listo para enviar.
 
 Contacto: ${args.contactName || "Cliente"}
 Conversación reciente:
-${transcript}
+${transcript.slice(-2400)}
 
 Último mensaje entrante:
-${String(args.messageText || "[mensaje multimedia]").slice(0, 2000)}`;
+${String(args.messageText || "[mensaje multimedia]").slice(0, 1200)}`;
+
+  const boundedPrompt = prompt.length > 7800
+    ? `${prompt.slice(0, 6200)}\\n\\nÚltimo mensaje entrante:\\n${String(args.messageText || "[mensaje multimedia]").slice(0, 1400)}`
+    : prompt;
+  if (boundedPrompt.length > 7800) throw new Error("El contexto de WhatsApp supera el límite seguro de 7800 caracteres.");
 
   const response = await fetch(`${NUVORA_AI_CORE_URL}/v1/internal/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-nuvora-worker-secret": NUVORA_WORKER_SECRET },
-    body: JSON.stringify({ workspace_id: workspaceId, user_id: agentSettings.user_id, agent_id: "commercial", message: prompt }),
+    body: JSON.stringify({ workspace_id: workspaceId, user_id: agentSettings.user_id, agent_id: "commercial", message: boundedPrompt }),
   });
   const ai = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(`NUVORA AI (${response.status}): ${ai?.error?.message || ai?.error || "respuesta no válida"}`);
