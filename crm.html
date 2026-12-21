@@ -1188,6 +1188,136 @@ body.crm-authenticated #calendarHoverPopup .calendar-hover-open{width:100%;margi
 }
 </style>
 
+
+<style id="nuvora-catalog-desktop-layout-final">
+/* NV-02 Catálogo: controles y tarjetas con la arquitectura visual NUVORA. */
+body.crm-authenticated #view-catalog .catalog-toolbar{
+  display:grid!important;
+  grid-template-columns:minmax(240px,1.55fr) repeat(3,minmax(150px,1fr))!important;
+  gap:10px!important;
+  margin:14px 0 16px!important;
+  align-items:center!important;
+}
+body.crm-authenticated #view-catalog .catalog-toolbar input,
+body.crm-authenticated #view-catalog .catalog-toolbar select{
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:44px!important;
+  box-sizing:border-box!important;
+  padding:10px 13px!important;
+  border:1px solid #294255!important;
+  border-radius:11px!important;
+  background:#081724!important;
+  color:#e8f2fa!important;
+  font:inherit!important;
+  font-size:12px!important;
+  line-height:1.35!important;
+  color-scheme:dark;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.18)!important;
+  outline:none!important;
+}
+body.crm-authenticated #view-catalog .catalog-toolbar input::placeholder{color:#8296a9!important;opacity:1}
+body.crm-authenticated #view-catalog .catalog-toolbar select option{background:#081724;color:#e8f2fa}
+body.crm-authenticated #view-catalog .catalog-toolbar input:focus,
+body.crm-authenticated #view-catalog .catalog-toolbar select:focus{
+  border-color:#20c7d3!important;
+  box-shadow:0 0 0 3px rgba(32,199,211,.13)!important;
+}
+body.crm-authenticated #view-catalog .catalog-master-panel{min-width:0!important;width:100%!important}
+body.crm-authenticated #view-catalog .catalog-master-head{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:12px!important;margin-bottom:15px!important
+}
+body.crm-authenticated #view-catalog .catalog-product-grid{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:16px!important;
+  align-items:stretch!important;
+  width:100%!important;
+}
+body.crm-authenticated #view-catalog .catalog-table-wrap{display:none!important}
+body.crm-authenticated #view-catalog .catalog-product-card{
+  display:flex!important;flex-direction:column!important;gap:0!important;
+  min-width:0!important;min-height:100%!important;box-sizing:border-box!important;
+  padding:18px!important;border:2px solid #20c7d3!important;border-radius:19px!important;
+  background:linear-gradient(155deg,#061722 0%,#03101a 100%)!important;
+  box-shadow:0 5px 18px rgba(0,0,0,.17)!important;
+  transition:border-color .18s,transform .18s,box-shadow .18s!important;
+}
+body.crm-authenticated #view-catalog .catalog-product-card:hover{
+  border-color:#42e1e7!important;transform:translateY(-2px)!important;
+  box-shadow:0 10px 25px rgba(0,0,0,.23)!important
+}
+body.crm-authenticated #view-catalog .catalog-card-topline,
+body.crm-authenticated #view-catalog .catalog-card-details{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  column-gap:16px!important;row-gap:14px!important
+}
+body.crm-authenticated #view-catalog .catalog-card-topline{padding-bottom:14px!important}
+body.crm-authenticated #view-catalog .catalog-card-field{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  gap:5px!important;min-width:0!important
+}
+body.crm-authenticated #view-catalog .catalog-card-field>span,
+body.crm-authenticated #view-catalog .catalog-card-name>span,
+body.crm-authenticated #view-catalog .catalog-card-actions>span{
+  color:#9aabba!important;font-size:10px!important;font-weight:850!important;
+  letter-spacing:.08em!important
+}
+body.crm-authenticated #view-catalog .catalog-card-field>strong{
+  max-width:100%!important;color:#e8f2fa!important;font-size:13px!important;
+  font-weight:550!important;line-height:1.4!important;overflow-wrap:anywhere!important
+}
+body.crm-authenticated #view-catalog .catalog-card-name{padding:2px 0 9px!important}
+body.crm-authenticated #view-catalog .catalog-card-name h4{
+  margin:6px 0 0!important;color:#f2f8fc!important;font-size:17px!important;
+  font-weight:850!important;line-height:1.3!important
+}
+body.crm-authenticated #view-catalog .catalog-product-description{
+  display:-webkit-box!important;min-height:0!important;margin:0 0 17px!important;
+  color:#b2c0cd!important;font-size:12px!important;line-height:1.5!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+  -webkit-line-clamp:3!important;-webkit-box-orient:vertical!important;overflow:hidden!important
+}
+body.crm-authenticated #view-catalog .catalog-card-details{padding:0 0 15px!important}
+body.crm-authenticated #view-catalog .catalog-card-field .catalog-card-price{
+  color:#f3f8fc!important;font-size:17px!important;font-weight:900!important;white-space:nowrap!important
+}
+body.crm-authenticated #view-catalog .catalog-card-field .catalog-badge{
+  padding:5px 11px!important;font-size:10px!important
+}
+body.crm-authenticated #view-catalog .catalog-card-actions{
+  margin-top:auto!important;padding-top:12px!important;border-top:1px solid #29404e!important
+}
+body.crm-authenticated #view-catalog .catalog-card-actions>span{display:block!important;margin-bottom:9px!important}
+body.crm-authenticated #view-catalog .catalog-product-actions{
+  display:flex!important;flex-wrap:wrap!important;gap:9px!important;margin:0!important
+}
+body.crm-authenticated #view-catalog .catalog-product-actions .btnx{
+  flex:0 1 auto!important;min-width:96px!important;min-height:39px!important;
+  padding:8px 15px!important;border:1px solid #294354!important;border-radius:12px!important;
+  background:#071722!important;color:#e7f2fb!important;font-size:12px!important;font-weight:750!important
+}
+body.crm-authenticated #view-catalog .catalog-product-actions .btnx:hover{
+  border-color:#1cb9cc!important;background:#0b2634!important
+}
+body.crm-authenticated #view-catalog .catalog-product-actions .btnx.primary{
+  background:#087f9c!important;border-color:#1199b5!important;color:#fff!important
+}
+@media(max-width:1100px){
+  body.crm-authenticated #view-catalog .catalog-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body.crm-authenticated #view-catalog .catalog-toolbar input{grid-column:1/-1!important}
+  body.crm-authenticated #view-catalog .catalog-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:700px){
+  body.crm-authenticated #view-catalog .catalog-toolbar{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+  body.crm-authenticated #view-catalog .catalog-toolbar input{grid-column:auto!important}
+  body.crm-authenticated #view-catalog .catalog-product-grid{grid-template-columns:minmax(0,1fr)!important;gap:11px!important}
+  body.crm-authenticated #view-catalog .catalog-product-card{padding:15px!important;border-radius:16px!important}
+}
+</style>
+
 </head>
 <body>
 <div class="login open" id="login">
@@ -3760,40 +3890,7 @@ body.crm-authenticated #view-calendar .calendar-day-popup{max-height:min(440px,7
 }
 
 </style>
-</head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script>
-<style id="nuvora-catalog-desktop-layout-03">
-/* Solo NV-02 Catálogo: controles y tarjetas alineados con el sistema NUVORA. */
-#view-catalog .catalog-toolbar{display:grid;grid-template-columns:minmax(220px,1.55fr) repeat(3,minmax(145px,1fr));gap:10px;margin:14px 0 16px;align-items:center}
-#view-catalog .catalog-toolbar input,#view-catalog .catalog-toolbar select{width:100%;min-width:0;min-height:42px;box-sizing:border-box;padding:10px 36px 10px 13px;border:1px solid #263d50!important;border-radius:11px!important;background-color:#081724!important;color:#e7f2fb!important;font:inherit;font-size:12px;outline:none;box-shadow:inset 0 1px 2px rgba(0,0,0,.16);transition:border-color .18s,box-shadow .18s}
-#view-catalog .catalog-toolbar input::placeholder{color:#8296a9;opacity:1}
-#view-catalog .catalog-toolbar select{color-scheme:dark;cursor:pointer}
-#view-catalog .catalog-toolbar select option{background:#081724;color:#e7f2fb}
-#view-catalog .catalog-toolbar input:focus,#view-catalog .catalog-toolbar select:focus{border-color:#20bfd6!important;box-shadow:0 0 0 3px rgba(32,191,214,.13)}
-#view-catalog .catalog-product-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
-#view-catalog .catalog-product-card{padding:19px;border:2px solid #20c7d3;border-radius:20px;background:linear-gradient(155deg,#061722 0%,#03101a 100%);box-shadow:0 5px 18px rgba(0,0,0,.17);gap:0}
-#view-catalog .catalog-product-card:hover{border-color:#42e1e7;transform:translateY(-2px);box-shadow:0 10px 25px rgba(0,0,0,.23)}
-#view-catalog .catalog-card-topline,#view-catalog .catalog-card-details{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:18px;row-gap:14px}
-#view-catalog .catalog-card-topline{padding-bottom:13px}
-#view-catalog .catalog-card-field{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
-#view-catalog .catalog-card-field>span,#view-catalog .catalog-card-name>span,#view-catalog .catalog-card-actions>span{color:#9aabba;font-size:10px;font-weight:850;letter-spacing:.08em}
-#view-catalog .catalog-card-field>strong{max-width:100%;color:#e8f2fa;font-size:13px;font-weight:500;line-height:1.4;overflow-wrap:anywhere}
-#view-catalog .catalog-card-name{padding:3px 0 8px}
-#view-catalog .catalog-card-name h4{margin:6px 0 0;color:#f2f8fc;font-size:17px;font-weight:850;line-height:1.3}
-#view-catalog .catalog-product-description{display:-webkit-box;min-height:0;margin:0 0 17px;color:#b2c0cd;font-size:12px;line-height:1.5;white-space:normal;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-#view-catalog .catalog-card-details{padding:0 0 14px}
-#view-catalog .catalog-card-field .catalog-card-price{color:#f3f8fc;font-size:17px;font-weight:900;white-space:nowrap}
-#view-catalog .catalog-card-field .catalog-badge{font-size:10px;padding:5px 11px}
-#view-catalog .catalog-card-actions{margin-top:auto;padding-top:12px;border-top:1px solid #29404e}
-#view-catalog .catalog-card-actions>span{display:block;margin-bottom:9px}
-#view-catalog .catalog-product-actions{display:flex;gap:9px;flex-wrap:wrap;margin:0}
-#view-catalog .catalog-product-actions .btnx{flex:0 1 auto;min-width:96px;min-height:39px;padding:8px 15px;border:1px solid #294354;border-radius:12px;background:#071722;color:#e7f2fb;font-size:12px;font-weight:750}
-#view-catalog .catalog-product-actions .btnx:hover{border-color:#1cb9cc;background:#0b2634}
-#view-catalog .catalog-product-actions .btnx.primary{background:#087f9c;border-color:#1199b5;color:#fff}
-@media(max-width:1050px){#view-catalog .catalog-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}#view-catalog .catalog-toolbar input{grid-column:1/-1}#view-catalog .catalog-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:700px){#view-catalog .catalog-toolbar{grid-template-columns:1fr;gap:8px}#view-catalog .catalog-toolbar input{grid-column:auto}#view-catalog .catalog-product-grid{grid-template-columns:minmax(0,1fr);gap:12px}#view-catalog .catalog-product-card{padding:15px;border-radius:16px}}
-</style>
-
-</body></html>`);w.document.close()}
+</head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){
  const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;
  if(!CRMStore.authenticated){alert('Debes iniciar sesión para aceptar una cotización.');return}
