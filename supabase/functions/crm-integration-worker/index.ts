@@ -11,6 +11,107 @@ function safeEqual(a: string, b: string) {
   return diff === 0;
 }
 
+function extractInboundMessages(payload: any): any[] {
+  const value = payload?.change?.value || {};
+  return Array.isArray(value.messages) ? value.messages : [];
+}
+
+async function dispatchWhatsAppToAi(db: any, event: any, account: any, dispatchResult: any) {
+  const enabled = (Deno.env.get("NUVORA_WHATSAPP_AI_PROCESSING_ENABLED") || "false").toLowerCase() === "true";
+  if (!enabled) return { ai_status: "disabled" };
+  const aiCoreUrl = (Deno.env.get("NUVORA_AI_CORE_URL") || "").replace(/\/+$/, "");
+  const workerSecret = Deno.env.get("NUVORA_WORKER_SECRET") || "";
+  if (!aiCoreUrl || !workerSecret) throw new Error("WHATSAPP_AI_CONFIG_MISSING");
+
+  const messages = extractInboundMessages(event.payload);
+  const textMessages = messages.filter((message: any) => message?.type === "text" && typeof message?.text?.body === "string" && message.text.body.trim());
+  if (!textMessages.length) return { ai_status: "no_supported_text_message" };
+
+  const { data: agentConfig, error: configError } = await db.from("nuvora_ai_agent_workspace_config")
+    .select("company_id,enabled").eq("workspace_id", event.workspace_id).eq("agent_code", "coordinator").maybeSingle();
+  if (configError) throw new Error("WHATSAPP_AI_AGENT_CONFIG_FAILED: " + configError.message);
+  if (!agentConfig?.company_id || agentConfig.enabled !== true) throw new Error("WHATSAPP_AI_COORDINATOR_NOT_ENABLED");
+
+  const results: any[] = [];
+  for (const incoming of textMessages) {
+    const wamid = String(incoming.id || "");
+    if (!wamid) continue;
+    const { data: storedMessage, error: messageError } = await db.from("whatsapp_messages")
+      .select("id,conversation_id,body,message_timestamp,phone_number")
+      .eq("wamid", wamid).eq("direction", "inbound").maybeSingle();
+    if (messageError) throw new Error("WHATSAPP_AI_MESSAGE_LOOKUP_FAILED: " + messageError.message);
+    if (!storedMessage?.id || !storedMessage.conversation_id) continue;
+
+    const { data: existingDraft, error: draftLookupError } = await db.from("whatsapp_ai_drafts")
+      .select("id,status").eq("inbound_message_id", storedMessage.id).maybeSingle();
+    if (draftLookupError) throw new Error("WHATSAPP_AI_DRAFT_LOOKUP_FAILED: " + draftLookupError.message);
+    if (existingDraft) {
+      results.push({ message_id: storedMessage.id, draft_id: existingDraft.id, status: "already_generated" });
+      continue;
+    }
+
+    const { data: conversationMap, error: mapError } = await db.from("whatsapp_ai_conversations")
+      .select("ai_conversation_id").eq("workspace_id", event.workspace_id)
+      .eq("whatsapp_conversation_id", storedMessage.conversation_id).maybeSingle();
+    if (mapError) throw new Error("WHATSAPP_AI_CONVERSATION_LOOKUP_FAILED: " + mapError.message);
+
+    const requestBody: Record<string, unknown> = {
+      workspace_id: event.workspace_id,
+      agent_id: "coordinator",
+      message: String(storedMessage.body || incoming.text.body).slice(0, 8000),
+    };
+    if (conversationMap?.ai_conversation_id) requestBody.conversation_id = conversationMap.ai_conversation_id;
+    const aiResponse = await fetch(`${aiCoreUrl}/v1/internal/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-nuvora-worker-secret": workerSecret },
+      body: JSON.stringify(requestBody),
+      signal: AbortSignal.timeout(45000),
+    });
+    const aiPayload = await aiResponse.json().catch(() => ({}));
+    if (!aiResponse.ok || typeof aiPayload?.response !== "string" || !aiPayload.response.trim()) {
+      const code = aiPayload?.error?.code || aiPayload?.code || `HTTP_${aiResponse.status}`;
+      throw new Error(`WHATSAPP_AI_CORE_FAILED: ${code}`);
+    }
+
+    const aiConversationId = String(aiPayload.conversation_id || conversationMap?.ai_conversation_id || "");
+    if (!aiConversationId) throw new Error("WHATSAPP_AI_CONVERSATION_ID_MISSING");
+    const now = new Date().toISOString();
+    const { error: mapUpsertError } = await db.from("whatsapp_ai_conversations").upsert({
+      workspace_id: event.workspace_id,
+      company_id: agentConfig.company_id,
+      whatsapp_conversation_id: storedMessage.conversation_id,
+      ai_conversation_id: aiConversationId,
+      updated_at: now,
+    }, { onConflict: "workspace_id,whatsapp_conversation_id" });
+    if (mapUpsertError) throw new Error("WHATSAPP_AI_CONVERSATION_SAVE_FAILED: " + mapUpsertError.message);
+
+    const { data: draft, error: draftError } = await db.from("whatsapp_ai_drafts").insert({
+      workspace_id: event.workspace_id,
+      company_id: agentConfig.company_id,
+      account_id: account.id,
+      connection_id: account.connection_id,
+      whatsapp_conversation_id: storedMessage.conversation_id,
+      inbound_message_id: storedMessage.id,
+      inbound_wamid: wamid,
+      ai_conversation_id: aiConversationId,
+      agent_code: String(aiPayload.agent || "coordinator"),
+      routed_agent: aiPayload.routed_agent || null,
+      response_text: aiPayload.response.trim(),
+      status: "draft",
+      metadata: { integration_event_id: event.id, permissions: aiPayload.permissions || [], generated_at: now },
+    }).select("id,status").single();
+    if (draftError) {
+      if (draftError.code === "23505") {
+        const { data: duplicate } = await db.from("whatsapp_ai_drafts").select("id,status").eq("inbound_message_id", storedMessage.id).maybeSingle();
+        if (duplicate) { results.push({ message_id: storedMessage.id, draft_id: duplicate.id, status: "already_generated" }); continue; }
+      }
+      throw new Error("WHATSAPP_AI_DRAFT_SAVE_FAILED: " + draftError.message);
+    }
+    results.push({ message_id: storedMessage.id, draft_id: draft.id, status: draft.status });
+  }
+  return { ai_status: "processed", drafts_created: results.filter(x => x.status === "draft").length, results };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204 });
   if (req.method !== "POST") return json({ ok: false, code: "METHOD_NOT_ALLOWED" }, 405);
@@ -82,6 +183,8 @@ Deno.serve(async (req: Request) => {
         const { data, error } = await db.rpc("crm_integration_process_whatsapp_event", { p_event_id: event.id });
         if (error) throw new Error("WHATSAPP_DISPATCH_FAILED: " + error.message);
         dispatchResult = data;
+        const aiDispatch = await dispatchWhatsAppToAi(db, event, account, dispatchResult);
+        dispatchResult = { ...dispatchResult, ...aiDispatch };
       } else if (event.provider === "facebook" || event.provider === "instagram") {
         const payload = event.payload || {};
         const change = payload.change || {};
