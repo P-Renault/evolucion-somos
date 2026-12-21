@@ -512,9 +512,14 @@ Deno.serve(async (req) => {
             .single();
 
           if (saveError || !savedMessage?.id) {
-            throw new Error(
-              `whatsapp_messages inbound: ${saveError?.message || "No se obtuvo el ID del mensaje"}`,
-            );
+            const detail = saveError?.message || "No se obtuvo el ID del mensaje";
+            processingWarnings.push(`No se pudo guardar el mensaje ${message.id}: ${detail}`);
+            console.error("[whatsapp-webhook] Falló la persistencia de un mensaje entrante; se continuará con los demás:", {
+              wamid: message.id,
+              phone,
+              error: detail,
+            });
+            continue;
           }
 
           processedMessages++;
@@ -728,9 +733,10 @@ Deno.serve(async (req) => {
     // Mirror to the unified multi-tenant integration queue after the legacy
     // WhatsApp pipeline has completed. This is best-effort: queue failures must
     // never turn a successfully persisted WhatsApp webhook into an HTTP failure.
-    for (const entry of payload.entry || []) {
-      for (const change of entry.changes || []) {
-        const changePhoneId = String(change?.value?.metadata?.phone_number_id || PHONE_NUMBER_ID || "");
+    try {
+      for (const entry of payload.entry || []) {
+        for (const change of entry.changes || []) {
+          const changePhoneId = String(change?.value?.metadata?.phone_number_id || PHONE_NUMBER_ID || "");
         if (!changePhoneId) continue;
         const normalizedChange = JSON.stringify({
           object: payload?.object || "whatsapp_business_account",
@@ -782,6 +788,9 @@ Deno.serve(async (req) => {
           });
         }
       }
+      }
+    } catch (mirrorError) {
+      console.warn("[whatsapp-webhook] Falló la réplica en la cola unificada; el flujo WhatsApp principal se completó:", mirrorError);
     }
 
     console.info("[whatsapp-webhook] Evento procesado", {
