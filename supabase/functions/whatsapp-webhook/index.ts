@@ -9,6 +9,8 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const NUVORA_AI_CORE_URL = (Deno.env.get("NUVORA_AI_CORE_URL") || "").replace(/\/$/, "");
 const NUVORA_WORKER_SECRET = Deno.env.get("NUVORA_WORKER_SECRET") || "";
+const WHATSAPP_ACCESS_TOKEN = Deno.env.get("WHATSAPP_ACCESS_TOKEN") || "";
+const META_GRAPH_VERSION = Deno.env.get("META_GRAPH_VERSION") || "v26.0";
 
 const supabase = SUPABASE_URL && SERVICE_ROLE_KEY
   ? createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
@@ -46,6 +48,11 @@ async function generateWhatsAppDraft(args: {
     .select("id").eq("workspace_id", workspaceId).eq("source_message_id", args.savedMessageId).maybeSingle();
   if (existing?.id) return;
 
+  const { data: settings, error: settingsError } = await supabase.from("whatsapp_agent_reply_settings")
+    .select("personality,tone,response_length,emoji_style,instructions,knowledge,auto_enabled,require_approval")
+    .eq("workspace_id", workspaceId).eq("agent_code", "commercial").maybeSingle();
+  if (settingsError) console.warn("[whatsapp-webhook] No se pudo leer la configuración del agente:", settingsError.message);
+  const agentSettings = settings || {};
   const { data: history, error: historyError } = await supabase.from("whatsapp_messages")
     .select("direction,body,created_at")
     .eq("phone_number", args.phone)
@@ -54,7 +61,18 @@ async function generateWhatsAppDraft(args: {
   const transcript = (history || []).reverse().map((m: any) =>
     `${m.direction === "inbound" ? "CLIENTE" : "SOMOS SOFTWARE"}: ${String(m.body || "[mensaje multimedia]").slice(0, 1200)}`
   ).join("\n");
-  const prompt = `Actúa como asistente de atención por WhatsApp de Somos Software. Redacta una respuesta breve, clara, cordial y profesional en español de Chile. Usa únicamente información confirmada en el contexto; no inventes precios, disponibilidad, promesas ni datos. Si falta información, formula una pregunta breve. Devuelve únicamente el texto listo para enviar, sin encabezados ni explicaciones.\n\nContacto: ${args.contactName || "Cliente"}\nTeléfono: ${args.phone}\nConversación reciente:\n${transcript}\n\nÚltimo mensaje entrante:\n${String(args.messageText || "[mensaje multimedia]").slice(0, 2000)}`;
+  const prompt = `Actúa como asistente de atención por WhatsApp de Somos Software.
+Personalidad: ${agentSettings.personality || "professional"}. Tono: ${agentSettings.tone || "warm"}. Extensión: ${agentSettings.response_length || "balanced"}. Uso de emojis: ${agentSettings.emoji_style || "moderate"}.
+Instrucciones particulares: ${agentSettings.instructions || "Atiende consultas comerciales con cordialidad y precisión."}
+Conocimiento autorizado: ${agentSettings.knowledge || "Utiliza solo información confirmada."}
+Reglas: responde en español de Chile; no inventes precios, disponibilidad, promesas ni datos; si falta información, pregunta brevemente. Devuelve solo el texto listo para enviar.
+
+Contacto: ${args.contactName || "Cliente"}
+Conversación reciente:
+${transcript}
+
+Último mensaje entrante:
+${String(args.messageText || "[mensaje multimedia]").slice(0, 2000)}`;
 
   const response = await fetch(`${NUVORA_AI_CORE_URL}/v1/internal/chat`, {
     method: "POST",
@@ -66,19 +84,45 @@ async function generateWhatsAppDraft(args: {
   const draftText = String(ai?.response || "").trim();
   if (!draftText) throw new Error("NUVORA AI no devolvió texto.");
 
-  const { error: insertError } = await supabase.from("whatsapp_reply_drafts").upsert({
-    workspace_id: workspaceId,
-    phone_number: args.phone,
-    source_message_id: args.savedMessageId,
-    source_wamid: args.messageId,
-    draft_text: draftText,
-    status: "pending",
-    agent_code: "commercial",
-    ai_conversation_id: ai?.conversation_id || null,
-    created_by: "whatsapp-webhook",
-  }, { onConflict: "workspace_id,source_message_id", ignoreDuplicates: true });
+  const { data: draftRow, error: insertError } = await supabase.from("whatsapp_reply_drafts").upsert({
+    workspace_id: workspaceId, phone_number: args.phone, source_message_id: args.savedMessageId,
+    source_wamid: args.messageId, draft_text: draftText, status: "pending", agent_code: "commercial",
+    ai_conversation_id: ai?.conversation_id || null, created_by: "whatsapp-webhook",
+  }, { onConflict: "workspace_id,source_message_id" }).select("id").single();
   if (insertError) throw new Error(`No se pudo guardar el borrador: ${insertError.message}`);
   console.log("[whatsapp-webhook] Borrador IA generado", { wamid: args.messageId, workspace_id: workspaceId });
+
+  // Envío solo cuando el usuario activó expresamente el agente y el backend confirma que no requiere aprobación.
+  if (agentSettings.auto_enabled === true && agentSettings.require_approval === false) {
+    if (!WHATSAPP_ACCESS_TOKEN) {
+      console.error("[whatsapp-webhook] Falta WHATSAPP_ACCESS_TOKEN; el borrador queda pendiente.");
+      return;
+    }
+    const graphResponse = await fetch(`https://graph.facebook.com/${META_GRAPH_VERSION}/${args.phoneNumberId}/messages`, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${WHATSAPP_ACCESS_TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ messaging_product: "whatsapp", to: args.phone, type: "text", text: { preview_url: false, body: draftText } }),
+    });
+    const metaResult = await graphResponse.json().catch(() => ({}));
+    if (!graphResponse.ok) {
+      console.error("[whatsapp-webhook] Meta rechazó la respuesta automática; borrador pendiente.", { status: graphResponse.status, error: metaResult?.error?.message || "META_SEND_ERROR" });
+      return;
+    }
+    const sentWamid = metaResult?.messages?.[0]?.id;
+    if (!sentWamid) { console.error("[whatsapp-webhook] Meta no devolvió wamid; borrador pendiente."); return; }
+    const sentAt = new Date().toISOString();
+    const { error: persistError } = await supabase.from("whatsapp_messages").upsert({
+      phone_number: args.phone, direction: "outbound", message_type: "text", body: draftText,
+      wamid: sentWamid, status: "sent", contact_name: null, message_timestamp: sentAt,
+      phone_number_id: args.phoneNumberId, waba_id: WABA_ID || null, raw: metaResult,
+    }, { onConflict: "wamid" });
+    if (persistError) { console.error("[whatsapp-webhook] Meta aceptó la respuesta, pero falló la persistencia:", persistError.message); return; }
+    if (draftRow?.id) {
+      const { error: markError } = await supabase.from("whatsapp_reply_drafts").update({ status: "sent", sent_at: sentAt, updated_at: sentAt }).eq("id", draftRow.id);
+      if (markError) console.warn("[whatsapp-webhook] No se pudo marcar el borrador como enviado:", markError.message);
+    }
+    console.info("[whatsapp-webhook] Respuesta automática enviada", { workspace_id: workspaceId, wamid: sentWamid });
+  }
 }
 
 function json(data: unknown, status = 200) {
