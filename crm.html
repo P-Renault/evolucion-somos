@@ -4478,12 +4478,28 @@ async function waLoadConversation(phoneOverride){
   const contact=rows.find(x=>x.contact_name)?.contact_name||g?.name||'Contacto WhatsApp';
   if($('#waContactLabel'))$('#waContactLabel').textContent=contact;
   if($('#waConversationMeta'))$('#waConversationMeta').textContent=`+${to} · ${rows.length} mensajes`;
-  box.innerHTML=rows.length?rows.map(m=>{
+  const messageMarkup=rows.map(m=>{
    const outbound=m.direction==='outbound',deleted=m.is_deleted===true;
    const statusLabel=outbound?` · ${m.status||'enviado'}`:'';
    const content=deleted?'[Mensaje ocultado]':waEsc(m.body||'[Mensaje no textual]');
    return `<div class="wa-bubble-row ${outbound?'outbound':'inbound'}"><div class="wa-bubble ${outbound?'outbound':'inbound'}"><div class="wa-bubble-author">${outbound?'TÚ':'CLIENTE'}</div><div class="wa-bubble-body">${content}</div><div class="wa-bubble-meta">${m.message_timestamp?new Date(m.message_timestamp).toLocaleString('es-CL'):''}${waEsc(statusLabel)}</div></div></div>`;
-  }).join(''):'<div class="wa-empty"><div class="wa-empty-icon">◌</div><strong>Sin mensajes registrados</strong><span>Cuando llegue o envíes un mensaje aparecerá aquí.</span></div>';
+  }).join('');
+  // Los borradores IA se consultan por conversación y workspace; nunca se envían automáticamente.
+  const workspaceId=CRMStore.getWorkspaceId?.();
+  let draftMarkup='';
+  if(workspaceId){
+   const {data:drafts,error:draftError}=await client.from('whatsapp_ai_drafts')
+    .select('id,agent_code,routed_agent,response_text,status,created_at')
+    .eq('workspace_id',workspaceId).eq('whatsapp_conversation_id',rows.find(m=>m.conversation_id)?.conversation_id||'')
+    .in('status',['draft','approved']).order('created_at',{ascending:false}).limit(10);
+   if(draftError)console.warn('[WhatsApp AI] No se pudieron cargar borradores:',draftError.message);
+   else draftMarkup=(drafts||[]).map(d=>{
+    const specialist=d.routed_agent||d.agent_code||'coordinator';
+    const agentLabel=({commercial:'Comercial',support:'Atención al cliente',coordinator:'Coordinador',financial:'Financiero',operational:'Operacional',marketing:'Marketing',analytics:'Analítica'})[specialist]||specialist;
+    return `<div class="wa-bubble-row inbound"><div class="wa-bubble" style="max-width:92%;border:1px solid #8b7cf6;background:rgba(139,124,246,.09)"><div class="wa-bubble-author">BORRADOR IA · ${waEsc(agentLabel)} · NO ENVIADO</div><div class="wa-bubble-body">${waEsc(d.response_text)}</div><div class="wa-bubble-meta">${d.created_at?new Date(d.created_at).toLocaleString('es-CL'):''} · Revisión humana pendiente</div></div></div>`;
+   }).join('');
+  }
+  box.innerHTML=(messageMarkup||'<div class="wa-empty"><div class="wa-empty-icon">◌</div><strong>Sin mensajes registrados</strong><span>Cuando llegue o envíes un mensaje aparecerá aquí.</span></div>')+draftMarkup;
   box.scrollTop=box.scrollHeight;waSetStatus(`Conversación · ${rows.length} mensajes`);waRenderConversationList();
  }catch(e){
   box.innerHTML=`<div class="wa-error">No fue posible cargar la conversación.<br><span>${waEsc(e?.message||String(e))}</span></div>`;
@@ -4581,7 +4597,7 @@ $('#form')?.addEventListener('submit',saveLeadForm);
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeLeadModal));
 $('#modal')?.addEventListener('click',e=>{if(e.target.classList.contains('back'))closeLeadModal()});
 async function load(){const remote=await CRMStore.list();leads=(remote?.length?remote:localLeads()).map(normalize);render();if(CRMStore.authenticated){await renderSocial();await renderExecutive();await renderAttribution();quoteRowsCache=await listQuotes();salesRowsCache=await listSales();if(document.getElementById('view-sales')?.classList.contains('active'))renderSales()}}
-let realtimeChannel=null;async function startRealtime(){if(!CRMStore.authenticated||realtimeChannel)return;realtimeChannel=await CRMStore.subscribeRealtime?.(async({table})=>{if(table==='contacts'||table==='contact_activities')await renderContacts();if(table==='whatsapp_messages'){await waLoadConversationList();if(waSelectedPhone)await waLoadConversation(waSelectedPhone)}if(table==='social_publication_calendar')await renderCalendar();if(table==='crm_calendar_events'){if(document.getElementById('view-agenda')?.classList.contains('active'))await renderAgenda();if(document.getElementById('view-activities')?.classList.contains('active'))await renderActivities();}if(['crm_integration_connections','crm_integration_accounts','crm_integration_events','crm_integration_jobs','crm_integration_meta_events'].includes(table)&&document.getElementById('view-integrations')?.classList.contains('active'))await renderIntegrations();if(table==='social_posts'||table==='social_metrics')await renderSocial();if(table==='crm_quotes'&&document.getElementById('view-quotes')?.classList.contains('active'))await renderQuotes();if(table==='crm_catalog'&&document.getElementById('view-catalog')?.classList.contains('active'))await renderCatalog();if((table==='crm_work_orders'||table==='crm_work_order_logs')&&document.getElementById('view-workorders')?.classList.contains('active'))await renderWorkOrders();if(table==='crm_sales'&&document.getElementById('view-sales')?.classList.contains('active')){salesRowsCache=await listSales();renderSales()}});}
+let realtimeChannel=null;async function startRealtime(){if(!CRMStore.authenticated||realtimeChannel)return;realtimeChannel=await CRMStore.subscribeRealtime?.(async({table})=>{if(table==='contacts'||table==='contact_activities')await renderContacts();if(table==='whatsapp_messages'||table==='whatsapp_ai_drafts'){await waLoadConversationList();if(waSelectedPhone)await waLoadConversation(waSelectedPhone)}if(table==='social_publication_calendar')await renderCalendar();if(table==='crm_calendar_events'){if(document.getElementById('view-agenda')?.classList.contains('active'))await renderAgenda();if(document.getElementById('view-activities')?.classList.contains('active'))await renderActivities();}if(['crm_integration_connections','crm_integration_accounts','crm_integration_events','crm_integration_jobs','crm_integration_meta_events'].includes(table)&&document.getElementById('view-integrations')?.classList.contains('active'))await renderIntegrations();if(table==='social_posts'||table==='social_metrics')await renderSocial();if(table==='crm_quotes'&&document.getElementById('view-quotes')?.classList.contains('active'))await renderQuotes();if(table==='crm_catalog'&&document.getElementById('view-catalog')?.classList.contains('active'))await renderCatalog();if((table==='crm_work_orders'||table==='crm_work_order_logs')&&document.getElementById('view-workorders')?.classList.contains('active'))await renderWorkOrders();if(table==='crm_sales'&&document.getElementById('view-sales')?.classList.contains('active')){salesRowsCache=await listSales();renderSales()}});}
 // NUVORA AI Core frontend integration. Uses the existing Supabase session and active CRM workspace.
 const NUVORA_AI_ENDPOINT='https://nuvora-ai-core-dev.patriciorenault.workers.dev';
 let nuvoraAiConversationId=null;
