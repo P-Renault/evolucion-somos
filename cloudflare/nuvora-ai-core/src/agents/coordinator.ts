@@ -120,6 +120,7 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
       // Deterministic routing for WhatsApp-style customer messages:
       // resolve existing-customer issues to Support before considering sales intent.
       const normalizedMessage = input.message.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const directModuleIntent = /\b(gastos?|egresos?|costos?|presupuestos?|caja|finanzas?|proveedores?|agenda|calendario|citas?|eventos?|actividades?|reuniones?|programacion|ordenes de trabajo|leads?|prospectos?|contactos?|clientes?|cotizaciones?|ventas?|oportunidades?|indicadores?|metricas?|reportes?|analitica|estadisticas|dashboard|conversaciones de whatsapp|mensajes de whatsapp)\b/.test(normalizedMessage);
       const supportIntent = /\b(soporte|ayuda|atencion|reclamo|queja|problema|error|falla|no funciona|no puedo|no me deja|incidencia|ticket|garantia|devolucion|reembolso|seguimiento|estado de mi|mi cuenta|mi servicio|soy cliente|ya soy cliente|contrate|contratamos|implementacion|factura|boleta|cobro|pago realizado|renovar|cancelar servicio|acceso bloqueado|olvide mi contrasena)\b/.test(normalizedMessage);
       const commercialIntent = /\b(precio|precios|valor|valores|cuanto cuesta|cuanto sale|cotizacion|presupuesto|contratar|contratacion|comprar|adquirir|servicios|planes|plan|demo|demostracion|desarrollo de software|pagina web|sitio web|aplicacion|sistema a medida|estoy interesado|informacion comercial)\b/.test(normalizedMessage);
       if (supportIntent && enabled.has("support")) {
@@ -130,7 +131,7 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
         agent = getAgent("commercial") || agent;
       }
 
-      if (!routedAgentId && routingCatalog.length && this.env.AI) {
+      if (!routedAgentId && !directModuleIntent && routingCatalog.length && this.env.AI) {
         try {
           const routing = await this.env.AI.run(this.env.AI_MODEL || "@cf/google/gemma-4-26b-a4b-it", {
             messages: [
@@ -156,11 +157,19 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
     };
     const effectiveAgentId = routedAgentId || requestedAgent;
     const normalizedModuleIntent = input.message.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    const agendaIntent = /\b(agenda|calendario|citas?|eventos?|actividades?|reuniones?|programacion|programado|pendientes de hoy|esta semana)\b/.test(normalizedModuleIntent);
-    // The Coordinator can read the operational module itself. Do not enable or route
-    // to the Operational specialist just to answer a direct agenda question.
+    const moduleIntents: Array<[string, RegExp]> = [
+      ["financial", /\b(gastos?|egresos?|costos?|presupuestos?|caja|finanzas?|proveedores?|gasto recurrente|gastos recurrentes|categorias de gastos|proyeccion de gastos)\b/],
+      ["operational", /\b(agenda|calendario|citas?|eventos?|actividades?|reuniones?|programacion|programado|pendientes de hoy|esta semana|ordenes de trabajo)\b/],
+      ["commercial", /\b(leads?|prospectos?|contactos?|clientes?|cotizaciones?|ventas?|oportunidades?)\b/],
+      ["support", /\b(conversaciones de whatsapp|mensajes de whatsapp|atencion al cliente|tickets?|incidencias|reclamos)\b/],
+      ["analytics", /\b(indicadores?|metricas?|reportes?|analitica|estadisticas|resumen general|dashboard)\b/]
+    ];
+    const requestedIntentModule = moduleIntents.find(([, pattern]) => pattern.test(normalizedModuleIntent))?.[0];
+    const agendaIntent = requestedIntentModule === "operational";
+    // The Coordinator itself may read any allowlisted module through module.read.all.
+    // Direct requests are resolved deterministically; specialist enablement is not required.
     const requestedModule = moduleByAgent[effectiveAgentId] ||
-      (effectiveAgentId === "coordinator" && agendaIntent ? "operational" : undefined);
+      (effectiveAgentId === "coordinator" ? requestedIntentModule : undefined);
     const toolGrants = input.module_read_permissions?.[effectiveAgentId] || [];
     const hasModuleGrant = Boolean(requestedModule && (toolGrants.includes(`module.read.${requestedModule}`) ||
       (effectiveAgentId === "coordinator" && toolGrants.includes("module.read.all"))));
@@ -185,7 +194,27 @@ export class NuvoraCoordinatorAgent extends Agent<Env, AgentState> {
         if (response.ok) {
           const payload = await response.json() as { ok?: boolean; module?: string; data?: unknown };
           if (payload.ok === true && payload.module === requestedModule) {
-            moduleContext = { module: requestedModule, data: payload.data, retrieved_at: new Date().toISOString() };
+            let moduleData: unknown = payload.data;
+            // Expenses have a separate tenant-safe RPC because crm_expenses has no workspace_id.
+            if (requestedModule === "financial") {
+              const expensesResponse = await fetch(`${this.env.SUPABASE_URL}/rest/v1/rpc/nuvora_ai_module_read_expenses`, {
+                method: "POST",
+                headers: {
+                  apikey: this.env.SUPABASE_SERVICE_ROLE_KEY,
+                  Authorization: `Bearer ${this.env.SUPABASE_SERVICE_ROLE_KEY}`,
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ p_workspace_id: input.workspace_id, p_agent_code: effectiveAgentId, p_limit: 50 })
+              });
+              if (expensesResponse.ok) {
+                const expensesPayload = await expensesResponse.json() as { ok?: boolean; data?: unknown };
+                if (expensesPayload.ok === true) moduleData = { ...(payload.data as Record<string, unknown>), expenses: expensesPayload.data };
+                else console.error("NUVORA_EXPENSE_READ_INVALID_RESPONSE");
+              } else {
+                console.error("NUVORA_EXPENSE_READ_HTTP_ERROR", expensesResponse.status, (await expensesResponse.text()).slice(0, 500));
+              }
+            }
+            moduleContext = { module: requestedModule, data: moduleData, retrieved_at: new Date().toISOString() };
             moduleReadStatus = "loaded";
           } else {
             moduleReadStatus = "rpc_error";
