@@ -4072,6 +4072,26 @@ body.crm-authenticated #view-calendar .calendar-day-popup{max-height:min(440px,7
  body.crm-authenticated #view-calendar .calendar-day.has-publications:focus-within>.calendar-day-popup{display:block!important}
 }
 
+
+/* Calendario editorial: descripción de publicación a ancho completo en escritorio y móvil */
+#view-calendar #calCaption{
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+#view-calendar .module-form > div.full:has(> #calCaption){
+  width:100%;
+  min-width:0;
+}
+@media(max-width:700px){
+  #view-calendar #calCaption{
+    width:100%;
+    min-width:0;
+    max-width:100%;
+  }
+}
 </style>
 </head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
 async function acceptQuote(){
