@@ -7,6 +7,8 @@ const WABA_ID = Deno.env.get("WHATSAPP_BUSINESS_ACCOUNT_ID") || "";
 const PHONE_NUMBER_ID = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID") || "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+const NUVORA_AI_CORE_URL = (Deno.env.get("NUVORA_AI_CORE_URL") || "").replace(/\/$/, "");
+const NUVORA_WORKER_SECRET = Deno.env.get("NUVORA_WORKER_SECRET") || "";
 
 const supabase = SUPABASE_URL && SERVICE_ROLE_KEY
   ? createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
@@ -16,6 +18,68 @@ const supabase = SUPABASE_URL && SERVICE_ROLE_KEY
       },
     })
   : null;
+
+
+/** Genera un borrador desde el backend. Es best-effort e idempotente: nunca bloquea la recepción. */
+async function generateWhatsAppDraft(args: {
+  phone: string; phoneNumberId: string; messageId: string; savedMessageId: string;
+  messageText: string; contactName: string | null;
+}) {
+  if (!supabase || !NUVORA_AI_CORE_URL || !NUVORA_WORKER_SECRET) {
+    console.warn("[whatsapp-webhook] Borrador IA omitido: faltan NUVORA_AI_CORE_URL o NUVORA_WORKER_SECRET.");
+    return;
+  }
+  const { data: integration, error: integrationError } = await supabase
+    .from("crm_integration_accounts")
+    .select("workspace_id")
+    .eq("provider", "whatsapp_cloud")
+    .eq("external_account_id", args.phoneNumberId)
+    .eq("status", "active")
+    .maybeSingle();
+  if (integrationError || !integration?.workspace_id) {
+    console.warn("[whatsapp-webhook] No se pudo resolver workspace para borrador:", integrationError?.message || "integración WhatsApp no activa");
+    return;
+  }
+  const workspaceId = integration.workspace_id as string;
+  // Evita trabajo de IA duplicado cuando Meta reintenta el mismo webhook.
+  const { data: existing } = await supabase.from("whatsapp_reply_drafts")
+    .select("id").eq("workspace_id", workspaceId).eq("source_message_id", args.savedMessageId).maybeSingle();
+  if (existing?.id) return;
+
+  const { data: history, error: historyError } = await supabase.from("whatsapp_messages")
+    .select("direction,body,created_at")
+    .eq("phone_number", args.phone)
+    .order("created_at", { ascending: false }).limit(12);
+  if (historyError) console.warn("[whatsapp-webhook] No se pudo leer historial para IA:", historyError.message);
+  const transcript = (history || []).reverse().map((m: any) =>
+    `${m.direction === "inbound" ? "CLIENTE" : "SOMOS SOFTWARE"}: ${String(m.body || "[mensaje multimedia]").slice(0, 1200)}`
+  ).join("\n");
+  const prompt = `Actúa como asistente de atención por WhatsApp de Somos Software. Redacta una respuesta breve, clara, cordial y profesional en español de Chile. Usa únicamente información confirmada en el contexto; no inventes precios, disponibilidad, promesas ni datos. Si falta información, formula una pregunta breve. Devuelve únicamente el texto listo para enviar, sin encabezados ni explicaciones.\n\nContacto: ${args.contactName || "Cliente"}\nTeléfono: ${args.phone}\nConversación reciente:\n${transcript}\n\nÚltimo mensaje entrante:\n${String(args.messageText || "[mensaje multimedia]").slice(0, 2000)}`;
+
+  const response = await fetch(`${NUVORA_AI_CORE_URL}/v1/internal/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-nuvora-worker-secret": NUVORA_WORKER_SECRET },
+    body: JSON.stringify({ workspace_id: workspaceId, agent_id: "commercial", message: prompt }),
+  });
+  const ai = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(`NUVORA AI (${response.status}): ${ai?.error?.message || ai?.error || "respuesta no válida"}`);
+  const draftText = String(ai?.response || "").trim();
+  if (!draftText) throw new Error("NUVORA AI no devolvió texto.");
+
+  const { error: insertError } = await supabase.from("whatsapp_reply_drafts").upsert({
+    workspace_id: workspaceId,
+    phone_number: args.phone,
+    source_message_id: args.savedMessageId,
+    source_wamid: args.messageId,
+    draft_text: draftText,
+    status: "pending",
+    agent_code: "commercial",
+    ai_conversation_id: ai?.conversation_id || null,
+    created_by: "whatsapp-webhook",
+  }, { onConflict: "workspace_id,source_message_id", ignoreDuplicates: true });
+  if (insertError) throw new Error(`No se pudo guardar el borrador: ${insertError.message}`);
+  console.log("[whatsapp-webhook] Borrador IA generado", { wamid: args.messageId, workspace_id: workspaceId });
+}
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -457,6 +521,20 @@ Deno.serve(async (req) => {
               phone,
               error: detail,
             });
+          }
+
+          // Generación automática de borrador: no envía mensajes y no afecta el webhook si la IA falla.
+          try {
+            await generateWhatsAppDraft({
+              phone,
+              phoneNumberId,
+              messageId: String(message.id),
+              savedMessageId: String(savedMessage.id),
+              messageText: String(messageBody(message) || ""),
+              contactName,
+            });
+          } catch (draftError) {
+            console.error("[whatsapp-webhook] No se pudo generar borrador IA; mensaje permanece recibido:", draftError);
           }
         }
 
