@@ -4244,6 +4244,9 @@ async function renderRecurringExpenses(){
 }
 async function renderExpenses(){
  await loadExpenseConfiguration();
+ // Genera primero las ocurrencias vencidas; después todos los componentes se
+ // recalculan desde una única lectura actualizada de crm_expenses.
+ try{await CRMStore.generateDueRecurringExpenses?.()}catch(err){console.error('NV-04 generación recurrentes:',err);alert('No fue posible sincronizar los gastos recurrentes: '+(err?.message||'error desconocido'));}
  await renderRecurringExpenses();
  expenseRowsCache=await CRMStore.listExpenses?.()||[];
  const month=$('#expenseMonth')?.value||new Date().toISOString().slice(0,7);
@@ -4278,6 +4281,9 @@ async function saveExpense(e){
  const p={expense_date:f.expense_date.value,due_date:f.due_date.value||null,description:f.description.value.trim(),category:f.category.value,expense_type:f.expense_type.value,recurrence_frequency:f.recurrence_frequency.value||'Unico',recurrence_interval:recurrenceInterval,vendor_name:f.vendor_name.value.trim()||null,amount,status:f.status.value,payment_method:f.payment_method.value,document_type:f.document_type.value||null,document_number:f.document_number.value.trim()||null,notes:f.notes.value.trim()||null};
  const saved=expenseEditingId?await CRMStore.updateExpense?.(expenseEditingId,p):await CRMStore.saveExpense?.(p);
  if(!saved){alert('No fue posible guardar el gasto. Verifica que hayas ejecutado la migración NV-04 en Supabase.');return}
+ // Limpia el formulario y el estado de edición únicamente después de confirmar
+ // que Supabase guardó correctamente el movimiento.
+ const form=e.currentTarget;form.reset();expenseEditingId=null;
  closeExpenseModal();await renderExpenses();
 }
 async function renderWorkflows(){
@@ -4506,9 +4512,18 @@ if($('#recurringExpenseForm'))$('#recurringExpenseForm').onsubmit=async e=>{
  if(!f.description.value.trim()||!Number.isFinite(amount)||amount<=0||!Number.isInteger(interval)||interval<1||interval>24||!f.start_date.value){alert('Revisa concepto, monto, intervalo y fecha inicial.');return}
  if(f.end_date.value&&f.end_date.value<f.start_date.value){alert('La fecha final no puede ser anterior al inicio.');return}
  const rule={description:f.description.value.trim(),category:f.category.value,classification:f.classification.value,expense_type:'Fijo',amount,currency:'CLP',frequency:f.frequency.value,interval_count:interval,start_date:f.start_date.value,next_run_date:f.start_date.value,end_date:f.end_date.value||null,vendor_name:f.vendor_name.value.trim()||null,payment_method:f.payment_method.value||null,notes:f.notes.value.trim()||null,status:'Activo'};
- const saved=await CRMStore.saveRecurringExpense(rule);
- if(!saved){alert('No fue posible guardar el gasto recurrente. Verifica la migración FIN-01/02.');return}
- e.currentTarget.reset();f.interval_count.value='1';await renderRecurringExpenses();
+ const submitForm=e.currentTarget,submitButton=submitForm.querySelector('button[type="submit"]');
+ if(submitButton){submitButton.disabled=true;submitButton.textContent='Guardando…'}
+ try{
+  const saved=await CRMStore.saveRecurringExpense(rule);
+  if(!saved||saved.__error){alert('No fue posible guardar el gasto recurrente. '+(saved?.message||'Verifica la migración FIN-01/02.'));return}
+  // Si el primer vencimiento ya llegó, crea inmediatamente el movimiento real.
+  // Así queda visible en tabla, KPI y distribución por categoría sin esperar otra visita.
+  await CRMStore.generateDueRecurringExpenses?.();
+  submitForm.reset();submitForm.elements.interval_count.value='1';
+  await renderExpenses();
+ }catch(err){console.error('NV-04 guardar recurrente:',err);alert('El gasto recurrente se guardó, pero no fue posible sincronizar sus movimientos: '+(err?.message||'error desconocido'));}
+ finally{if(submitButton){submitButton.disabled=false;submitButton.textContent='Crear gasto recurrente'}}
 };
 if($('#expenseNew'))$('#expenseNew').onclick=()=>openExpenseModal();if($('#expenseForm'))$('#expenseForm').onsubmit=saveExpense;$$('[data-expense-close]').forEach(x=>x.onclick=closeExpenseModal);if($('#expensesRefresh'))$('#expensesRefresh').onclick=renderExpenses;if($('#expenseSearch'))$('#expenseSearch').oninput=renderExpenses;if($('#expenseMonth'))$('#expenseMonth').onchange=renderExpenses;if($('#expenseCategory'))$('#expenseCategory').onchange=renderExpenses;if($('#expenseStatus'))$('#expenseStatus').onchange=renderExpenses;
 if($('#socialRefresh')) $('#socialRefresh').onclick=renderSocial;
