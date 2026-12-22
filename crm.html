@@ -5274,11 +5274,16 @@ if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();a
   const agent=$('#waAiAgent')?.value||'commercial';metaStatus('Cargando configuración de '+channelLabel(provider)+'…');
   const g=selected();if(!g?.accountId)throw new Error('La conversación no tiene una cuenta de Meta asociada.');
   const {data,error}=await db.functions.invoke('meta-agent-settings',{body:{action:'load',workspace_id:ws,provider,account_id:g.accountId,agent_code:agent}});
-  if(error)throw error;if(data?.ok!==true)throw new Error(data?.detail||data?.error||'No se pudo leer la configuración.');
+  if(error)throw await metaFunctionError(error);if(data?.ok!==true)throw new Error(data?.detail||data?.error||'No se pudo leer la configuración.');
   const v=data.settings||{auto_enabled:false,require_approval:true};state.settings[provider]=v;
   $('#waAiPersonality').value=v.personality||'professional';$('#waAiTone').value=v.tone||'warm';$('#waAiLength').value=v.response_length||'balanced';$('#waAiEmojis').value=v.emoji_style||'moderate';$('#waAiInstructions').value=v.instructions||'';$('#waAiKnowledge').value=v.knowledge||'';
   const enabled=v.auto_enabled===true;$('#waAiAutoEnabled').checked=enabled;$('#waAiMode').value=enabled?'automatic':'approval';waAiUpdateAutomationBadge(enabled);
   metaStatus(data?'Configuración cargada para '+channelLabel(provider)+'.':'Automatización desactivada por defecto. Configura y guarda para habilitarla.');
+ }
+ async function metaFunctionError(error){
+  let detail=error?.message||'Error de Edge Function';
+  try{const response=error?.context;if(response&&typeof response.clone==='function'){const payload=await response.clone().json();detail=payload?.detail||payload?.error||detail;}}catch(_){}
+  return new Error(detail);
  }
  async function saveMetaSettings(){
   const g=selected();if(!g||!['facebook','instagram'].includes(g.provider))return;
@@ -5286,9 +5291,9 @@ if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();a
   const agent=$('#waAiAgent')?.value||'commercial',enabled=$('#waAiAutoEnabled').checked;
   if(!g.accountId)throw new Error('La conversación no tiene una cuenta de Meta asociada.');
   const payload={action:'save',workspace_id:ws,provider:g.provider,account_id:g.accountId,agent_code:agent,...metaFields(),auto_enabled:enabled};
-  const {data,error}=await db.functions.invoke('meta-agent-settings',{body:payload});if(error)throw error;
+  const {data,error}=await db.functions.invoke('meta-agent-settings',{body:payload});if(error)throw await metaFunctionError(error);
   if(data?.ok!==true)throw new Error(data?.detail||data?.error||'No se pudo guardar la configuración.');
-  const active=data.settings?.auto_enabled===true;$('#waAiAutoEnabled').checked=active;$('#waAiMode').value=active?'automatic':'approval';waAiUpdateAutomationBadge(active);
+  const active=data.settings?.auto_enabled===true;state.settings[g.provider]=data.settings||{auto_enabled:active};$('#waAiAutoEnabled').checked=active;$('#waAiMode').value=active?'automatic':'approval';waAiUpdateAutomationBadge(active);
   if(active===enabled)metaStatus('Configuración guardada y verificada para '+channelLabel(g.provider)+'.');else throw new Error('La base de datos no confirmó el estado solicitado.');
  }
  async function generateMetaDraft(){
@@ -5338,7 +5343,7 @@ if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();a
   const g=selected();if(!g||g.provider==='whatsapp')return;
   if(ev.target?.id==='waAiAgent'){ev.stopImmediatePropagation();ev.target.value='commercial';loadMetaSettings(g.provider).catch(err=>metaStatus(err.message,true));return;}
   if(ev.target?.id!=='waAiAutoEnabled')return;
-  ev.stopImmediatePropagation();saveMetaSettings().catch(async err=>{metaStatus('No se pudo cambiar la automatización: '+err.message,true);await loadMetaSettings(g.provider)});
+  ev.stopImmediatePropagation();saveMetaSettings().catch(async err=>{const confirmed=state.settings[g.provider]?.auto_enabled===true;$('#waAiAutoEnabled').checked=confirmed;$('#waAiMode').value=confirmed?'automatic':'approval';waAiUpdateAutomationBadge(confirmed);metaStatus('No se pudo cambiar la automatización: '+err.message,true);});
  },true);
  document.addEventListener('click',async e=>{
   const hide=e.target.closest('[data-nv-mc-hide]');if(hide){state.hidden.add(hide.dataset.nvMcHide);if(state.selected===hide.dataset.nvMcHide){state.selected=null;$('#nvMcThreadTitle').textContent='Selecciona una conversación';$('#nvMcThread').innerHTML=''}renderList();return}
