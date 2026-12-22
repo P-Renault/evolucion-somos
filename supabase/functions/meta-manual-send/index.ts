@@ -121,6 +121,7 @@ Deno.serve(async (req) => {
     const conversationId = String(body.external_conversation_id || "").trim();
     const recipientId = String(body.recipient_id || "").trim();
     const messageText = String(body.message_text || "").trim();
+    const draftMessageId = String(body.draft_message_id || "").trim();
 
     if (!workspaceId || !accountId || !conversationId || !recipientId || !messageText) {
       return json({ ok: false, error: "MISSING_REQUIRED_FIELDS" }, 400);
@@ -145,6 +146,16 @@ Deno.serve(async (req) => {
       .eq("provider", provider).eq("status", "connected").maybeSingle();
     if (visibleConnectionError || !visibleConnection || visibleConnection.id !== visibleAccount.connection_id) {
       return json({ ok: false, error: "WORKSPACE_CONNECTION_ACCESS_DENIED" }, 403);
+    }
+    if (draftMessageId) {
+      const { data: visibleDraft, error: draftAccessError } = await userDb.from("meta_ai_messages")
+        .select("id,status,direction,workspace_id,provider,account_id,external_conversation_id")
+        .eq("id", draftMessageId).eq("workspace_id", workspaceId).eq("provider", provider)
+        .eq("account_id", accountId).eq("external_conversation_id", conversationId)
+        .eq("direction", "outbound").maybeSingle();
+      if (draftAccessError || !visibleDraft || !["draft", "approved", "failed"].includes(String(visibleDraft.status))) {
+        return json({ ok: false, error: "DRAFT_ACCESS_DENIED_OR_NOT_PENDING" }, 403);
+      }
     }
 
     const admin = createClient(supabaseUrl, serviceKey, {
@@ -223,9 +234,25 @@ Deno.serve(async (req) => {
       sent_at: new Date().toISOString(),
       metadata: { source: "manual_composer", sent_by: user.id },
     }));
-    const { error: insertError } = await admin.from("meta_ai_messages").insert(insertedRows);
-    if (insertError) {
-      console.error("META_MANUAL_SEND_PERSIST_FAILED", { code: insertError.code, message: insertError.message });
+    let persistError: { code?: string; message?: string } | null = null;
+    if (draftMessageId) {
+      const combinedText = messageText;
+      const { error } = await admin.from("meta_ai_messages").update({
+        message_text: combinedText,
+        status: "sent",
+        provider_message_id: sent[0]?.message_id || null,
+        sent_at: new Date().toISOString(),
+        metadata: { source: "approved_ai_draft", sent_by: user.id, provider_message_ids: sent.map((x) => x.message_id) },
+      }).eq("id", draftMessageId).eq("workspace_id", workspaceId).eq("provider", provider)
+        .eq("account_id", accountId).eq("external_conversation_id", conversationId)
+        .eq("direction", "outbound");
+      persistError = error;
+    } else {
+      const { error } = await admin.from("meta_ai_messages").insert(insertedRows);
+      persistError = error;
+    }
+    if (persistError) {
+      console.error("META_MANUAL_SEND_PERSIST_FAILED", { code: persistError.code, message: persistError.message });
       return json({ ok: true, sent: sent.length, persisted: false, warning: "MESSAGE_SENT_BUT_HISTORY_SAVE_FAILED" }, 200);
     }
 
