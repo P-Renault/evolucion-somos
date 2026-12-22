@@ -93,9 +93,9 @@ Deno.serve(async (req: Request) => {
 
   for (const entry of Array.isArray(body.entry) ? body.entry : []) {
     const changes = Array.isArray(entry?.changes) ? [...entry.changes] : [];
-    // Instagram Messaging webhooks llegan en entry.messaging[], no en entry.changes[].
-    // Normalizamos cada DM al contrato interno que consume el worker.
-    if (object === "instagram" && Array.isArray(entry?.messaging)) {
+    // Facebook Messenger e Instagram Messaging entregan DMs en entry.messaging[].
+    // Normalizamos ambos formatos al contrato interno que consume el worker.
+    if ((object === "instagram" || object === "page") && Array.isArray(entry?.messaging)) {
       for (const item of entry.messaging) {
         const message = item?.message;
         const senderId = String(item?.sender?.id || "");
@@ -111,6 +111,7 @@ Deno.serve(async (req: Request) => {
               timestamp: item?.timestamp || null,
               type: message.text ? "text" : (message.attachments?.[0]?.type || "unknown"),
               text: message.text ? { body: String(message.text) } : undefined,
+              is_echo: message.is_echo === true,
               attachments: Array.isArray(message.attachments) ? message.attachments : [],
             }],
           },
