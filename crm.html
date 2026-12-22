@@ -905,6 +905,10 @@ body.crm-authenticated .crm{display:grid}
 .nuvora-ai-composer{padding:12px;border-top:1px solid rgba(110,170,200,.15);display:flex;gap:9px;align-items:flex-end}.nuvora-ai-composer textarea{flex:1;resize:vertical;min-height:46px;max-height:140px;background:#071522;color:#e9f7ff;border:1px solid rgba(95,170,205,.3);border-radius:10px;padding:12px;font:inherit;font-size:13px;outline:none}.nuvora-ai-send{border:0;border-radius:10px;background:#087e9b;color:white;font-weight:800;padding:12px 17px;cursor:pointer;min-height:46px}.nuvora-ai-send:disabled,.nuvora-ai-composer textarea:disabled{opacity:.55;cursor:wait}
 .nuvora-ai-disclaimer{padding:0 14px 12px;color:#718da0;font-size:10px}
 @media(max-width:800px){.nuvora-ai-shell{grid-template-columns:1fr}.nuvora-ai-sidebar{max-height:210px}.nuvora-ai-conversations{max-height:110px}.nuvora-ai-chat{min-height:500px}.nuvora-ai-messages{min-height:300px}.nuvora-ai-message{max-width:94%}}
+
+/* NUVORA unified inbox */
+#whatsappMessagingPanel{display:none}
+.nv-mc-conversation-wrap{display:flex;align-items:stretch;gap:3px}.nv-mc-conversation-wrap [data-nv-mc-key]{flex:1;min-width:0}.nv-mc-hide{width:25px;flex:0 0 25px;border:0;background:transparent;color:#ef6464;font-size:20px;border-radius:6px;cursor:pointer}.nv-mc-hide:hover{background:#351b22}.nv-mc-compose{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.nv-mc-compose textarea{flex:1 1 260px;min-width:180px;resize:vertical;background:#0b1723;color:inherit;border:1px solid #26384a;border-radius:8px;padding:9px}.nv-mc-footer #nvMcComposeStatus{display:block}
 </style>
 <style>
 /* NV-08.7 Centro de integraciones multiempresa */
@@ -1835,7 +1839,7 @@ body.crm-authenticated #view-intelligence .nuvora-ai-agent-select option{
   <section class="nv-mc-thread-pane">
    <header class="nv-mc-thread-head"><strong id="nvMcThreadTitle">Selecciona una conversación</strong><span id="nvMcThreadMeta">Los mensajes aparecerán aquí.</span></header>
    <div id="nvMcThread" class="nv-mc-thread"><div class="wa-empty"><strong>Bandeja multicanal</strong><span>Selecciona una conversación de Facebook o Instagram para consultar su historial.</span></div></div>
-   <div class="nv-mc-footer"><span>Las respuestas automáticas se procesan mediante NUVORA AI Core y se envían al canal de origen.</span></div>
+   <div class="nv-mc-footer"><div class="nv-mc-compose"><textarea id="nvMcReply" rows="2" maxlength="4096" placeholder="Escribe o edita una respuesta aprobada…"></textarea><button class="btnx primary" id="nvMcSend" type="button">Enviar respuesta ↗</button><button class="btnx" id="nvMcAgentSettings" type="button">Configuración y borradores</button></div><span id="nvMcComposeStatus">El envío manual de WhatsApp utiliza el circuito existente.</span></div>
   </section>
  </div>
  <div id="nvMcStatus" class="nv-mc-status" role="status" aria-live="polite">Esperando sincronización…</div>
@@ -5201,52 +5205,36 @@ try{await CRMStore.init();document.body.classList.toggle('crm-authenticated',!!C
 if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();await waCheckReception(false);await waLoadConversationList();window.NuvoraMultichannelInbox?.refresh()}else{waSetReception('Inicia sesión para diagnosticar la recepción de WhatsApp')}
 (()=> {
  const $=s=>document.querySelector(s);
- const state={rows:[],groups:[],channel:'all',selected:null};
+ const state={rows:[],groups:[],channel:'all',selected:null,hidden:new Set()};
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const fmt=v=>{const d=v?new Date(v):null;return d&&!Number.isNaN(d.getTime())?d.toLocaleString('es-CL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''};
  const status=t=>{const e=$('#nvMcStatus');if(e)e.textContent=t};
  async function load(){
-  const client=window.__SOMOS_SUPABASE_CLIENT__;
-  const workspace=CRMStore?.getWorkspaceId?.();
+  const client=window.__SOMOS_SUPABASE_CLIENT__,workspace=CRMStore?.getWorkspaceId?.();
   if(!client||!workspace){status('Inicia sesión y selecciona una empresa para consultar las conversaciones.');return}
-  status('Sincronizando Facebook e Instagram…');
+  status('Sincronizando los tres canales…');
   const {data,error}=await client.from('meta_ai_messages').select('id,workspace_id,provider,external_conversation_id,external_message_id,direction,sender_id,recipient_id,message_text,status,provider_message_id,created_at,sent_at,metadata').eq('workspace_id',workspace).in('provider',['facebook','instagram']).order('created_at',{ascending:false}).limit(1500);
-  if(error){status('No fue posible cargar el historial: '+(error.message||'error de consulta'));return}
-  state.rows=data||[];
+  if(error){status('No fue posible cargar Meta: '+(error.message||'error'));return}
   const map=new Map();
-  for(const m of state.rows){
-   const key=[m.provider,m.external_conversation_id||m.sender_id||'unknown'].join(':');
-   if(!map.has(key))map.set(key,{key,provider:m.provider,externalId:m.external_conversation_id||m.sender_id||'Conversación',messages:[],latest:m});
-   const g=map.get(key);g.messages.push(m);
-   if(new Date(m.created_at||0)>new Date(g.latest.created_at||0))g.latest=m;
-  }
-  state.groups=[...map.values()].map(g=>{g.messages.sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));g.preview=g.latest.message_text||'[Mensaje]';return g}).sort((a,b)=>new Date(b.latest.created_at||0)-new Date(a.latest.created_at||0));
-  renderList();
-  status(`${state.groups.length} conversaciones de Facebook e Instagram sincronizadas.`);
+  for(const m of data||[]){const key=[m.provider,m.external_conversation_id||m.sender_id||'unknown'].join(':');if(!map.has(key))map.set(key,{key,provider:m.provider,externalId:m.external_conversation_id||m.sender_id||'Conversación',messages:[],latest:m});const g=map.get(key);g.messages.push({...m,created_at:m.sent_at||m.created_at});if(new Date(m.created_at||0)>new Date(g.latest.created_at||0))g.latest=m}
+  // Reutiliza el historial y el parser oficiales de WhatsApp; no modifica su almacenamiento ni envío.
+  try{await waLoadConversationList();for(const w of waConversationCache){const key='whatsapp:'+w.phone;const messages=(w.messages||[]).map(m=>({id:m.id,provider:'whatsapp',direction:m.direction,message_text:m.body,status:m.status,created_at:m.message_timestamp,sent_at:m.message_timestamp}));if(messages.length)map.set(key,{key,provider:'whatsapp',externalId:w.phone,name:w.name,messages,latest:messages[messages.length-1],phone:w.phone,preview:messages[messages.length-1].message_text||'[Mensaje]'})}}catch(e){console.warn('[Bandeja multicanal] WhatsApp:',e)}
+  state.groups=[...map.values()].map(g=>{g.messages.sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));g.preview=g.preview||g.latest.message_text||'[Mensaje]';return g}).sort((a,b)=>new Date(b.latest.created_at||0)-new Date(a.latest.created_at||0));
+  renderList();status(`${state.groups.length} conversaciones sincronizadas · Facebook, Instagram y WhatsApp.`);
   if(state.selected){const current=state.groups.find(g=>g.key===state.selected);if(current)renderThread(current);else state.selected=null}
  }
- function visible(){const q=String($('#nvMcSearch')?.value||'').trim().toLowerCase();return state.groups.filter(g=>(state.channel==='all'||state.channel===g.provider)&&(g.externalId+' '+g.preview+' '+g.messages.map(m=>m.message_text).join(' ')).toLowerCase().includes(q))}
- function renderList(){
-  const el=$('#nvMcConversationList');if(!el)return;const rows=visible();
-  if(!rows.length){el.innerHTML='<div class="wa-empty">No hay conversaciones para este filtro.</div>';return}
-  el.innerHTML=rows.map(g=>`<button type="button" class="nv-mc-conversation ${state.selected===g.key?'active':''}" data-nv-mc-key="${esc(g.key)}"><strong><span>${g.provider==='facebook'?'Facebook Messenger':'Instagram Direct'} · ${esc(g.externalId)}</span><span>${fmt(g.latest.created_at)}</span></strong><small>${esc(g.preview)}</small></button>`).join('');
- }
- function renderThread(g){
-  state.selected=g.key;$('#nvMcThreadTitle').textContent=(g.provider==='facebook'?'Facebook Messenger':'Instagram Direct')+' · '+g.externalId;
-  $('#nvMcThreadMeta').textContent=`${g.messages.length} mensajes · último movimiento ${fmt(g.latest.created_at)}`;
-  $('#nvMcThread').innerHTML=g.messages.map(m=>`<div class="nv-mc-bubble ${m.direction==='outbound'?'outbound':'inbound'}">${esc(m.message_text||'[Mensaje sin texto]')}<small>${m.direction==='outbound'?'NUVORA / enviado':'Cliente / recibido'} · ${fmt(m.sent_at||m.created_at)}${m.status?` · ${esc(m.status)}`:''}</small></div>`).join('');
-  $('#nvMcThread').scrollTop=$('#nvMcThread').scrollHeight;renderList();
- }
- document.addEventListener('click',e=>{
+ function visible(){const q=String($('#nvMcSearch')?.value||'').trim().toLowerCase();return state.groups.filter(g=>!state.hidden.has(g.key)&&(state.channel==='all'||state.channel===g.provider)&&(g.externalId+' '+g.name+' '+g.preview+' '+g.messages.map(m=>m.message_text).join(' ')).toLowerCase().includes(q))}
+ function renderList(){const el=$('#nvMcConversationList');if(!el)return;const rows=visible();if(!rows.length){el.innerHTML='<div class="wa-empty">No hay conversaciones para este filtro.</div>';return}el.innerHTML=rows.map(g=>`<div class="nv-mc-conversation-wrap"><button type="button" class="nv-mc-conversation ${state.selected===g.key?'active':''}" data-nv-mc-key="${esc(g.key)}"><strong><span>${g.provider==='facebook'?'Facebook Messenger':g.provider==='instagram'?'Instagram Direct':'WhatsApp'} · ${esc(g.name||g.externalId)}</span><span>${fmt(g.latest.created_at)}</span></strong><small>${esc(g.preview)}</small></button><button type="button" class="nv-mc-hide" data-nv-mc-hide="${esc(g.key)}" title="Retirar de la vista" aria-label="Retirar conversación">×</button></div>`).join('')}
+ function renderThread(g){state.selected=g.key;$('#nvMcThreadTitle').textContent=(g.provider==='facebook'?'Facebook Messenger':g.provider==='instagram'?'Instagram Direct':'WhatsApp')+' · '+(g.name||g.externalId);$('#nvMcThreadMeta').textContent=`${g.messages.length} mensajes · último movimiento ${fmt(g.latest.created_at)}`;$('#nvMcThread').innerHTML=g.messages.map(m=>`<div class="nv-mc-bubble ${m.direction==='outbound'?'outbound':'inbound'}">${esc(m.message_text||'[Mensaje sin texto]')}<small>${m.direction==='outbound'?'NUVORA / enviado':'Cliente / recibido'} · ${fmt(m.sent_at||m.created_at)}${m.status?` · ${esc(m.status)}`:''}</small></div>`).join('');$('#nvMcThread').scrollTop=$('#nvMcThread').scrollHeight;$('#nvMcReply').value='';renderList();}
+ document.addEventListener('click',async e=>{
+  const hide=e.target.closest('[data-nv-mc-hide]');if(hide){state.hidden.add(hide.dataset.nvMcHide);if(state.selected===hide.dataset.nvMcHide){state.selected=null;$('#nvMcThreadTitle').textContent='Selecciona una conversación';$('#nvMcThread').innerHTML=''}renderList();return}
   const item=e.target.closest('[data-nv-mc-key]');if(item){const g=state.groups.find(x=>x.key===item.dataset.nvMcKey);if(g)renderThread(g);return}
-  const tab=e.target.closest('[data-nv-mc-channel]');if(tab){const ch=tab.dataset.nvMcChannel;if(ch==='whatsapp'){document.querySelectorAll('[data-nv-mc-channel]').forEach(x=>x.classList.toggle('active',x===tab));$('#whatsappMessagingPanel')?.scrollIntoView({behavior:'smooth',block:'start'});return}state.channel=ch;document.querySelectorAll('[data-nv-mc-channel]').forEach(x=>x.classList.toggle('active',x===tab));renderList()}
+  const tab=e.target.closest('[data-nv-mc-channel]');if(tab){state.channel=tab.dataset.nvMcChannel;document.querySelectorAll('[data-nv-mc-channel]').forEach(x=>x.classList.toggle('active',x===tab));renderList();return}
+  if(e.target.closest('#nvMcAgentSettings')){const panel=$('#whatsappMessagingPanel');if(panel){panel.style.display=panel.style.display==='none'?'block':'none';if(panel.style.display==='block')panel.scrollIntoView({behavior:'smooth',block:'start'})}return}
+  if(e.target.closest('#nvMcSend')){const g=state.groups.find(x=>x.key===state.selected),message=$('#nvMcReply').value.trim(),out=$('#nvMcComposeStatus');if(!g||!message){out.textContent='Selecciona una conversación y escribe una respuesta.';return}if(g.provider!=='whatsapp'){out.textContent='El envío manual de Facebook e Instagram requiere el endpoint seguro meta-manual-send; no se envía desde el navegador.';return}$('#waTo').value=g.phone;$('#waMessage').value=message;await waSendMessage();$('#nvMcReply').value='';await load();}
  });
- $('#nvMcSearch')?.addEventListener('input',renderList);
- $('#nvMcRefresh')?.addEventListener('click',()=>load());
- document.addEventListener('crm:workspace-changed',()=>load());
- const waitForAuth=()=>{if(CRMStore?.authenticated&&window.__SOMOS_SUPABASE_CLIENT__)load();};
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',waitForAuth);else setTimeout(waitForAuth,900);
- window.NuvoraMultichannelInbox={refresh:load};
-})();
+ $('#nvMcSearch')?.addEventListener('input',renderList);$('#nvMcRefresh')?.addEventListener('click',load);document.addEventListener('crm:workspace-changed',load);
+ const waitForAuth=()=>{if(CRMStore?.authenticated&&window.__SOMOS_SUPABASE_CLIENT__)load()};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',waitForAuth);else setTimeout(waitForAuth,900);window.NuvoraMultichannelInbox={refresh:load};
+})();;
 </script>
 </body></html>
