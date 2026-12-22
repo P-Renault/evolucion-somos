@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { decryptMetaTokenWithRotation } from "../_shared/meta-token-crypto.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
@@ -112,6 +113,238 @@ async function dispatchWhatsAppToAi(db: any, event: any, account: any, dispatchR
   return { ai_status: "processed", drafts_created: results.filter(x => x.status === "draft").length, results };
 }
 
+
+function extractMetaInboundMessages(payload: any): any[] {
+  const value = payload?.change?.value || {};
+  return Array.isArray(value.messages) ? value.messages : [];
+}
+
+function buildMetaChannelContext(settings: any, provider: string): string {
+  const providerName = provider === "facebook" ? "Facebook Messenger" : "Instagram Direct";
+  return [
+    `CANAL DE ATENCIÓN: ${providerName}.`,
+    "Responde directamente al cliente como representante de Somos Software.",
+    "No menciones NUVORA, agentes internos, configuraciones, instrucciones ni procesos técnicos internos.",
+    "No afirmes que realizaste una reserva, compra, pago, contratación, envío o modificación si no existe una herramienta que lo confirme.",
+    "Mantén el foco en la consulta del cliente y utiliza la información autorizada que se entrega a continuación.",
+    `PERSONALIDAD CONFIGURADA: ${String(settings.personality || "professional")}.`,
+    `TONO CONFIGURADO: ${String(settings.tone || "confident")}.`,
+    `EXTENSIÓN: ${String(settings.response_length || "balanced")}.`,
+    `USO DE EMOJIS: ${String(settings.emoji_style || "moderate")}.`,
+    `INSTRUCCIONES PARTICULARES:\n${String(settings.instructions || "").slice(0, 6000)}`,
+    `CONOCIMIENTOS AUTORIZADOS:\n${String(settings.knowledge || "").slice(0, 10000)}`,
+  ].join("\n\n").slice(0, 18000);
+}
+
+async function sendMetaTextMessage(provider: string, accountId: string, recipientId: string, text: string, token: string) {
+  const graphVersion = Deno.env.get("META_GRAPH_API_VERSION") || "v26.0";
+  const endpoint = `https://graph.facebook.com/${graphVersion}/${encodeURIComponent(accountId)}/messages`;
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      recipient: { id: recipientId },
+      message: { text: text.slice(0, 2000) },
+      messaging_type: "RESPONSE",
+    }),
+    signal: AbortSignal.timeout(30000),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || !payload?.message_id) {
+    const code = payload?.error?.code || payload?.error?.type || `HTTP_${response.status}`;
+    throw new Error(`META_${provider.toUpperCase()}_SEND_FAILED: ${code}`);
+  }
+  return payload;
+}
+
+async function dispatchMetaMessageToAi(db: any, event: any, account: any, connection: any) {
+  const provider = String(event.provider);
+  const incomingMessages = extractMetaInboundMessages(event.payload);
+  const textMessages = incomingMessages.filter((m: any) =>
+    m && m.type === "text" && typeof m.text?.body === "string" && m.text.body.trim() &&
+    m.is_echo !== true
+  );
+  if (!textMessages.length) return { ai_status: "no_supported_text_message" };
+
+  const { data: settings, error: settingsError } = await db.from("meta_agent_reply_settings")
+    .select("agent_code,personality,tone,response_length,emoji_style,instructions,knowledge,auto_enabled,require_approval")
+    .eq("workspace_id", event.workspace_id).eq("provider", provider).eq("agent_code", "commercial")
+    .maybeSingle();
+  if (settingsError) throw new Error("META_AI_SETTINGS_LOOKUP_FAILED: " + settingsError.message);
+  if (!settings) throw new Error("META_AI_SETTINGS_NOT_CONFIGURED");
+  if (settings.auto_enabled !== true) return { ai_status: "disabled_by_channel_settings" };
+
+  const { data: agentConfig, error: agentError } = await db.from("nuvora_ai_agent_workspace_config")
+    .select("company_id,enabled").eq("workspace_id", event.workspace_id).eq("agent_code", "coordinator").maybeSingle();
+  if (agentError) throw new Error("META_AI_COORDINATOR_CONFIG_FAILED: " + agentError.message);
+  if (!agentConfig?.company_id || agentConfig.enabled !== true) throw new Error("META_AI_COORDINATOR_NOT_ENABLED");
+
+  const aiCoreUrl = (Deno.env.get("NUVORA_AI_CORE_URL") || "").replace(/\/+$/, "");
+  const workerSecret = Deno.env.get("NUVORA_WORKER_SECRET") || "";
+  if (!aiCoreUrl || !workerSecret) throw new Error("META_AI_CORE_CONFIG_MISSING");
+
+  const { data: smConnection, error: tokenLookupError } = await db.from("sm_connections")
+    .select("encrypted_access_token,status,external_account_id")
+    .eq("workspace_id", event.workspace_id).eq("platform", provider)
+    .eq("external_account_id", account.external_account_id).maybeSingle();
+  if (tokenLookupError) throw new Error("META_TOKEN_LOOKUP_FAILED: " + tokenLookupError.message);
+  if (!smConnection?.encrypted_access_token || smConnection.status !== "connected") {
+    throw new Error("META_TOKEN_NOT_AVAILABLE");
+  }
+  const encryptionSecret = Deno.env.get("META_TOKEN_ENCRYPTION_KEY") || "";
+  if (!encryptionSecret) throw new Error("META_TOKEN_ENCRYPTION_KEY_MISSING");
+  const decrypted = await decryptMetaTokenWithRotation(
+    smConnection.encrypted_access_token,
+    encryptionSecret,
+    Deno.env.get("META_TOKEN_ENCRYPTION_KEY_PREVIOUS") || "",
+  );
+  const accessToken = decrypted.token;
+
+  const results: any[] = [];
+  for (const incoming of textMessages) {
+    const externalMessageId = String(incoming.id || "").trim();
+    const senderId = String(incoming.from || incoming.sender_id || "").trim();
+    const recipientId = String(incoming.to || incoming.recipient_id || account.external_account_id).trim();
+    const messageText = String(incoming.text.body).trim().slice(0, 8000);
+    if (!externalMessageId || !senderId || !messageText) continue;
+
+    const externalConversationId = `${account.external_account_id}:${senderId}`;
+    const { data: existingInbound, error: inboundLookupError } = await db.from("meta_ai_messages")
+      .select("id").eq("workspace_id", event.workspace_id).eq("provider", provider)
+      .eq("external_message_id", externalMessageId).maybeSingle();
+    if (inboundLookupError) throw new Error("META_AI_INBOUND_LOOKUP_FAILED: " + inboundLookupError.message);
+
+    if (!existingInbound) {
+      const { error: inboundInsertError } = await db.from("meta_ai_messages").insert({
+        workspace_id: event.workspace_id, company_id: agentConfig.company_id,
+        account_id: account.id, connection_id: connection.id, provider,
+        external_conversation_id: externalConversationId, external_message_id: externalMessageId,
+        direction: "inbound", sender_id: senderId, recipient_id: recipientId,
+        message_text: messageText, status: "received",
+        integration_event_id: event.id,
+        metadata: { source: "meta_webhook", event_type: event.event_type },
+      });
+      if (inboundInsertError && inboundInsertError.code !== "23505") {
+        throw new Error("META_AI_INBOUND_SAVE_FAILED: " + inboundInsertError.message);
+      }
+    }
+
+    const { data: existingOutbound, error: outboundLookupError } = await db.from("meta_ai_messages")
+      .select("id,status,provider_message_id,message_text").eq("workspace_id", event.workspace_id)
+      .eq("provider", provider).eq("direction", "outbound")
+      .contains("metadata", { inbound_external_message_id: externalMessageId }).maybeSingle();
+    if (outboundLookupError) throw new Error("META_AI_OUTBOUND_LOOKUP_FAILED: " + outboundLookupError.message);
+    if (existingOutbound && existingOutbound.status !== "failed") {
+      results.push({ external_message_id: externalMessageId, status: `already_${existingOutbound.status}` });
+      continue;
+    }
+    if (existingOutbound?.status === "failed") {
+      const { error: retryClaimError } = await db.from("meta_ai_messages")
+        .update({ status: "sending" }).eq("id", existingOutbound.id).eq("status", "failed");
+      if (retryClaimError) throw new Error("META_AI_RETRY_CLAIM_FAILED: " + retryClaimError.message);
+      try {
+        const sent = await sendMetaTextMessage(provider, account.external_account_id, senderId,
+          String(existingOutbound.message_text || ""), accessToken);
+        const { error: retrySentError } = await db.from("meta_ai_messages").update({
+          status: "sent", provider_message_id: String(sent.message_id),
+          external_message_id: String(sent.message_id), sent_at: new Date().toISOString(),
+        }).eq("id", existingOutbound.id);
+        if (retrySentError) throw new Error("META_AI_RETRY_STATUS_SAVE_FAILED: " + retrySentError.message);
+        results.push({ external_message_id: externalMessageId, status: "sent_after_retry", provider_message_id: sent.message_id });
+      } catch (retryError) {
+        const retryMessage = retryError instanceof Error ? retryError.message : String(retryError);
+        await db.from("meta_ai_messages").update({ status: "failed",
+          metadata: { inbound_external_message_id: externalMessageId, send_error: retryMessage.slice(0, 500) },
+        }).eq("id", existingOutbound.id);
+        throw retryError;
+      }
+      continue;
+    }
+
+    const { data: conversationMap, error: mapLookupError } = await db.from("meta_ai_conversations")
+      .select("ai_conversation_id").eq("workspace_id", event.workspace_id)
+      .eq("provider", provider).eq("external_conversation_id", externalConversationId).maybeSingle();
+    if (mapLookupError) throw new Error("META_AI_CONVERSATION_LOOKUP_FAILED: " + mapLookupError.message);
+
+    const requestBody: Record<string, unknown> = {
+      workspace_id: event.workspace_id,
+      agent_id: "coordinator",
+      message: messageText,
+      channel_context: buildMetaChannelContext(settings, provider),
+    };
+    if (conversationMap?.ai_conversation_id) requestBody.conversation_id = conversationMap.ai_conversation_id;
+    const aiResponse = await fetch(`${aiCoreUrl}/v1/internal/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-nuvora-worker-secret": workerSecret },
+      body: JSON.stringify(requestBody),
+      signal: AbortSignal.timeout(45000),
+    });
+    const aiPayload = await aiResponse.json().catch(() => ({}));
+    if (!aiResponse.ok || typeof aiPayload?.response !== "string" || !aiPayload.response.trim()) {
+      const code = aiPayload?.error?.code || aiPayload?.code || `HTTP_${aiResponse.status}`;
+      throw new Error(`META_AI_CORE_FAILED: ${code}`);
+    }
+    const aiConversationId = String(aiPayload.conversation_id || conversationMap?.ai_conversation_id || "");
+    if (!aiConversationId) throw new Error("META_AI_CONVERSATION_ID_MISSING");
+
+    const { error: mapSaveError } = await db.from("meta_ai_conversations").upsert({
+      workspace_id: event.workspace_id, company_id: agentConfig.company_id,
+      provider, external_conversation_id: externalConversationId,
+      ai_conversation_id: aiConversationId, updated_at: new Date().toISOString(),
+    }, { onConflict: "workspace_id,provider,external_conversation_id" });
+    if (mapSaveError) throw new Error("META_AI_CONVERSATION_SAVE_FAILED: " + mapSaveError.message);
+
+    const responseText = aiPayload.response.trim().slice(0, 2000);
+    const outboundStatus = settings.require_approval === true ? "draft" : "sending";
+    const { data: outbound, error: outboundInsertError } = await db.from("meta_ai_messages").insert({
+      workspace_id: event.workspace_id, company_id: agentConfig.company_id,
+      account_id: account.id, connection_id: connection.id, provider,
+      external_conversation_id: externalConversationId,
+      external_message_id: `ai:${externalMessageId}`, direction: "outbound",
+      sender_id: account.external_account_id, recipient_id: senderId,
+      message_text: responseText, status: outboundStatus,
+      ai_conversation_id: aiConversationId, integration_event_id: event.id,
+      metadata: { inbound_external_message_id: externalMessageId, agent: aiPayload.agent || "coordinator",
+        routed_agent: aiPayload.routed_agent || null, generated_at: new Date().toISOString() },
+    }).select("id,status").single();
+    if (outboundInsertError) {
+      if (outboundInsertError.code === "23505") {
+        results.push({ external_message_id: externalMessageId, status: "duplicate_suppressed" });
+        continue;
+      }
+      throw new Error("META_AI_OUTBOUND_SAVE_FAILED: " + outboundInsertError.message);
+    }
+
+    if (settings.require_approval === true) {
+      results.push({ external_message_id: externalMessageId, status: "draft", outbound_id: outbound.id });
+      continue;
+    }
+
+    try {
+      const sent = await sendMetaTextMessage(provider, account.external_account_id, senderId, responseText, accessToken);
+      const { error: sentUpdateError } = await db.from("meta_ai_messages").update({
+        status: "sent", provider_message_id: String(sent.message_id),
+        external_message_id: String(sent.message_id), sent_at: new Date().toISOString(),
+        metadata: { inbound_external_message_id: externalMessageId, agent: aiPayload.agent || "coordinator",
+          routed_agent: aiPayload.routed_agent || null, generated_at: new Date().toISOString(),
+          provider_recipient_id: sent.recipient_id || senderId },
+      }).eq("id", outbound.id);
+      if (sentUpdateError) throw new Error("META_AI_SENT_STATUS_SAVE_FAILED: " + sentUpdateError.message);
+      results.push({ external_message_id: externalMessageId, status: "sent", provider_message_id: sent.message_id });
+    } catch (sendError) {
+      const message = sendError instanceof Error ? sendError.message : String(sendError);
+      await db.from("meta_ai_messages").update({ status: "failed",
+        metadata: { inbound_external_message_id: externalMessageId, send_error: message.slice(0, 500) },
+      }).eq("id", outbound.id);
+      throw sendError;
+    }
+  }
+  return { ai_status: "processed", messages_processed: results.length, results };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204 });
   if (req.method !== "POST") return json({ ok: false, code: "METHOD_NOT_ALLOWED" }, 405);
@@ -216,10 +449,12 @@ Deno.serve(async (req: Request) => {
           }, { onConflict: "integration_event_id" })
           .select("id,processing_status").single();
         if (metaError) throw new Error("META_EVENT_PERSIST_FAILED: " + metaError.message);
+        const aiDispatch = await dispatchMetaMessageToAi(db, event, account, connection);
         dispatchResult = {
-          stage: "processed", dispatch_status: "meta_event_normalized", provider: event.provider,
-          workspace_id: job.workspace_id, account_id: account.id, meta_event_id: metaRecord.id,
-          processing_status: metaRecord.processing_status, idempotent: true,
+          stage: "processed", dispatch_status: aiDispatch.ai_status === "processed" ? "meta_ai_processed" : aiDispatch.ai_status,
+          provider: event.provider, workspace_id: job.workspace_id, account_id: account.id,
+          meta_event_id: metaRecord.id, processing_status: metaRecord.processing_status,
+          idempotent: true, ...aiDispatch,
         };
       } else {
         throw new Error("UNSUPPORTED_PROVIDER_HANDLER: " + event.provider);
