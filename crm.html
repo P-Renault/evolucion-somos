@@ -4939,7 +4939,20 @@ async function waSendMessage(){
  if(!/^\d{8,15}$/.test(to)){alert('Ingresa un número en formato internacional. Ejemplo: 56912345678');return}
  if(!message){alert('Escribe un mensaje.');return}
  btn.disabled=true;btn.querySelector('span').textContent='Enviando…';waSetStatus('Enviando a Meta…');
- try{const r=await waInvoke('send_text',{to,message});if(!r?.ok){const metaErr=r?.meta?.error;const detail=metaErr?.message||r?.error||r?.message||'Meta rechazó el mensaje.';const code=metaErr?.code||r?.code||'SIN_CODIGO';throw new Error(`${detail} [${code}]`)}$('#waMessage').value='';waSetStatus(r.wamid?`Aceptado por Meta · ${r.wamid}`:'Mensaje aceptado por Meta');await waLoadConversation(to);await waLoadConversationList();try{const client=waClient(),workspaceId=CRMStore.getWorkspaceId();await client.from('whatsapp_reply_drafts').update({status:'sent',sent_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('workspace_id',workspaceId).eq('phone_number',to).eq('status','approved').eq('draft_text',message)}catch(draftError){console.warn('[WhatsApp AI] No se pudo marcar el borrador como enviado:',draftError)}return true}
+ try{const r=await waInvoke('send_text',{to,message});if(!r?.ok){const metaErr=r?.meta?.error;const detail=metaErr?.message||r?.error||r?.message||'Meta rechazó el mensaje.';const code=metaErr?.code||r?.code||'SIN_CODIGO';throw new Error(`${detail} [${code}]`)}$('#waMessage').value='';waSetStatus(r.wamid?`Aceptado por Meta · ${r.wamid}`:'Mensaje aceptado por Meta');
+  // El webhook de estado/envío puede persistir el mensaje unos instantes después
+  // de que Meta acepte la solicitud. Reconsultar antes de declarar sincronizada la bandeja.
+  let synced=false;
+  for(let attempt=0;attempt<7;attempt++){
+   if(attempt>0)await new Promise(resolve=>setTimeout(resolve,900));
+   await waLoadConversation(to);
+   await waLoadConversationList();
+   const current=waConversationCache.find(g=>g.phone===to);
+   const found=(current?.messages||[]).some(m=>m.direction==='outbound'&&String(m.body||'').trim()===message&&(!r.wamid||String(m.provider_message_id||m.message_id||m.wamid||'')===String(r.wamid)));
+   if(found){synced=true;break}
+  }
+  if(!synced)waSetStatus('Meta aceptó el mensaje, pero la bandeja aún no recibió su registro en Supabase. Actualiza el historial o revisa el webhook de salida.');
+  try{const client=waClient(),workspaceId=CRMStore.getWorkspaceId();await client.from('whatsapp_reply_drafts').update({status:'sent',sent_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('workspace_id',workspaceId).eq('phone_number',to).eq('status','approved').eq('draft_text',message)}catch(draftError){console.warn('[WhatsApp AI] No se pudo marcar el borrador como enviado:',draftError)}await waLoadConversationList();await waLoadConversation(to);return true}
  catch(e){waSetStatus('Error de envío');alert('WhatsApp no pudo enviar el mensaje.\n\n'+(e?.message||String(e))+'\n\nSi el destinatario no te escribió recientemente, Meta puede exigir una plantilla aprobada.')}
  finally{btn.disabled=false;btn.querySelector('span').textContent='Enviar mensaje'}return false
 }
