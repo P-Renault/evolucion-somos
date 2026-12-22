@@ -258,10 +258,27 @@ async function sendMetaTextMessage(provider: string, accountId: string, recipien
     }),
     signal: AbortSignal.timeout(30000),
   });
-  const payload = await response.json().catch(() => ({}));
+  const payload = await response.json().catch(async () => ({
+    raw_response: (await response.text().catch(() => "")).slice(0, 500),
+  }));
+
   if (!response.ok || !payload?.message_id) {
-    const code = payload?.error?.code || payload?.error?.type || `HTTP_${response.status}`;
-    throw new Error(`META_${provider.toUpperCase()}_SEND_FAILED: ${code}`);
+    // Persist the actionable Graph API diagnostics, but never include request headers or tokens.
+    const graphError = payload?.error || {};
+    const diagnostic = {
+      http_status: response.status,
+      code: graphError.code ?? null,
+      error_subcode: graphError.error_subcode ?? null,
+      type: graphError.type ?? null,
+      message: graphError.message ?? payload?.message ?? "Meta Graph API rejected the send request",
+      fbtrace_id: graphError.fbtrace_id ?? null,
+      is_transient: graphError.is_transient ?? null,
+      provider,
+      graph_api_version: graphVersion,
+      target_account_id: accountId,
+      // Deliberately omit recipient ID, access token, and full request payload.
+    };
+    throw new Error(`META_${provider.toUpperCase()}_SEND_FAILED: ${JSON.stringify(diagnostic)}`);
   }
   return payload;
 }
@@ -363,7 +380,7 @@ async function dispatchMetaMessageToAi(db: any, event: any, account: any, connec
       } catch (retryError) {
         const retryMessage = retryError instanceof Error ? retryError.message : String(retryError);
         await db.from("meta_ai_messages").update({ status: "failed",
-          metadata: { inbound_external_message_id: externalMessageId, send_error: retryMessage.slice(0, 500) },
+          metadata: { inbound_external_message_id: externalMessageId, send_error: retryMessage.slice(0, 1500) },
         }).eq("id", existingOutbound.id);
         throw retryError;
       }
@@ -443,7 +460,7 @@ async function dispatchMetaMessageToAi(db: any, event: any, account: any, connec
     } catch (sendError) {
       const message = sendError instanceof Error ? sendError.message : String(sendError);
       await db.from("meta_ai_messages").update({ status: "failed",
-        metadata: { inbound_external_message_id: externalMessageId, send_error: message.slice(0, 500) },
+        metadata: { inbound_external_message_id: externalMessageId, send_error: message.slice(0, 1500) },
       }).eq("id", outbound.id);
       throw sendError;
     }
