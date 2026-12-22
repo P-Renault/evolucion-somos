@@ -1820,6 +1820,22 @@ body.crm-authenticated #view-intelligence .nuvora-ai-agent-select option{
 
 </style>
  
+<style>
+/* NUVORA multichannel AI drawer: compact launcher, expandable settings */
+.nv-mc-ai-drawer{display:none;margin:12px 0 0;padding:0;border:1px solid rgba(31,190,220,.42);border-radius:13px;background:linear-gradient(145deg,rgba(5,28,43,.98),rgba(4,17,29,.98));box-shadow:0 10px 28px rgba(0,0,0,.18);overflow:hidden}
+.nv-mc-ai-drawer.is-open{display:block}
+.nv-mc-ai-drawer .wa-ai-reply-panel{margin:0;padding:14px;border:0;border-radius:0;background:transparent}
+.nv-mc-ai-drawer .wa-ai-reply-head strong{font-size:14px;letter-spacing:.01em}
+.nv-mc-ai-drawer .wa-ai-reply-head small{font-size:11px;line-height:1.45}
+.nv-mc-ai-drawer .wa-ai-reply-actions{margin:12px 0}
+.nv-mc-ai-drawer .wa-ai-reply-actions .btnx{min-height:38px;padding:8px 14px}
+.nv-mc-ai-drawer .wa-ai-settings{border-top:1px solid rgba(100,170,200,.16);padding-top:12px}
+.nv-mc-ai-drawer .wa-ai-settings summary{font-size:12px;font-weight:700;color:#d6edf7;padding:4px 0}
+.nv-mc-ai-drawer .wa-ai-settings[open]{padding-bottom:3px}
+.nv-mc-ai-launcher{display:flex;justify-content:flex-end;margin-top:8px}
+.nv-mc-ai-launcher button{min-height:38px}
+@media(max-width:700px){.nv-mc-ai-drawer .wa-ai-settings-grid{grid-template-columns:minmax(0,1fr)}.nv-mc-ai-drawer .wa-ai-reply-head{display:grid}.nv-mc-ai-launcher{justify-content:stretch}.nv-mc-ai-launcher button{width:100%}}
+</style>
 <section class="intel-panel nv-multichannel" id="nuvoraMultichannelInbox">
  <div class="nv-mc-head">
   <div><div class="wa-eyebrow">NUVORA CRM · BANDEJA MULTICANAL</div><h3>Conversaciones de clientes</h3>
@@ -1838,8 +1854,8 @@ body.crm-authenticated #view-intelligence .nuvora-ai-agent-select option{
   </aside>
   <section class="nv-mc-thread-pane">
    <header class="nv-mc-thread-head"><strong id="nvMcThreadTitle">Selecciona una conversación</strong><span id="nvMcThreadMeta">Los mensajes aparecerán aquí.</span></header>
-   <div id="nvMcThread" class="nv-mc-thread"><div class="wa-empty"><strong>Bandeja multicanal</strong><span>Selecciona una conversación de Facebook o Instagram para consultar su historial.</span></div></div>
-   <div class="nv-mc-footer"><div class="nv-mc-compose"><textarea id="nvMcReply" rows="2" maxlength="4096" placeholder="Escribe o edita una respuesta aprobada…"></textarea><button class="btnx primary" id="nvMcSend" type="button">Enviar respuesta ↗</button><button class="btnx" id="nvMcAgentSettings" type="button">Configuración y borradores</button></div><span id="nvMcComposeStatus">El envío manual de WhatsApp utiliza el circuito existente.</span></div>
+   <div id="nvMcThread" class="nv-mc-thread"><div class="wa-empty"><strong>Bandeja multicanal</strong><span>Selecciona una conversación de Facebook, Instagram o WhatsApp para consultar su historial.</span></div></div>
+   <div class="nv-mc-footer"><div class="nv-mc-compose"><textarea id="nvMcReply" rows="2" maxlength="4096" placeholder="Escribe o edita una respuesta aprobada…"></textarea><button class="btnx primary" id="nvMcSend" type="button">Enviar respuesta ↗</button></div><span id="nvMcComposeStatus">Selecciona un canal y una conversación para responder.</span><div class="nv-mc-ai-launcher"><button class="btnx" id="nvMcAgentSettings" type="button" aria-expanded="false" aria-controls="nvMcAiDrawer">Configuración y borradores</button></div><div class="nv-mc-ai-drawer" id="nvMcAiDrawer" aria-label="Configuración y borradores de NUVORA AI"></div></div>
   </section>
  </div>
  <div id="nvMcStatus" class="nv-mc-status" role="status" aria-live="polite">Esperando sincronización…</div>
@@ -5225,14 +5241,18 @@ if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();a
  }
  function visible(){const q=String($('#nvMcSearch')?.value||'').trim().toLowerCase();return state.groups.filter(g=>!state.hidden.has(g.key)&&(state.channel==='all'||state.channel===g.provider)&&(g.externalId+' '+g.name+' '+g.preview+' '+g.messages.map(m=>m.message_text).join(' ')).toLowerCase().includes(q))}
  function renderList(){const el=$('#nvMcConversationList');if(!el)return;const rows=visible();if(!rows.length){el.innerHTML='<div class="wa-empty">No hay conversaciones para este filtro.</div>';return}el.innerHTML=rows.map(g=>`<div class="nv-mc-conversation-wrap"><button type="button" class="nv-mc-conversation ${state.selected===g.key?'active':''}" data-nv-mc-key="${esc(g.key)}"><strong><span>${g.provider==='facebook'?'Facebook Messenger':g.provider==='instagram'?'Instagram Direct':'WhatsApp'} · ${esc(g.name||g.externalId)}</span><span>${fmt(g.latest.created_at)}</span></strong><small>${esc(g.preview)}</small></button><button type="button" class="nv-mc-hide" data-nv-mc-hide="${esc(g.key)}" title="Retirar de la vista" aria-label="Retirar conversación">×</button></div>`).join('')}
- function renderThread(g){state.selected=g.key;$('#nvMcThreadTitle').textContent=(g.provider==='facebook'?'Facebook Messenger':g.provider==='instagram'?'Instagram Direct':'WhatsApp')+' · '+(g.name||g.externalId);$('#nvMcThreadMeta').textContent=`${g.messages.length} mensajes · último movimiento ${fmt(g.latest.created_at)}`;$('#nvMcThread').innerHTML=g.messages.map(m=>`<div class="nv-mc-bubble ${m.direction==='outbound'?'outbound':'inbound'}">${esc(m.message_text||'[Mensaje sin texto]')}<small>${m.direction==='outbound'?'NUVORA / enviado':'Cliente / recibido'} · ${fmt(m.sent_at||m.created_at)}${m.status?` · ${esc(m.status)}`:''}</small></div>`).join('');$('#nvMcThread').scrollTop=$('#nvMcThread').scrollHeight;$('#nvMcReply').value='';renderList();}
+ function renderThread(g){state.selected=g.key;const drawer=$('#nvMcAiDrawer');if(drawer){const h=drawer.querySelector('.wa-ai-reply-head strong');if(h)h.textContent='NUVORA AI · Respuestas '+(g.provider==='facebook'?'Facebook':g.provider==='instagram'?'Instagram':'WhatsApp');}$('#nvMcThreadTitle').textContent=(g.provider==='facebook'?'Facebook Messenger':g.provider==='instagram'?'Instagram Direct':'WhatsApp')+' · '+(g.name||g.externalId);$('#nvMcThreadMeta').textContent=`${g.messages.length} mensajes · último movimiento ${fmt(g.latest.created_at)}`;$('#nvMcThread').innerHTML=g.messages.map(m=>`<div class="nv-mc-bubble ${m.direction==='outbound'?'outbound':'inbound'}">${esc(m.message_text||'[Mensaje sin texto]')}<small>${m.direction==='outbound'?'NUVORA / enviado':'Cliente / recibido'} · ${fmt(m.sent_at||m.created_at)}${m.status?` · ${esc(m.status)}`:''}</small></div>`).join('');$('#nvMcThread').scrollTop=$('#nvMcThread').scrollHeight;$('#nvMcReply').value='';renderList();}
  document.addEventListener('click',async e=>{
   const hide=e.target.closest('[data-nv-mc-hide]');if(hide){state.hidden.add(hide.dataset.nvMcHide);if(state.selected===hide.dataset.nvMcHide){state.selected=null;$('#nvMcThreadTitle').textContent='Selecciona una conversación';$('#nvMcThread').innerHTML=''}renderList();return}
   const item=e.target.closest('[data-nv-mc-key]');if(item){const g=state.groups.find(x=>x.key===item.dataset.nvMcKey);if(g)renderThread(g);return}
   const tab=e.target.closest('[data-nv-mc-channel]');if(tab){state.channel=tab.dataset.nvMcChannel;document.querySelectorAll('[data-nv-mc-channel]').forEach(x=>x.classList.toggle('active',x===tab));renderList();return}
-  if(e.target.closest('#nvMcAgentSettings')){const panel=$('#whatsappMessagingPanel');if(panel){panel.style.display=panel.style.display==='none'?'block':'none';if(panel.style.display==='block')panel.scrollIntoView({behavior:'smooth',block:'start'})}return}
+  if(e.target.closest('#nvMcAgentSettings')){const drawer=$('#nvMcAiDrawer'),button=$('#nvMcAgentSettings'),panel=$('#waAiReplyPanel');if(drawer&&panel){if(!drawer.contains(panel))drawer.appendChild(panel);drawer.classList.toggle('is-open');const opened=drawer.classList.contains('is-open');button.setAttribute('aria-expanded',String(opened));const g=state.groups.find(x=>x.key===state.selected);const channel=g?.provider||state.channel;const label=channel==='facebook'?'Facebook':channel==='instagram'?'Instagram':channel==='whatsapp'?'WhatsApp':'Multicanal';const heading=panel.querySelector('.wa-ai-reply-head strong');if(heading)heading.textContent='NUVORA AI · Respuestas '+label;const desc=$('#waAiReplyDescription');if(desc)desc.textContent='Genera y administra respuestas del canal '+label+'. La configuración del agente se despliega a continuación.';if(opened)drawer.scrollIntoView({behavior:'smooth',block:'nearest'});}return}
   if(e.target.closest('#nvMcSend')){const g=state.groups.find(x=>x.key===state.selected),message=$('#nvMcReply').value.trim(),out=$('#nvMcComposeStatus');if(!g||!message){out.textContent='Selecciona una conversación y escribe una respuesta.';return}if(g.provider!=='whatsapp'){out.textContent='El envío manual de Facebook e Instagram requiere el endpoint seguro meta-manual-send; no se envía desde el navegador.';return}$('#waTo').value=g.phone;$('#waMessage').value=message;await waSendMessage();$('#nvMcReply').value='';await load();}
  });
+ // Reubica el panel AI original sin duplicar IDs ni perder sus listeners.
+ const aiPanel=$('#waAiReplyPanel');if(aiPanel){$('#nvMcAiDrawer')?.appendChild(aiPanel);const details=aiPanel.querySelector('.wa-ai-settings');if(details)details.open=false;}const legacyPanel=$('#whatsappMessagingPanel');if(legacyPanel)legacyPanel.style.display='none';
+ // En Facebook/Instagram la interfaz es común, pero no se debe ejecutar por error el handler de WhatsApp.
+ document.addEventListener('click',ev=>{const action=ev.target.closest('#waAiGenerateDraft,#waAiRefreshDrafts,#waAiSaveSettings');if(!action)return;const g=state.groups.find(x=>x.key===state.selected);if(g&&g.provider!=='whatsapp'){ev.preventDefault();ev.stopImmediatePropagation();const st=$('#waAiDraftStatus');if(st)st.textContent='Panel visual del canal '+(g.provider==='facebook'?'Facebook':'Instagram')+'. La generación, borradores y persistencia específicos de Meta requieren su integración de backend.';}},true);
  $('#nvMcSearch')?.addEventListener('input',renderList);$('#nvMcRefresh')?.addEventListener('click',load);document.addEventListener('crm:workspace-changed',load);
  const waitForAuth=()=>{if(CRMStore?.authenticated&&window.__SOMOS_SUPABASE_CLIENT__)load()};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',waitForAuth);else setTimeout(waitForAuth,900);window.NuvoraMultichannelInbox={refresh:load};
 })();;
