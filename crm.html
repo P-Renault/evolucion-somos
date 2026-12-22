@@ -5406,8 +5406,44 @@ if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();a
  // Mantener el formulario original y sus IDs/listeners para WhatsApp; para Meta se reutilizan los mismos controles con persistencia por provider.
  const aiPanel=$('#waAiReplyPanel');if(aiPanel){$('#nvMcAiDrawer')?.appendChild(aiPanel);const details=aiPanel.querySelector('.wa-ai-settings');if(details)details.open=false;}
  const legacyPanel=$('#whatsappMessagingPanel');if(legacyPanel)legacyPanel.style.display='none';
- $('#nvMcSearch')?.addEventListener('input',renderList);$('#nvMcRefresh')?.addEventListener('click',load);document.addEventListener('crm:workspace-changed',load);
- const wait=()=>{if(CRMStore?.authenticated&&client())load()};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wait);else setTimeout(wait,900);
+ $('#nvMcSearch')?.addEventListener('input',renderList);$('#nvMcRefresh')?.addEventListener('click',load);document.addEventListener('crm:workspace-changed',()=>{load();bindInboxRealtime().catch(console.warn)});
+ // Sincronización en tiempo real de los tres canales.
+ // Realtime escucha inserts/updates en las tablas fuente; el polling actúa como respaldo
+ // cuando el navegador pierde la suscripción o Realtime no está disponible.
+ let inboxRealtimeChannel=null,inboxRealtimeWorkspace=null,inboxReloadTimer=null,inboxPollTimer=null,inboxReloadRunning=false,inboxReloadAgain=false;
+ function scheduleInboxReload(reason='realtime'){
+  if(inboxReloadTimer)clearTimeout(inboxReloadTimer);
+  inboxReloadTimer=setTimeout(async()=>{
+   if(inboxReloadRunning){inboxReloadAgain=true;return}
+   inboxReloadRunning=true;
+   try{await load()}catch(err){console.warn('[Bandeja multicanal] Sincronización fallida:',reason,err)}
+   finally{inboxReloadRunning=false;if(inboxReloadAgain){inboxReloadAgain=false;scheduleInboxReload('queued')}}
+  },350);
+ }
+ async function bindInboxRealtime(){
+  const db=client(),ws=workspace();if(!db||!ws)return;
+  if(inboxRealtimeChannel&&inboxRealtimeWorkspace===ws)return;
+  if(inboxRealtimeChannel){try{await db.removeChannel(inboxRealtimeChannel)}catch(err){console.warn('[Bandeja] No se pudo cerrar la suscripción anterior:',err)}inboxRealtimeChannel=null}
+  inboxRealtimeWorkspace=ws;
+  const channelName='nv-multichannel-'+String(ws).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,32);
+  inboxRealtimeChannel=db.channel(channelName)
+   .on('postgres_changes',{event:'*',schema:'public',table:'meta_ai_messages',filter:'workspace_id=eq.'+ws},payload=>scheduleInboxReload('meta_ai_messages:'+payload.eventType))
+   .on('postgres_changes',{event:'*',schema:'public',table:'whatsapp_messages',filter:'workspace_id=eq.'+ws},payload=>scheduleInboxReload('whatsapp_messages:'+payload.eventType))
+   .subscribe((status,error)=>{
+    if(status==='SUBSCRIBED'){console.info('[Bandeja] Realtime activo para Facebook, Instagram y WhatsApp');scheduleInboxReload('subscribed')}
+    else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){console.warn('[Bandeja] Realtime no disponible; se mantiene sincronización de respaldo.',error||status)}
+   });
+ }
+ function startInboxSync(){
+  bindInboxRealtime().catch(err=>console.warn('[Bandeja] No se pudo iniciar Realtime:',err));
+  if(inboxPollTimer)clearInterval(inboxPollTimer);
+  inboxPollTimer=setInterval(()=>{
+   if(document.visibilityState==='visible')scheduleInboxReload('polling-fallback');
+   const ws=workspace();if(ws&&ws!==inboxRealtimeWorkspace)bindInboxRealtime().catch(console.warn);
+  },12000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleInboxReload('tab-visible')});
+ }
+\n const wait=()=>{if(CRMStore?.authenticated&&client()){load();startInboxSync()}};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wait);else setTimeout(wait,900);
  window.NuvoraMultichannelInbox={refresh:load};
 })();</script>
 </body></html>
