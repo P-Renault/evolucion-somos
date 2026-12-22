@@ -20,6 +20,7 @@ export interface ChatInput {
   autonomy_mode?: "read_only" | "prepare_only" | "supervised";
   conversation_id?: string;
   message: string;
+  channel_context?: string;
 }
 
 export interface InternalChatInput extends ChatInput {
