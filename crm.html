@@ -4945,7 +4945,7 @@ async function waSendMessage(){
 }
 // NUVORA AI WhatsApp · draft-first workflow. Sending is only possible through the existing manual send button.
 function waAiSetDraftStatus(message){const el=$('#waAiDraftStatus');if(el)el.textContent=message}
-async function waAiLoadDrafts(){const client=waClient(),workspaceId=CRMStore.getWorkspaceId(),box=$('#waAiDraftList');if(!client||!workspaceId||!box)return;box.innerHTML='<div class="wa-ai-draft-empty">Cargando borradores…</div>';try{const {data,error}=await client.from('whatsapp_reply_drafts').select('id,phone_number,source_message_id,draft_text,status,created_at,agent_code').eq('workspace_id',workspaceId).eq('phone_number',waSelectedPhone).in('status',['pending','approved']).order('created_at',{ascending:false}).limit(20);if(error)throw error;box.innerHTML=(data||[]).map(d=>`<article class="wa-ai-draft" data-wa-draft="${waEsc(d.id)}"><div class="wa-ai-draft-meta"><span>Borrador · ${waEsc(d.agent_code||'commercial')}</span><span>${d.created_at?new Date(d.created_at).toLocaleString('es-CL'):''}</span></div><textarea maxlength="4096" data-wa-draft-text>${waEsc(d.draft_text||'')}</textarea><div class="wa-ai-draft-actions"><button type="button" class="btnx" data-wa-draft-use>Editar en compositor</button><button type="button" class="btnx primary" data-wa-draft-approve>Guardar cambios y aprobar envío</button><button type="button" class="btnx" data-wa-draft-reject>Descartar</button></div><small class="muted-note">Aprobar solo carga el texto al compositor. El envío requiere pulsar “Enviar mensaje”.</small></article>`).join('')||'<div class="wa-ai-draft-empty">No hay borradores pendientes para esta conversación.</div>';}catch(e){box.innerHTML=`<div class="wa-ai-draft-empty">No se pudieron cargar los borradores: ${waEsc(e.message||e)}</div>`}}
+async function waAiLoadDrafts(){const client=waClient(),workspaceId=waAiResolveWorkspaceId(),box=$('#waAiDraftList');if(!client||!workspaceId||!box)return;box.innerHTML='<div class="wa-ai-draft-empty">Cargando borradores…</div>';try{const {data,error}=await client.from('whatsapp_reply_drafts').select('id,phone_number,source_message_id,draft_text,status,created_at,agent_code').eq('workspace_id',workspaceId).eq('phone_number',waSelectedPhone).in('status',['pending','approved']).order('created_at',{ascending:false}).limit(20);if(error)throw error;box.innerHTML=(data||[]).map(d=>`<article class="wa-ai-draft" data-wa-draft="${waEsc(d.id)}"><div class="wa-ai-draft-meta"><span>Borrador · ${waEsc(d.agent_code||'commercial')}</span><span>${d.created_at?new Date(d.created_at).toLocaleString('es-CL'):''}</span></div><textarea maxlength="4096" data-wa-draft-text>${waEsc(d.draft_text||'')}</textarea><div class="wa-ai-draft-actions"><button type="button" class="btnx" data-wa-draft-use>Editar en compositor</button><button type="button" class="btnx primary" data-wa-draft-approve>Guardar cambios y aprobar envío</button><button type="button" class="btnx" data-wa-draft-reject>Descartar</button></div><small class="muted-note">Aprobar solo carga el texto al compositor. El envío requiere pulsar “Enviar mensaje”.</small></article>`).join('')||'<div class="wa-ai-draft-empty">No hay borradores pendientes para esta conversación.</div>';}catch(e){box.innerHTML=`<div class="wa-ai-draft-empty">No se pudieron cargar los borradores: ${waEsc(e.message||e)}</div>`}}
 
 const WA_AI_DEFAULT_SETTINGS={personality:'professional',tone:'warm',response_length:'balanced',emoji_style:'moderate',instructions:'',knowledge:'',auto_enabled:false,require_approval:true};
 function waAiUpdateAutomationBadge(enabled){const active=enabled===true;const badge=$('#waAiAutomationBadge');if(badge){badge.textContent=active?'ENVÍO AUTOMÁTICO ACTIVADO':'ENVÍO AUTOMÁTICO DESACTIVADO';badge.classList.toggle('is-active',active);badge.classList.toggle('is-inactive',!active);badge.setAttribute('aria-label',active?'Envío automático activado':'Envío automático desactivado')}const description=$('#waAiReplyDescription');if(description)description.textContent=active?'El agente genera y envía respuestas automáticamente a los mensajes entrantes, sujeto a las reglas y ventanas de Meta.':'Genera borradores con IA. Los mensajes requieren aprobación humana antes de enviarse.';}
@@ -4966,6 +4966,7 @@ function waAiResolveWorkspaceId(){
  if(!uuidPattern.test(String(resolved)))throw new Error('No hay un workspace UUID válido seleccionado. Cambia a una empresa activa y vuelve a intentarlo.');
  return String(resolved);
 }
+const waAiGeneratingKeys=new Set();
 async function waAiGenerateDraft(){
  const phone=waCleanPhone(waSelectedPhone||$('#waTo')?.value),button=$('#waAiGenerateDraft');
  if(!phone){alert('Selecciona primero una conversación de WhatsApp.');return}
@@ -4973,33 +4974,55 @@ async function waAiGenerateDraft(){
  const messages=(group?.messages||[]).filter(m=>m.is_deleted!==true).slice(-12);
  const lastInbound=[...messages].reverse().find(m=>m.direction==='inbound');
  if(!lastInbound){alert('Esta conversación no tiene un mensaje entrante disponible para responder.');return}
- if(typeof nuvoraAiRequest!=='function'){const msg='No se encontró la función nuvoraAiRequest en el ámbito del módulo NUVORA AI.';console.error('[WhatsApp AI]',msg);waAiSetDraftStatus(msg);alert(msg);return}
- button.disabled=true;button.textContent='Generando…';waAiSetDraftStatus('NUVORA AI está analizando la conversación y redactando un borrador…');
+ const workspaceId=waAiResolveWorkspaceId();
+ const sourceId=String(lastInbound.id||'');
+ const generationKey=[workspaceId,phone,sourceId].join(':');
+ if(waAiGeneratingKeys.has(generationKey))return;
+ waAiGeneratingKeys.add(generationKey);
+ if(button){button.disabled=true;button.textContent='Generando…'}
+ waAiSetDraftStatus('NUVORA AI está analizando la conversación y redactando un borrador…');
  try{
-  const workspaceId=waAiResolveWorkspaceId(),client=waClient(),agent=$('#waAiAgent')?.value||'commercial';
-  if(!client)throw new Error('No se encontró la conexión con Supabase.');
-  const {data:sessionData,error:sessionError}=await client.auth.getSession();if(sessionError)throw sessionError;if(!sessionData?.session?.user?.id)throw new Error('La sesión de usuario no está disponible. Vuelve a iniciar sesión.');
+  if(typeof nuvoraAiRequest!=='function')throw new Error('No se encontró la función nuvoraAiRequest.');
+  const client=waClient();if(!client)throw new Error('No se encontró la conexión con Supabase.');
+  const {data:sessionData,error:sessionError}=await client.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!sessionData?.session?.user?.id)throw new Error('La sesión de usuario no está disponible. Vuelve a iniciar sesión.');
+  const agent=$('#waAiAgent')?.value||'commercial';
   const settingsResult=await client.from('whatsapp_agent_reply_settings').select('personality,tone,response_length,emoji_style,instructions,knowledge').eq('workspace_id',workspaceId).eq('agent_code',agent).maybeSingle();
   if(settingsResult.error)throw settingsResult.error;
   const agentSettings={...WA_AI_DEFAULT_SETTINGS,...(settingsResult.data||{})};
-  // El endpoint /v1/chat acepta hasta 8.000 caracteres en message.
-  // Limitar el contexto evita que conversaciones largas bloqueen la generación.
   let transcript=messages.map(m=>`${m.direction==='inbound'?'CLIENTE':'SOMOS SOFTWARE'}: ${String(m.body||'[mensaje multimedia]').slice(0,900)}`).join('\n');
   if(transcript.length>3000)transcript=transcript.slice(-3000);
   const lastInboundText=String(lastInbound.body||'[mensaje sin texto]').slice(0,1200);
   const prompt=`Actúa como asistente de atención por WhatsApp de Somos Software y cumple el perfil del agente ${agent}.\nPersonalidad: ${agentSettings.personality}. Tono: ${agentSettings.tone}. Extensión: ${agentSettings.response_length}. Uso de emojis: ${agentSettings.emoji_style}.\nInstrucciones específicas del agente: ${(agentSettings.instructions||'Sin instrucciones adicionales.').slice(0,900)}\nConocimiento autorizado: ${(agentSettings.knowledge||'Utiliza solo la información confirmada disponible en el contexto.').slice(0,1200)}\nReglas obligatorias: responde en español de Chile; no inventes precios, disponibilidad, promesas ni datos; si falta información, formula una pregunta breve; devuelve únicamente el texto listo para enviar, sin encabezados ni explicaciones.\n\nConversación reciente:\n${transcript}\n\nÚltimo mensaje entrante del cliente:\n${lastInboundText}`;
-  const boundedPrompt=prompt.slice(0,7800);
-  const ai=await nuvoraAiRequest('/v1/chat',{method:'POST',body:{workspace_id:workspaceId,user_id:sessionData.session.user.id,message:boundedPrompt,agent_id:agent}});
+  const ai=await nuvoraAiRequest('/v1/chat',{method:'POST',body:{workspace_id:workspaceId,user_id:sessionData.session.user.id,message:prompt.slice(0,7800),agent_id:agent}});
   const draft=String(ai.response||'').trim();if(!draft)throw new Error('NUVORA AI no devolvió un texto de respuesta.');
-  const {error:insertError}=await client.from('whatsapp_reply_drafts').upsert({workspace_id:workspaceId,user_id:sessionData.session.user.id,phone_number:phone,source_message_id:lastInbound.id||null,draft_text:draft,status:'pending',agent_code:agent,ai_conversation_id:ai.conversation_id||null},{onConflict:'workspace_id,source_message_id'});
-  if(insertError)throw insertError;
-  waAiSetDraftStatus('Borrador generado y guardado. No se ha enviado ningún mensaje.');await waAiLoadDrafts();
- }catch(e){console.error('[WhatsApp AI] No se pudo generar borrador:',e);waAiSetDraftStatus('Error al generar borrador: '+(e.message||String(e)));alert('No fue posible generar el borrador.\n\n'+(e.message||String(e)))}
- finally{button.disabled=false;button.textContent='✦ Generar respuesta'}
+  // Reutilizar el borrador pendiente del mismo mensaje entrante evita duplicados incluso
+  // si el usuario vuelve a pulsar generar después de completar la primera solicitud.
+  const existing=await client.from('whatsapp_reply_drafts').select('id').eq('workspace_id',workspaceId).eq('phone_number',phone).eq('source_message_id',lastInbound.id).eq('status','pending').order('created_at',{ascending:false}).limit(1).maybeSingle();
+  if(existing.error)throw existing.error;
+  let saveResult;
+  if(existing.data?.id){
+   saveResult=await client.from('whatsapp_reply_drafts').update({draft_text:draft,agent_code:agent,ai_conversation_id:ai.conversation_id||null,updated_at:new Date().toISOString()}).eq('id',existing.data.id).eq('workspace_id',workspaceId);
+  }else{
+   saveResult=await client.from('whatsapp_reply_drafts').insert({workspace_id:workspaceId,user_id:sessionData.session.user.id,phone_number:phone,source_message_id:lastInbound.id||null,draft_text:draft,status:'pending',agent_code:agent,ai_conversation_id:ai.conversation_id||null});
+  }
+  if(saveResult.error)throw saveResult.error;
+  waAiSetDraftStatus('Borrador guardado. Se mantiene un único borrador pendiente para este mensaje entrante.');
+  await waAiLoadDrafts();
+ }catch(e){
+  console.error('[WhatsApp AI] No se pudo generar borrador:',e);
+  waAiSetDraftStatus('Error al generar borrador: '+(e.message||String(e)));
+  alert('No fue posible generar el borrador.\n\n'+(e.message||String(e)));
+ }finally{
+  waAiGeneratingKeys.delete(generationKey);
+  if(button){button.disabled=false;button.textContent='✦ Generar respuesta'}
+ }
 }
-async function waAiUpdateDraft(id,patch){const client=waClient(),workspaceId=CRMStore.getWorkspaceId();const {error}=await client.from('whatsapp_reply_drafts').update({...patch,updated_at:new Date().toISOString()}).eq('id',id).eq('workspace_id',workspaceId);if(error)throw error}
-$('#waAiGenerateDraft')?.addEventListener('click',waAiGenerateDraft);$('#waAiRefreshDrafts')?.addEventListener('click',waAiLoadDrafts);
-$('#waAiDraftList')?.addEventListener('click',async event=>{const card=event.target.closest('[data-wa-draft]');if(!card)return;const id=card.dataset.waDraft,text=card.querySelector('[data-wa-draft-text]')?.value?.trim()||'';try{if(event.target.closest('[data-wa-draft-use]')){if(!text)return alert('El borrador está vacío.');$('#waMessage').value=text;$('#waMessage').focus();waAiSetDraftStatus('Texto cargado en el compositor. Revisa y pulsa Enviar mensaje cuando estés listo.');}else if(event.target.closest('[data-wa-draft-approve]')){if(!text)return alert('El borrador está vacío.');await waAiUpdateDraft(id,{draft_text:text,status:'approved'});$('#waMessage').value=text;$('#waMessage').focus();waAiSetDraftStatus('Borrador aprobado y cargado en el compositor. Todavía no se ha enviado.');await waAiLoadDrafts();}else if(event.target.closest('[data-wa-draft-reject]')){await waAiUpdateDraft(id,{status:'rejected'});waAiSetDraftStatus('Borrador descartado.');await waAiLoadDrafts();}}catch(e){alert('No fue posible actualizar el borrador: '+(e.message||String(e)))}});
+async function waAiUpdateDraft(id,patch){const client=waClient(),workspaceId=waAiResolveWorkspaceId();const {error}=await client.from('whatsapp_reply_drafts').update({...patch,updated_at:new Date().toISOString()}).eq('id',id).eq('workspace_id',workspaceId);if(error)throw error}
+if($('#waAiGenerateDraft')&&!$('#waAiGenerateDraft').dataset.waBound){$('#waAiGenerateDraft').dataset.waBound='1';$('#waAiGenerateDraft').addEventListener('click',waAiGenerateDraft)}
+if($('#waAiRefreshDrafts')&&!$('#waAiRefreshDrafts').dataset.waBound){$('#waAiRefreshDrafts').dataset.waBound='1';$('#waAiRefreshDrafts').addEventListener('click',waAiLoadDrafts)}
+$('#waAiDraftList')?.addEventListener('click',async event=>{const card=event.target.closest('[data-wa-draft]');if(!card)return;const id=card.dataset.waDraft,text=card.querySelector('[data-wa-draft-text]')?.value?.trim()||'';try{if(event.target.closest('[data-wa-draft-use]')){if(!text)return alert('El borrador está vacío.');$('#waMessage').value=text;$('#waMessage').focus();waAiSetDraftStatus('Texto cargado en el compositor. Revisa y pulsa Enviar mensaje cuando estés listo.');}else if(event.target.closest('[data-wa-draft-approve]')){if(!text)return alert('El borrador está vacío.');const approveButton=event.target.closest('[data-wa-draft-approve]');approveButton.disabled=true;try{await waAiUpdateDraft(id,{draft_text:text,status:'approved'});const client=waClient(),workspaceId=waAiResolveWorkspaceId();const verify=await client.from('whatsapp_reply_drafts').select('id,status,draft_text').eq('id',id).eq('workspace_id',workspaceId).maybeSingle();if(verify.error)throw verify.error;if(!verify.data||verify.data.status!=='approved')throw new Error('La base de datos no confirmó la aprobación.');$('#waMessage').value=verify.data.draft_text||text;$('#waMessage').focus();waAiSetDraftStatus('Borrador guardado y aprobado. Revisa el compositor y pulsa “Enviar mensaje” para enviarlo.');await waAiLoadDrafts();}finally{approveButton.disabled=false}}else if(event.target.closest('[data-wa-draft-reject]')){await waAiUpdateDraft(id,{status:'rejected'});waAiSetDraftStatus('Borrador descartado.');await waAiLoadDrafts();}}catch(e){alert('No fue posible actualizar el borrador: '+(e.message||String(e)))}});
 
 if($('#whatsappPanelOpen'))$('#whatsappPanelOpen').onclick=()=>{$('#whatsappMessagingPanel')?.scrollIntoView({behavior:'smooth',block:'start'});$('#waTo')?.focus();waCheckReception(false)};
 if($('#whatsappReceptionCheck'))$('#whatsappReceptionCheck').onclick=()=>waCheckReception(true);
