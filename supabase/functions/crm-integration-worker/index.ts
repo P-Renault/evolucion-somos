@@ -292,18 +292,47 @@ async function dispatchMetaMessageToAi(db: any, event: any, account: any, connec
   );
   if (!textMessages.length) return { ai_status: "no_supported_text_message" };
 
+  // Persistir primero los mensajes entrantes. La recepción del historial no debe
+  // depender de que la automatización esté activada ni de que el coordinador responda.
+  const { data: agentConfig, error: agentError } = await db.from("nuvora_ai_agent_workspace_config")
+    .select("company_id,enabled").eq("workspace_id", event.workspace_id).eq("agent_code", "coordinator").maybeSingle();
+  if (agentError) throw new Error("META_AI_COORDINATOR_CONFIG_FAILED: " + agentError.message);
+  if (!agentConfig?.company_id) throw new Error("META_AI_COMPANY_CONFIG_MISSING");
+
+  for (const incoming of textMessages) {
+    const externalMessageId = String(incoming.id || "").trim();
+    const senderId = String(incoming.from || incoming.sender_id || "").trim();
+    const recipientId = String(incoming.to || incoming.recipient_id || account.external_account_id).trim();
+    const messageText = String(incoming.text.body).trim().slice(0, 8000);
+    if (!externalMessageId || !senderId || !messageText) continue;
+    const externalConversationId = `${account.external_account_id}:${senderId}`;
+    const { data: existingInbound, error: inboundLookupError } = await db.from("meta_ai_messages")
+      .select("id").eq("workspace_id", event.workspace_id).eq("provider", provider)
+      .eq("external_message_id", externalMessageId).maybeSingle();
+    if (inboundLookupError) throw new Error("META_AI_INBOUND_LOOKUP_FAILED: " + inboundLookupError.message);
+    if (!existingInbound) {
+      const { error: inboundInsertError } = await db.from("meta_ai_messages").insert({
+        workspace_id: event.workspace_id, company_id: agentConfig.company_id,
+        account_id: account.id, connection_id: connection.id, provider,
+        external_conversation_id: externalConversationId, external_message_id: externalMessageId,
+        direction: "inbound", sender_id: senderId, recipient_id: recipientId,
+        message_text: messageText, status: "received",
+        integration_event_id: event.id,
+        metadata: { source: "meta_webhook", event_type: event.event_type },
+      });
+      if (inboundInsertError && inboundInsertError.code !== "23505") {
+        throw new Error("META_AI_INBOUND_SAVE_FAILED: " + inboundInsertError.message);
+      }
+    }
+  }
+
   const { data: settings, error: settingsError } = await db.from("meta_agent_reply_settings")
     .select("agent_code,personality,tone,response_length,emoji_style,instructions,knowledge,auto_enabled,require_approval")
     .eq("workspace_id", event.workspace_id).eq("provider", provider).eq("agent_code", "commercial")
     .maybeSingle();
   if (settingsError) throw new Error("META_AI_SETTINGS_LOOKUP_FAILED: " + settingsError.message);
-  if (!settings) throw new Error("META_AI_SETTINGS_NOT_CONFIGURED");
-  if (settings.auto_enabled !== true) return { ai_status: "disabled_by_channel_settings" };
-
-  const { data: agentConfig, error: agentError } = await db.from("nuvora_ai_agent_workspace_config")
-    .select("company_id,enabled").eq("workspace_id", event.workspace_id).eq("agent_code", "coordinator").maybeSingle();
-  if (agentError) throw new Error("META_AI_COORDINATOR_CONFIG_FAILED: " + agentError.message);
-  if (!agentConfig?.company_id || agentConfig.enabled !== true) throw new Error("META_AI_COORDINATOR_NOT_ENABLED");
+  if (!settings || settings.auto_enabled !== true) return { ai_status: "disabled_by_channel_settings", messages_saved: textMessages.length };
+  if (agentConfig.enabled !== true) return { ai_status: "coordinator_not_enabled", messages_saved: textMessages.length };
 
   const aiCoreUrl = (Deno.env.get("NUVORA_AI_CORE_URL") || "").replace(/\/+$/, "");
   const workerSecret = Deno.env.get("NUVORA_WORKER_SECRET") || "";
