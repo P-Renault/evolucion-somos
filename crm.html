@@ -1459,6 +1459,36 @@ body.crm-authenticated #view-intelligence .nuvora-ai-agent-select option{
 }
 </style>
 
+
+<style id="nuvora-multichannel-styles">
+.nv-multichannel{margin-top:10px!important}
+.nv-mc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.nv-mc-head h3{margin:3px 0 4px}
+.nv-mc-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:13px 0}
+.nv-mc-tab{border:1px solid var(--line,#dfe3e8);background:var(--surface,#fff);color:inherit;border-radius:10px;padding:9px 14px;font:inherit;font-weight:650;cursor:pointer}
+.nv-mc-tab.active{background:#eaf2ff;border-color:#9bbcf2;color:#1756a4}
+.nv-mc-layout{display:grid;grid-template-columns:minmax(230px,32%) minmax(0,1fr);border:1px solid var(--line,#e2e5e9);border-radius:13px;overflow:hidden;min-height:430px}
+.nv-mc-list-pane{background:var(--surface-soft,#f8fafc);border-right:1px solid var(--line,#e2e5e9);padding:10px;min-width:0}
+.nv-mc-list-pane input{width:100%;box-sizing:border-box;border:1px solid var(--line,#dfe3e8);border-radius:9px;padding:10px;background:var(--surface,#fff);color:inherit;margin-bottom:9px}
+.nv-mc-conversation-list{display:flex;flex-direction:column;gap:6px;max-height:520px;overflow:auto}
+.nv-mc-conversation{width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:10px;padding:10px;cursor:pointer;color:inherit}
+.nv-mc-conversation:hover,.nv-mc-conversation.active{background:var(--surface,#fff);border-color:var(--line,#dfe3e8)}
+.nv-mc-conversation strong{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.nv-mc-conversation small{display:block;color:var(--muted,#667085);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nv-mc-channel{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#667085}
+.nv-mc-thread-pane{display:flex;flex-direction:column;min-width:0;background:var(--surface,#fff)}
+.nv-mc-thread-head{padding:13px 15px;border-bottom:1px solid var(--line,#e2e5e9);display:flex;flex-direction:column;gap:3px}
+.nv-mc-thread-head span,.nv-mc-footer,.nv-mc-status{font-size:11px;color:var(--muted,#667085)}
+.nv-mc-thread{padding:16px;display:flex;flex-direction:column;gap:10px;min-height:310px;max-height:520px;overflow:auto;background:var(--surface-soft,#fbfcfd)}
+.nv-mc-bubble{max-width:min(78%,680px);padding:10px 12px;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+.nv-mc-bubble.inbound{align-self:flex-start;background:var(--surface,#fff);border:1px solid var(--line,#e2e5e9);border-bottom-left-radius:4px}
+.nv-mc-bubble.outbound{align-self:flex-end;background:#eaf2ff;border:1px solid #d5e4fb;border-bottom-right-radius:4px;color:#173b68}
+.nv-mc-bubble small{display:block;margin-top:6px;opacity:.65;font-size:10px}
+.nv-mc-footer{padding:10px 14px;border-top:1px solid var(--line,#e2e5e9)}
+.nv-mc-status{padding-top:9px}
+@media(max-width:700px){.nv-mc-head{flex-direction:column}.nv-mc-layout{grid-template-columns:1fr}.nv-mc-list-pane{border-right:0;border-bottom:1px solid var(--line,#e2e5e9)}.nv-mc-conversation-list{max-height:220px}.nv-mc-thread{max-height:420px}.nv-mc-bubble{max-width:92%}}
+</style>
+
 </head>
 <body>
 <div class="login open" id="login">
@@ -1775,7 +1805,33 @@ body.crm-authenticated #view-intelligence .nuvora-ai-agent-select option{
 @media(max-width:600px){.wa-ai-settings-actions #waAiSaveSettings{width:100%!important;justify-content:center}.wa-ai-settings-actions #waAiAutoEnabledControl{align-items:flex-start!important}.wa-ai-settings-actions #waAiAutoEnabledControl input{margin-top:2px!important}}
 
 </style>
- <section class="intel-panel wa-panel" id="whatsappMessagingPanel" style="margin-top:10px">
+ 
+<section class="intel-panel nv-multichannel" id="nuvoraMultichannelInbox">
+ <div class="nv-mc-head">
+  <div><div class="wa-eyebrow">NUVORA CRM · BANDEJA MULTICANAL</div><h3>Conversaciones de clientes</h3>
+   <p class="muted-note">Historial centralizado de WhatsApp, Facebook e Instagram. Las respuestas automáticas continúan gestionadas por NUVORA AI Core.</p></div>
+  <button class="btnx" id="nvMcRefresh" type="button">↻ Actualizar</button>
+ </div>
+ <div class="nv-mc-tabs" role="tablist" aria-label="Canales de conversación">
+  <button type="button" class="nv-mc-tab active" data-nv-mc-channel="all">Todos</button>
+  <button type="button" class="nv-mc-tab" data-nv-mc-channel="facebook">f Facebook</button>
+  <button type="button" class="nv-mc-tab" data-nv-mc-channel="instagram">◎ Instagram</button>
+  <button type="button" class="nv-mc-tab" data-nv-mc-channel="whatsapp">◉ WhatsApp</button>
+ </div>
+ <div class="nv-mc-layout">
+  <aside class="nv-mc-list-pane"><input id="nvMcSearch" type="search" placeholder="Buscar conversación o mensaje…" aria-label="Buscar conversación">
+   <div id="nvMcConversationList" class="nv-mc-conversation-list"><div class="wa-empty">Cargando conversaciones…</div></div>
+  </aside>
+  <section class="nv-mc-thread-pane">
+   <header class="nv-mc-thread-head"><strong id="nvMcThreadTitle">Selecciona una conversación</strong><span id="nvMcThreadMeta">Los mensajes aparecerán aquí.</span></header>
+   <div id="nvMcThread" class="nv-mc-thread"><div class="wa-empty"><strong>Bandeja multicanal</strong><span>Selecciona una conversación de Facebook o Instagram para consultar su historial.</span></div></div>
+   <div class="nv-mc-footer"><span>Las respuestas automáticas se procesan mediante NUVORA AI Core y se envían al canal de origen.</span></div>
+  </section>
+ </div>
+ <div id="nvMcStatus" class="nv-mc-status" role="status" aria-live="polite">Esperando sincronización…</div>
+</section>
+
+<section class="intel-panel wa-panel" id="whatsappMessagingPanel" style="margin-top:10px">
   <div class="wa-head">
    <div>
     <div class="wa-eyebrow">WHATSAPP BUSINESS · CENTRO DE MENSAJERÍA</div>
@@ -4093,7 +4149,8 @@ body.crm-authenticated #view-calendar .calendar-day-popup{max-height:min(440px,7
   }
 }
 </style>
-</head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close()}
+</head><body><h1>Somos Software</h1><p>Cotización <b>${esc(q.quote_number)}</b></p><h2>${esc(q.customer_name)}</h2><p>${esc(q.customer_business||'')}</p><table><thead><tr><th>Producto / servicio</th><th>Cantidad</th><th>Precio</th><th>Total</th></tr></thead><tbody>${(q.items||[]).map(i=>`<tr><td>${esc(i.name)}<br><small>${esc(i.description||'')}</small></td><td>${i.qty}</td><td>${quoteMoney(i.price)}</td><td>${quoteMoney(Number(i.qty)*Number(i.price))}</td></tr>`).join('')}</tbody></table><p>Subtotal: ${quoteMoney(q.subtotal)}</p><p>Descuento: ${quoteMoney(q.discount)}</p><p>IVA: ${quoteMoney(q.tax)}</p><div class="total">TOTAL ${quoteMoney(q.total)}</div><p>${esc(q.terms||'')}</p><script>window.onload=()=>window.print()<\/script>
+</body></html>`);w.document.close()}
 async function acceptQuote(){
  const q=quoteRowsCache.find(x=>String(x.id)===String(quoteDetailId));if(!q)return;
  if(!CRMStore.authenticated){alert('Debes iniciar sesión para aceptar una cotización.');return}
@@ -5131,6 +5188,55 @@ async function nuvoraAiSendMessage(event){event?.preventDefault();if(nuvoraAiBus
 nuvoraAiEls.form?.addEventListener('submit',nuvoraAiSendMessage);nuvoraAiEls.newButton?.addEventListener('click',nuvoraAiNewConversation);nuvoraAiEls.list?.addEventListener('click',event=>{const hide=event.target.closest('[data-hide-conversation]');if(hide){event.preventDefault();event.stopPropagation();nuvoraAiHideConversation(hide.dataset.hideConversation);return;}const button=event.target.closest('[data-conversation-id]');if(button)nuvoraAiOpenConversation(button.dataset.conversationId)});nuvoraAiEls.input?.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();nuvoraAiSendMessage(event)}});
 
 try{await CRMStore.init();document.body.classList.toggle('crm-authenticated',!!CRMStore.authenticated);renderWorkspaceSelector();if(CRMStore.authenticated){$('#login').classList.remove('open');$('#signup').style.display='none';const active=CRMStore.getWorkspaces().find(w=>w.workspace_id===CRMStore.getWorkspaceId());if(nuvoraAiEls.context)nuvoraAiEls.context.textContent=`Agente coordinador · ${active?.workspace_name||'Empresa activa'}`;nuvoraAiLoadConversations().catch(console.warn);nuvoraAiLoadAgents().catch(console.warn);nuvoraAiLoadAdminConfig().catch(()=>{})}else{$('#login').classList.add('open');$('#signup').style.display='none'}if(!CRMStore.requiresLogin)showAuthError('No se pudo conectar con Supabase. Revisa la URL, la publishable key y la conexión a Internet.')}catch(initErr){console.error(initErr);$('#login').classList.add('open');showAuthError('No se pudo inicializar Supabase: '+(initErr?.message||'error desconocido'))}await load();
-if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();await waCheckReception(false);await waLoadConversationList()}else{waSetReception('Inicia sesión para diagnosticar la recepción de WhatsApp')}
+if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();await waCheckReception(false);await waLoadConversationList();window.NuvoraMultichannelInbox?.refresh()}else{waSetReception('Inicia sesión para diagnosticar la recepción de WhatsApp')}
+(()=> {
+ const $=s=>document.querySelector(s);
+ const state={rows:[],groups:[],channel:'all',selected:null};
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const fmt=v=>{const d=v?new Date(v):null;return d&&!Number.isNaN(d.getTime())?d.toLocaleString('es-CL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''};
+ const status=t=>{const e=$('#nvMcStatus');if(e)e.textContent=t};
+ async function load(){
+  const client=window.__SOMOS_SUPABASE_CLIENT__;
+  const workspace=CRMStore?.getWorkspaceId?.();
+  if(!client||!workspace){status('Inicia sesión y selecciona una empresa para consultar las conversaciones.');return}
+  status('Sincronizando Facebook e Instagram…');
+  const {data,error}=await client.from('meta_ai_messages').select('id,workspace_id,provider,external_conversation_id,external_message_id,direction,sender_id,recipient_id,message_text,status,provider_message_id,created_at,sent_at,metadata').eq('workspace_id',workspace).in('provider',['facebook','instagram']).order('created_at',{ascending:false}).limit(1500);
+  if(error){status('No fue posible cargar el historial: '+(error.message||'error de consulta'));return}
+  state.rows=data||[];
+  const map=new Map();
+  for(const m of state.rows){
+   const key=[m.provider,m.external_conversation_id||m.sender_id||'unknown'].join(':');
+   if(!map.has(key))map.set(key,{key,provider:m.provider,externalId:m.external_conversation_id||m.sender_id||'Conversación',messages:[],latest:m});
+   const g=map.get(key);g.messages.push(m);
+   if(new Date(m.created_at||0)>new Date(g.latest.created_at||0))g.latest=m;
+  }
+  state.groups=[...map.values()].map(g=>{g.messages.sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));g.preview=g.latest.message_text||'[Mensaje]';return g}).sort((a,b)=>new Date(b.latest.created_at||0)-new Date(a.latest.created_at||0));
+  renderList();
+  status(`${state.groups.length} conversaciones de Facebook e Instagram sincronizadas.`);
+  if(state.selected){const current=state.groups.find(g=>g.key===state.selected);if(current)renderThread(current);else state.selected=null}
+ }
+ function visible(){const q=String($('#nvMcSearch')?.value||'').trim().toLowerCase();return state.groups.filter(g=>(state.channel==='all'||state.channel===g.provider)&&(g.externalId+' '+g.preview+' '+g.messages.map(m=>m.message_text).join(' ')).toLowerCase().includes(q))}
+ function renderList(){
+  const el=$('#nvMcConversationList');if(!el)return;const rows=visible();
+  if(!rows.length){el.innerHTML='<div class="wa-empty">No hay conversaciones para este filtro.</div>';return}
+  el.innerHTML=rows.map(g=>`<button type="button" class="nv-mc-conversation ${state.selected===g.key?'active':''}" data-nv-mc-key="${esc(g.key)}"><strong><span>${g.provider==='facebook'?'f Facebook':'◎ Instagram'} · ${esc(g.externalId)}</span><span>${fmt(g.latest.created_at)}</span></strong><small>${esc(g.preview)}</small></button>`).join('');
+ }
+ function renderThread(g){
+  state.selected=g.key;$('#nvMcThreadTitle').textContent=(g.provider==='facebook'?'Facebook Messenger':'Instagram Direct')+' · '+g.externalId;
+  $('#nvMcThreadMeta').textContent=`${g.messages.length} mensajes · último movimiento ${fmt(g.latest.created_at)}`;
+  $('#nvMcThread').innerHTML=g.messages.map(m=>`<div class="nv-mc-bubble ${m.direction==='outbound'?'outbound':'inbound'}">${esc(m.message_text||'[Mensaje sin texto]')}<small>${m.direction==='outbound'?'NUVORA / enviado':'Cliente / recibido'} · ${fmt(m.sent_at||m.created_at)}${m.status?` · ${esc(m.status)}`:''}</small></div>`).join('');
+  $('#nvMcThread').scrollTop=$('#nvMcThread').scrollHeight;renderList();
+ }
+ document.addEventListener('click',e=>{
+  const item=e.target.closest('[data-nv-mc-key]');if(item){const g=state.groups.find(x=>x.key===item.dataset.nvMcKey);if(g)renderThread(g);return}
+  const tab=e.target.closest('[data-nv-mc-channel]');if(tab){const ch=tab.dataset.nvMcChannel;if(ch==='whatsapp'){document.querySelectorAll('[data-nv-mc-channel]').forEach(x=>x.classList.toggle('active',x===tab));$('#whatsappMessagingPanel')?.scrollIntoView({behavior:'smooth',block:'start'});return}state.channel=ch;document.querySelectorAll('[data-nv-mc-channel]').forEach(x=>x.classList.toggle('active',x===tab));renderList()}
+ });
+ $('#nvMcSearch')?.addEventListener('input',renderList);
+ $('#nvMcRefresh')?.addEventListener('click',()=>load());
+ document.addEventListener('crm:workspace-changed',()=>load());
+ const waitForAuth=()=>{if(CRMStore?.authenticated&&window.__SOMOS_SUPABASE_CLIENT__)load();};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',waitForAuth);else setTimeout(waitForAuth,900);
+ window.NuvoraMultichannelInbox={refresh:load};
+})();
 </script>
 </body></html>
