@@ -1461,32 +1461,42 @@ body.crm-authenticated #view-intelligence .nuvora-ai-agent-select option{
 
 
 <style id="nuvora-multichannel-styles">
-.nv-multichannel{margin-top:10px!important}
+/* Bandeja multicanal integrada a la identidad visual oscura de NUVORA CRM. */
+.nv-multichannel{margin-top:10px!important;color:#dce8f3}
 .nv-mc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
-.nv-mc-head h3{margin:3px 0 4px}
-.nv-mc-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:13px 0}
-.nv-mc-tab{border:1px solid var(--line,#dfe3e8);background:var(--surface,#fff);color:inherit;border-radius:10px;padding:9px 14px;font:inherit;font-weight:650;cursor:pointer}
-.nv-mc-tab.active{background:#eaf2ff;border-color:#9bbcf2;color:#1756a4}
-.nv-mc-layout{display:grid;grid-template-columns:minmax(230px,32%) minmax(0,1fr);border:1px solid var(--line,#e2e5e9);border-radius:13px;overflow:hidden;min-height:430px}
-.nv-mc-list-pane{background:var(--surface-soft,#f8fafc);border-right:1px solid var(--line,#e2e5e9);padding:10px;min-width:0}
-.nv-mc-list-pane input{width:100%;box-sizing:border-box;border:1px solid var(--line,#dfe3e8);border-radius:9px;padding:10px;background:var(--surface,#fff);color:inherit;margin-bottom:9px}
+.nv-mc-head h3{margin:3px 0 4px;color:#e8f4fc}
+.nv-mc-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0}
+.nv-mc-tab{display:inline-flex;align-items:center;gap:8px;min-height:39px;border:1px solid #1b2a38;background:#08111d;color:#a8b8c8;border-radius:10px;padding:9px 14px;font:inherit;font-size:10px;font-weight:800;letter-spacing:.02em;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.nv-mc-tab:hover{border-color:#31516a;background:#0b1b2a;color:#e8f4fc}
+.nv-mc-tab.active{background:#0b3341;border-color:#1687a5;color:#e3faff;box-shadow:inset 0 0 0 1px #1687a522}
+.nv-mc-tab .nv-mc-logo{width:17px;height:17px;display:block;flex:0 0 17px}
+.nv-mc-tab[data-nv-mc-channel="facebook"] .nv-mc-logo{color:#4598ff}
+.nv-mc-tab[data-nv-mc-channel="instagram"] .nv-mc-logo{color:#e879b5}
+.nv-mc-tab[data-nv-mc-channel="whatsapp"] .nv-mc-logo{color:#36d18a}
+.nv-mc-layout{display:grid;grid-template-columns:minmax(230px,32%) minmax(0,1fr);border:1px solid #172432;border-radius:13px;overflow:hidden;min-height:430px;background:#07101a}
+.nv-mc-list-pane{background:#08131f;border-right:1px solid #172432;padding:10px;min-width:0}
+.nv-mc-list-pane input{width:100%;box-sizing:border-box;border:1px solid #1b2a38;border-radius:9px;padding:10px;background:#07111d;color:#e4eef7;margin-bottom:9px;outline:none}
+.nv-mc-list-pane input::placeholder{color:#718095}
+.nv-mc-list-pane input:focus{border-color:#1687a5;box-shadow:0 0 0 2px #1687a522}
 .nv-mc-conversation-list{display:flex;flex-direction:column;gap:6px;max-height:520px;overflow:auto}
-.nv-mc-conversation{width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:10px;padding:10px;cursor:pointer;color:inherit}
-.nv-mc-conversation:hover,.nv-mc-conversation.active{background:var(--surface,#fff);border-color:var(--line,#dfe3e8)}
-.nv-mc-conversation strong{display:flex;justify-content:space-between;gap:8px;font-size:13px}
-.nv-mc-conversation small{display:block;color:var(--muted,#667085);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nv-mc-channel{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#667085}
-.nv-mc-thread-pane{display:flex;flex-direction:column;min-width:0;background:var(--surface,#fff)}
-.nv-mc-thread-head{padding:13px 15px;border-bottom:1px solid var(--line,#e2e5e9);display:flex;flex-direction:column;gap:3px}
-.nv-mc-thread-head span,.nv-mc-footer,.nv-mc-status{font-size:11px;color:var(--muted,#667085)}
-.nv-mc-thread{padding:16px;display:flex;flex-direction:column;gap:10px;min-height:310px;max-height:520px;overflow:auto;background:var(--surface-soft,#fbfcfd)}
-.nv-mc-bubble{max-width:min(78%,680px);padding:10px 12px;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
-.nv-mc-bubble.inbound{align-self:flex-start;background:var(--surface,#fff);border:1px solid var(--line,#e2e5e9);border-bottom-left-radius:4px}
-.nv-mc-bubble.outbound{align-self:flex-end;background:#eaf2ff;border:1px solid #d5e4fb;border-bottom-right-radius:4px;color:#173b68}
-.nv-mc-bubble small{display:block;margin-top:6px;opacity:.65;font-size:10px}
-.nv-mc-footer{padding:10px 14px;border-top:1px solid var(--line,#e2e5e9)}
+.nv-mc-conversation{width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:10px;padding:10px;cursor:pointer;color:#dce8f3}
+.nv-mc-conversation:hover,.nv-mc-conversation.active{background:#0b1b2a;border-color:#20384b}
+.nv-mc-conversation strong{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#dce8f3}
+.nv-mc-conversation small{display:block;color:#8293a6;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px}
+.nv-mc-channel{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#8293a6}
+.nv-mc-thread-pane{display:flex;flex-direction:column;min-width:0;background:#07101a;color:#dce8f3}
+.nv-mc-thread-head{padding:13px 15px;border-bottom:1px solid #172432;display:flex;flex-direction:column;gap:3px;background:#08131f}
+.nv-mc-thread-head strong{color:#e8f4fc;font-size:12px}
+.nv-mc-thread-head span,.nv-mc-footer,.nv-mc-status{font-size:10px;color:#8293a6}
+.nv-mc-thread{padding:16px;display:flex;flex-direction:column;gap:10px;min-height:310px;max-height:520px;overflow:auto;background:#050b12}
+.nv-mc-bubble{max-width:min(78%,680px);padding:10px 12px;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.55}
+.nv-mc-bubble.inbound{align-self:flex-start;background:#0b1a27;border:1px solid #1b3041;border-bottom-left-radius:4px;color:#dce8f3}
+.nv-mc-bubble.outbound{align-self:flex-end;background:#0b3341;border:1px solid #14536a;border-bottom-right-radius:4px;color:#e3faff}
+.nv-mc-bubble small{display:block;margin-top:6px;opacity:.65;font-size:9px}
+.nv-mc-footer{padding:10px 14px;border-top:1px solid #172432;background:#08131f}
 .nv-mc-status{padding-top:9px}
-@media(max-width:700px){.nv-mc-head{flex-direction:column}.nv-mc-layout{grid-template-columns:1fr}.nv-mc-list-pane{border-right:0;border-bottom:1px solid var(--line,#e2e5e9)}.nv-mc-conversation-list{max-height:220px}.nv-mc-thread{max-height:420px}.nv-mc-bubble{max-width:92%}}
+.nv-multichannel .wa-empty{background:transparent!important;color:#8192a5!important;border-color:#263746!important}
+@media(max-width:700px){.nv-mc-head{flex-direction:column}.nv-mc-layout{grid-template-columns:1fr}.nv-mc-list-pane{border-right:0;border-bottom:1px solid #172432}.nv-mc-conversation-list{max-height:220px}.nv-mc-thread{max-height:420px}.nv-mc-bubble{max-width:92%}}
 </style>
 
 </head>
@@ -1814,9 +1824,9 @@ body.crm-authenticated #view-intelligence .nuvora-ai-agent-select option{
  </div>
  <div class="nv-mc-tabs" role="tablist" aria-label="Canales de conversación">
   <button type="button" class="nv-mc-tab active" data-nv-mc-channel="all">Todos</button>
-  <button type="button" class="nv-mc-tab" data-nv-mc-channel="facebook">f Facebook</button>
-  <button type="button" class="nv-mc-tab" data-nv-mc-channel="instagram">◎ Instagram</button>
-  <button type="button" class="nv-mc-tab" data-nv-mc-channel="whatsapp">◉ WhatsApp</button>
+  <button type="button" class="nv-mc-tab" data-nv-mc-channel="facebook"><svg class="nv-mc-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-8.2h2.8l.42-3.2H13.5V7.56c0-.93.26-1.56 1.6-1.56h1.71V3.14C16.52 3.05 15.58 3 14.48 3c-2.3 0-3.88 1.4-3.88 3.98V9.6H8v3.2h2.6V21z"/></svg>Facebook</button>
+  <button type="button" class="nv-mc-tab" data-nv-mc-channel="instagram"><svg class="nv-mc-logo" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.7" cy="6.5" r="1.2" fill="currentColor"/></svg>Instagram</button>
+  <button type="button" class="nv-mc-tab" data-nv-mc-channel="whatsapp"><svg class="nv-mc-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M20.2 11.7a8.2 8.2 0 0 1-12.1 7.2L3 20l1.2-4.8A8.2 8.2 0 1 1 20.2 11.7Z"/><path fill="currentColor" d="M9 7.7c-.3-.7-.6-.7-.9-.7h-.7c-.3 0-.7.1-1 .5-.3.4-1.2 1.2-1.2 2.8s1.2 3.2 1.4 3.4c.2.2 2.3 3.7 5.7 5 .8.3 1.4.5 1.9.6.8.2 1.5.2 2.1.1.6-.1 1.8-.7 2.1-1.4.3-.7.3-1.3.2-1.4-.1-.1-.3-.2-.7-.4l-2.1-1c-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.8-2.1-.2-.3 0-.5.1-.6l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6z"/></svg>WhatsApp</button>
  </div>
  <div class="nv-mc-layout">
   <aside class="nv-mc-list-pane"><input id="nvMcSearch" type="search" placeholder="Buscar conversación o mensaje…" aria-label="Buscar conversación">
@@ -5219,7 +5229,7 @@ if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();a
  function renderList(){
   const el=$('#nvMcConversationList');if(!el)return;const rows=visible();
   if(!rows.length){el.innerHTML='<div class="wa-empty">No hay conversaciones para este filtro.</div>';return}
-  el.innerHTML=rows.map(g=>`<button type="button" class="nv-mc-conversation ${state.selected===g.key?'active':''}" data-nv-mc-key="${esc(g.key)}"><strong><span>${g.provider==='facebook'?'f Facebook':'◎ Instagram'} · ${esc(g.externalId)}</span><span>${fmt(g.latest.created_at)}</span></strong><small>${esc(g.preview)}</small></button>`).join('');
+  el.innerHTML=rows.map(g=>`<button type="button" class="nv-mc-conversation ${state.selected===g.key?'active':''}" data-nv-mc-key="${esc(g.key)}"><strong><span>${g.provider==='facebook'?'Facebook Messenger':'Instagram Direct'} · ${esc(g.externalId)}</span><span>${fmt(g.latest.created_at)}</span></strong><small>${esc(g.preview)}</small></button>`).join('');
  }
  function renderThread(g){
   state.selected=g.key;$('#nvMcThreadTitle').textContent=(g.provider==='facebook'?'Facebook Messenger':'Instagram Direct')+' · '+g.externalId;
