@@ -2512,6 +2512,8 @@ body.crm-authenticated #view-intelligence .nuvora-ai-agent-select option{
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
 import { CRMStore } from './crm-data.js?v=NV-08.8.1';
+// Never retain credentials in the URL. Authentication remains exclusively through the login form.
+try{const url=new URL(window.location.href);if(url.searchParams.has('password')||url.searchParams.has('email')){url.searchParams.delete('password');url.searchParams.delete('email');window.history.replaceState({},document.title,url.pathname+url.search+url.hash);}}catch(_){}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const workspaceSelect=$('#workspaceSelect');
 function renderWorkspaceSelector(){
@@ -5106,7 +5108,7 @@ if($('#calFilterPlatform'))$('#calFilterPlatform').onchange=renderCalendar;if($(
 renderWaContacts();
 waLoadConversationList();
 
-CRMStore.onStateChange=({authenticated,email,mode})=>{document.body.classList.toggle('crm-authenticated',!!authenticated);if(!authenticated)$('#login').classList.add('open');renderWorkspaceSelector();$('#logout').style.display=authenticated?'inline-block':'none';$('#session').innerHTML=authenticated?`<span>Sesión:</span> <b>${esc(email||'usuario')}</b>`:`<span>Modo:</span> <b>${mode==='supabase'?'Supabase':'local'}</b>`;if(authenticated){$('#loginError').classList.remove('show');$('#modeNote').textContent='Sesión activa. CRM + inteligencia comercial disponibles.';startRealtime().catch(console.warn);waCheckReception(false).catch(console.warn);waLoadConversationList().catch(console.warn)}else if(mode==='supabase')$('#modeNote').textContent='Supabase conectado. Inicia sesión o crea una cuenta.';else $('#modeNote').textContent='No se pudo conectar con Supabase.'};
+CRMStore.onStateChange=({authenticated,email,mode})=>{document.body.classList.toggle('crm-authenticated',!!authenticated);if(!authenticated)$('#login').classList.add('open');renderWorkspaceSelector();$('#logout').style.display=authenticated?'inline-block':'none';$('#session').innerHTML=authenticated?`<span>Sesión:</span> <b>${esc(email||'usuario')}</b>`:`<span>Modo:</span> <b>${mode==='supabase'?'Supabase':'local'}</b>`;if(authenticated){$('#loginError').classList.remove('show');$('#modeNote').textContent='Sesión activa. CRM + inteligencia comercial disponibles.';document.dispatchEvent(new CustomEvent('crm:auth-state',{detail:{authenticated:true}}));startRealtime().catch(console.warn);waCheckReception(false).catch(console.warn);waLoadConversationList().catch(console.warn)}else{document.dispatchEvent(new CustomEvent('crm:auth-state',{detail:{authenticated:false}}));if(mode==='supabase')$('#modeNote').textContent='Supabase conectado. Inicia sesión o crea una cuenta.';else $('#modeNote').textContent='No se pudo conectar con Supabase.'}};
 $('#logout').onclick=async()=>{try{await CRMStore.logout();$('#login').classList.add('open')}catch(err){console.error('Cerrar sesión:',err);showAuthError(err?.message||'No fue posible cerrar la sesión.')}};
 function showAuthError(message){const el=$('#loginError');el.textContent=message;el.classList.add('show')}function clearAuthError(){const el=$('#loginError');el.textContent='';el.classList.remove('show')}
 $('#loginForm').onsubmit=async e=>{e.preventDefault();clearAuthError();const d=Object.fromEntries(new FormData(e.currentTarget).entries());const btn=e.currentTarget.querySelector('button[type=submit]');btn.disabled=true;btn.textContent='Validando…';try{const r=await CRMStore.login(d.email.trim(),d.password);if(!r.ok){let msg=r.error||'No fue posible iniciar sesión.';if(/email not confirmed|email_not_confirmed/i.test(msg))msg='El correo todavía no está confirmado. Revisa tu correo y confirma la cuenta antes de iniciar sesión.';if(/invalid login credentials/i.test(msg))msg='Correo o contraseña incorrectos. Si acabas de crear la cuenta, confirma primero el correo.';showAuthError(msg)}else{document.body.classList.add('crm-authenticated');$('#login').classList.remove('open');await load()}}catch(err){showAuthError(err?.message||'Error inesperado al iniciar sesión.')}finally{btn.disabled=false;btn.textContent='Iniciar sesión'}};
@@ -5281,13 +5283,17 @@ if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();a
   const rows=state.groups.filter(g=>!state.hidden.has(g.key)&&(state.channel==='all'||state.channel===g.provider)&&(`${g.externalId} ${g.name||''} ${g.preview||''} ${g.messages.map(m=>m.message_text||'').join(' ')}`).toLowerCase().includes(q));
   el.innerHTML=rows.length?rows.map(g=>`<div class="nv-mc-conversation-wrap"><button type="button" class="nv-mc-conversation ${state.selected===g.key?'active':''}" data-nv-mc-key="${esc(g.key)}"><strong><span>${channelLabel(g.provider)} · ${esc(g.name||g.externalId)}</span><span>${fmt(g.latest?.created_at)}</span></strong><small>${esc(g.preview||'[Mensaje]')}</small></button><button type="button" class="nv-mc-hide" data-nv-mc-hide="${esc(g.key)}" title="Retirar de la vista" aria-label="Retirar conversación">×</button></div>`).join(''):'<div class="wa-empty">No hay conversaciones para este filtro.</div>';
  }
- function renderThread(g){
+ function renderThread(g,{refreshOnly=false}={}){
   state.selected=g.key;
   if(g.provider==='whatsapp'&&g.phone){waSelectConversation(g.phone).catch(err=>console.warn('[Bandeja] No se pudo sincronizar la selección de WhatsApp:',err));}
   $('#nvMcThreadTitle').textContent=`${channelLabel(g.provider)} · ${g.name||g.externalId}`;
   $('#nvMcThreadMeta').textContent=`${g.messages.length} mensajes · último movimiento ${fmt(g.latest?.created_at)}`;
   $('#nvMcThread').innerHTML=g.messages.length?g.messages.map(m=>`<div class="nv-mc-bubble ${m.direction==='outbound'?'outbound':'inbound'}">${esc(m.message_text||'[Mensaje sin texto]')}<small>${m.direction==='outbound'?'NUVORA / enviado':'Cliente / recibido'} · ${fmt(m.sent_at||m.created_at)}${m.status?` · ${esc(m.status)}`:''}</small></div>`).join(''):'<div class="wa-empty">No hay mensajes registrados para esta conversación.</div>';
-  $('#nvMcThread').scrollTop=$('#nvMcThread').scrollHeight;$('#nvMcReply').value='';renderList();
+  const threadEl=$('#nvMcThread');
+  if(!refreshOnly||threadEl.scrollHeight-threadEl.scrollTop-threadEl.clientHeight<100)threadEl.scrollTop=threadEl.scrollHeight;
+  if(!refreshOnly)$('#nvMcReply').value='';
+  renderList();
+  if(refreshOnly)return;
   const panel=$('#waAiReplyPanel');if(panel){const h=panel.querySelector('.wa-ai-reply-head strong');if(h)h.textContent='NUVORA AI · Respuestas '+channelLabel(g.provider);const desc=$('#waAiReplyDescription');if(desc)desc.textContent=`Genera y administra respuestas del canal ${channelLabel(g.provider)}.`;}
   if(g.provider!=='whatsapp'){if($('#waAiAgent')){$('#waAiAgent').value='commercial';$('#waAiAgent').disabled=true;}loadMetaSettings(g.provider).catch(e=>metaStatus('No se pudo cargar la configuración: '+e.message,true));}
   else {if($('#waAiAgent'))$('#waAiAgent').disabled=false;waAiLoadAgentSettings?.().catch?.(()=>{});}
@@ -5311,7 +5317,7 @@ if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();a
   try{await waLoadConversationList();for(const w of waConversationCache||[]){const key='whatsapp:'+w.phone;const messages=(w.messages||[]).map(m=>({id:m.id,provider:'whatsapp',direction:m.direction,message_text:m.body,status:m.status,created_at:m.message_timestamp,sent_at:m.message_timestamp}));if(messages.length)map.set(key,{key,provider:'whatsapp',externalId:w.phone,name:w.name,phone:w.phone,messages,latest:messages[messages.length-1],preview:messages[messages.length-1].message_text||'[Mensaje]'})}}catch(e){console.warn('[Bandeja] WhatsApp:',e)}
   state.groups=[...map.values()].map(g=>{g.messages.sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));g.latest=g.messages[g.messages.length-1];g.preview=g.latest?.message_text||'[Mensaje]';g.name=g.name||g.recipientId||g.externalId;return g}).sort((a,b)=>new Date(b.latest?.created_at||0)-new Date(a.latest?.created_at||0));
   renderList();status(`${state.groups.length} conversaciones sincronizadas · Facebook, Instagram y WhatsApp.`);
-  if(state.selected){const g=selected();if(g)renderThread(g);else state.selected=null}
+  if(state.selected){const g=selected();if(g)renderThread(g,{refreshOnly:true});else state.selected=null}
  }
  function metaFields(){
   return {personality:$('#waAiPersonality')?.value||'professional',tone:$('#waAiTone')?.value||'warm',response_length:$('#waAiLength')?.value||'balanced',emoji_style:$('#waAiEmojis')?.value||'moderate',instructions:$('#waAiInstructions')?.value||'',knowledge:$('#waAiKnowledge')?.value||''};
@@ -5428,11 +5434,17 @@ if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();a
   const channelName='nv-multichannel-'+String(ws).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,32);
   inboxRealtimeChannel=db.channel(channelName)
    .on('postgres_changes',{event:'*',schema:'public',table:'meta_ai_messages',filter:'workspace_id=eq.'+ws},payload=>scheduleInboxReload('meta_ai_messages:'+payload.eventType))
-   .on('postgres_changes',{event:'*',schema:'public',table:'whatsapp_messages',filter:'workspace_id=eq.'+ws},payload=>scheduleInboxReload('whatsapp_messages:'+payload.eventType))
+   .on('postgres_changes',{event:'*',schema:'public',table:'whatsapp_messages'},payload=>scheduleInboxReload('whatsapp_messages:'+payload.eventType))
    .subscribe((status,error)=>{
     if(status==='SUBSCRIBED'){console.info('[Bandeja] Realtime activo para Facebook, Instagram y WhatsApp');scheduleInboxReload('subscribed')}
     else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){console.warn('[Bandeja] Realtime no disponible; se mantiene sincronización de respaldo.',error||status)}
    });
+ }
+ function stopInboxSync(){
+  if(inboxPollTimer){clearInterval(inboxPollTimer);inboxPollTimer=null;}
+  if(inboxReloadTimer){clearTimeout(inboxReloadTimer);inboxReloadTimer=null;}
+  const db=client();if(inboxRealtimeChannel&&db){db.removeChannel(inboxRealtimeChannel).catch(err=>console.warn('[Bandeja] No se pudo cerrar Realtime:',err));}
+  inboxRealtimeChannel=null;inboxRealtimeWorkspace=null;
  }
  function startInboxSync(){
   bindInboxRealtime().catch(err=>console.warn('[Bandeja] No se pudo iniciar Realtime:',err));
@@ -5443,7 +5455,12 @@ if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();a
   },12000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleInboxReload('tab-visible')});
  }
-\n const wait=()=>{if(CRMStore?.authenticated&&client()){load();startInboxSync()}};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wait);else setTimeout(wait,900);
+
+document.addEventListener('crm:auth-state',event=>{
+  if(event.detail?.authenticated&&client()){load();startInboxSync();}
+  else stopInboxSync();
+ });
+ const wait=()=>{if(CRMStore?.authenticated&&client()){load();startInboxSync()}};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wait);else setTimeout(wait,900);
  window.NuvoraMultichannelInbox={refresh:load};
 })();</script>
 </body></html>
