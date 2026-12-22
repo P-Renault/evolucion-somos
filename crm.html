@@ -4999,13 +4999,24 @@ async function waAiGenerateDraft(){
   const draft=String(ai.response||'').trim();if(!draft)throw new Error('NUVORA AI no devolvió un texto de respuesta.');
   // Reutilizar el borrador pendiente del mismo mensaje entrante evita duplicados incluso
   // si el usuario vuelve a pulsar generar después de completar la primera solicitud.
-  const existing=await client.from('whatsapp_reply_drafts').select('id').eq('workspace_id',workspaceId).eq('phone_number',phone).eq('source_message_id',lastInbound.id).eq('status','pending').order('created_at',{ascending:false}).limit(1).maybeSingle();
+  // La restricción única real es workspace_id + source_message_id.
+  // Buscar solo borradores pending o por teléfono deja fuera registros approved/discarded
+  // y provoca duplicate key al intentar insertar otra fila para el mismo mensaje.
+  const existing=await client.from('whatsapp_reply_drafts').select('id').eq('workspace_id',workspaceId).eq('source_message_id',lastInbound.id).maybeSingle();
   if(existing.error)throw existing.error;
+  const draftPayload={phone_number:phone,draft_text:draft,status:'pending',agent_code:agent,ai_conversation_id:ai.conversation_id||null,updated_at:new Date().toISOString()};
   let saveResult;
   if(existing.data?.id){
-   saveResult=await client.from('whatsapp_reply_drafts').update({draft_text:draft,agent_code:agent,ai_conversation_id:ai.conversation_id||null,updated_at:new Date().toISOString()}).eq('id',existing.data.id).eq('workspace_id',workspaceId);
+   saveResult=await client.from('whatsapp_reply_drafts').update(draftPayload).eq('id',existing.data.id).eq('workspace_id',workspaceId);
   }else{
-   saveResult=await client.from('whatsapp_reply_drafts').insert({workspace_id:workspaceId,user_id:sessionData.session.user.id,phone_number:phone,source_message_id:lastInbound.id||null,draft_text:draft,status:'pending',agent_code:agent,ai_conversation_id:ai.conversation_id||null});
+   saveResult=await client.from('whatsapp_reply_drafts').insert({workspace_id:workspaceId,user_id:sessionData.session.user.id,source_message_id:lastInbound.id,...draftPayload});
+   // Si otra pestaña generó el mismo borrador en paralelo, recuperar la fila ganadora y actualizarla.
+   if(saveResult.error?.code==='23505'){
+    const raced=await client.from('whatsapp_reply_drafts').select('id').eq('workspace_id',workspaceId).eq('source_message_id',lastInbound.id).maybeSingle();
+    if(raced.error)throw raced.error;
+    if(!raced.data?.id)throw saveResult.error;
+    saveResult=await client.from('whatsapp_reply_drafts').update(draftPayload).eq('id',raced.data.id).eq('workspace_id',workspaceId);
+   }
   }
   if(saveResult.error)throw saveResult.error;
   waAiSetDraftStatus('Borrador guardado. Se mantiene un único borrador pendiente para este mensaje entrante.');
