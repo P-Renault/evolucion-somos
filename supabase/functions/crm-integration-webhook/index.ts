@@ -92,7 +92,31 @@ Deno.serve(async (req: Request) => {
   const results: any[] = [];
 
   for (const entry of Array.isArray(body.entry) ? body.entry : []) {
-    const changes = Array.isArray(entry?.changes) ? entry.changes : [];
+    const changes = Array.isArray(entry?.changes) ? [...entry.changes] : [];
+    // Instagram Messaging webhooks llegan en entry.messaging[], no en entry.changes[].
+    // Normalizamos cada DM al contrato interno que consume el worker.
+    if (object === "instagram" && Array.isArray(entry?.messaging)) {
+      for (const item of entry.messaging) {
+        const message = item?.message;
+        const senderId = String(item?.sender?.id || "");
+        const recipientId = String(item?.recipient?.id || entry?.id || "");
+        if (!message || !senderId || !recipientId || message.is_echo === true) continue;
+        changes.push({
+          field: "messages",
+          value: {
+            messages: [{
+              id: String(message.mid || message.id || ""),
+              from: senderId,
+              to: recipientId,
+              timestamp: item?.timestamp || null,
+              type: message.text ? "text" : (message.attachments?.[0]?.type || "unknown"),
+              text: message.text ? { body: String(message.text) } : undefined,
+              attachments: Array.isArray(message.attachments) ? message.attachments : [],
+            }],
+          },
+        });
+      }
+    }
     for (const change of changes) {
       const account = accountFor(object, entry, change);
       if (!account.provider || !account.externalId) { unmatched++; continue; }
@@ -118,7 +142,9 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
-      const normalized = JSON.stringify({ object, entry_id: String(entry?.id || ""), change });
+      const normalized = JSON.stringify({
+        object, entry_id: String(entry?.id || ""), change,
+      });
       const digest = await sha256(normalized);
       for (const accountRow of accountRows) {
         const result = await db.rpc("crm_integration_ingest_event", {
@@ -159,6 +185,12 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  return json({ ok: rejected === 0, accepted, duplicates, unmatched, rejected, results: results.slice(0, 50) }, rejected ? 207 : 200);
+  return json({
+    ok: rejected === 0,
+    accepted,
+    duplicates,
+    unmatched,
+    rejected,
+    results: results.slice(0, 50),
+  }, rejected ? 207 : 200);
 });
-
