@@ -14,10 +14,13 @@ Deno.serve(async (req) => {
   try {
     const authorization = req.headers.get("Authorization") || "";
     if (!authorization.startsWith("Bearer ")) return reply({ ok: false, error: "AUTH_REQUIRED" }, 401);
-    const url = Deno.env.get("SUPABASE_URL") || Deno.env.get("PROJECT_URL") || "";
-    const anon = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("PROJECT_PUBLISHABLE_KEY") || "";
-    const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("PROJECT_SERVICE_ROLE_KEY") || "";
-    if (!url || !anon || !service) return reply({ ok: false, error: "SERVER_CONFIGURATION_ERROR" }, 500);
+    const url = Deno.env.get("PROJECT_URL") || Deno.env.get("SUPABASE_URL") || "";
+    const anon = Deno.env.get("PROJECT_PUBLISHABLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
+    const service = Deno.env.get("PROJECT_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    if (!url || !anon || !service) {
+      console.error("META_AGENT_SETTINGS_CONFIG_MISSING", { project_url: !!url, publishable_key: !!anon, service_role_key: !!service });
+      return reply({ ok: false, error: "SERVER_CONFIGURATION_ERROR", detail: "Faltan PROJECT_URL, PROJECT_PUBLISHABLE_KEY o PROJECT_SERVICE_ROLE_KEY en los secretos de la función." }, 500);
+    }
 
     const userDb = createClient(url, anon, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false, autoRefreshToken: false } });
     const { data: auth, error: authError } = await userDb.auth.getUser();
@@ -37,14 +40,17 @@ Deno.serve(async (req) => {
     const { data: account, error: accountError } = await userDb.from("crm_integration_accounts")
       .select("id,workspace_id,provider,status")
       .eq("id", accountId).eq("workspace_id", workspaceId).eq("provider", provider).eq("status", "active").maybeSingle();
-    if (accountError || !account) return reply({ ok: false, error: "WORKSPACE_ACCOUNT_ACCESS_DENIED" }, 403);
+    if (accountError || !account) {
+      console.error("META_AGENT_SETTINGS_ACCOUNT_DENIED", { code: accountError?.code, message: accountError?.message, account_id: accountId, provider });
+      return reply({ ok: false, error: "WORKSPACE_ACCOUNT_ACCESS_DENIED", detail: accountError?.message || "La sesión no puede acceder a la cuenta activa de este canal." }, 403);
+    }
 
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
     if (action === "load") {
       const { data, error } = await admin.from("meta_agent_reply_settings")
         .select("personality,tone,response_length,emoji_style,instructions,knowledge,auto_enabled,require_approval")
         .eq("workspace_id", workspaceId).eq("provider", provider).eq("agent_code", agentCode).maybeSingle();
-      if (error) throw error;
+      if (error) { console.error("META_AGENT_SETTINGS_LOAD_DB_ERROR", error); return reply({ ok: false, error: "SETTINGS_LOAD_FAILED", detail: error.message }, 500); }
       return reply({ ok: true, settings: data || { auto_enabled: false, require_approval: true } });
     }
 
@@ -62,7 +68,7 @@ Deno.serve(async (req) => {
     };
     const { data, error } = await admin.from("meta_agent_reply_settings").upsert(payload, { onConflict: "workspace_id,provider,agent_code" })
       .select("personality,tone,response_length,emoji_style,instructions,knowledge,auto_enabled,require_approval").single();
-    if (error) throw error;
+    if (error) { console.error("META_AGENT_SETTINGS_SAVE_DB_ERROR", error); return reply({ ok: false, error: "SETTINGS_SAVE_FAILED", detail: error.message, code: error.code }, 500); }
     return reply({ ok: true, settings: data });
   } catch (error) {
     console.error("META_AGENT_SETTINGS_FAILED", error);
