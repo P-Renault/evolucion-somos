@@ -5384,6 +5384,33 @@ if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();a
  // Captura acciones del panel antes de los listeners históricos de WhatsApp:
  // Meta usa su propia tabla de configuración y borradores, nunca RPC de WhatsApp.
  document.addEventListener('click',ev=>{
+  const approve=ev.target.closest('[data-meta-send]');
+  const reject=ev.target.closest('[data-meta-reject]');
+  const card=ev.target.closest('[data-meta-draft]');
+  if(!card||(!approve&&!reject))return;
+  const g=selected();
+  if(!g||!['facebook','instagram'].includes(g.provider))return;
+  ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+  const id=card.dataset.metaDraft;
+  const text=card.querySelector('[data-meta-draft-text]')?.value?.trim()||'';
+  const buttons=[...card.querySelectorAll('button')];
+  buttons.forEach(b=>b.disabled=true);
+  (async()=>{
+   try{
+    if(reject){
+     const {data,error}=await client().functions.invoke('meta-ai-draft-action',{body:{action:'reject',workspace_id:workspace(),provider:g.provider,account_id:g.accountId,external_conversation_id:g.externalId,draft_message_id:id}});
+     if(error)throw error;if(data?.ok!==true)throw new Error(data?.error||'No se pudo descartar el borrador.');
+     metaStatus('Borrador descartado.');await loadDrafts(g);
+    }else{
+     if(!text)throw new Error('El borrador está vacío.');
+     const {data,error}=await client().functions.invoke('meta-manual-send',{body:{workspace_id:workspace(),provider:g.provider,account_id:g.accountId,external_conversation_id:g.externalId,recipient_id:g.recipientId,message_text:text,draft_message_id:id}});
+     if(error)throw error;if(data?.ok!==true)throw new Error(data?.error||'Meta rechazó el envío.');
+     metaStatus('Borrador aprobado y enviado correctamente.');await load();
+    }
+   }catch(err){metaStatus((reject?'No se pudo descartar: ':'No se pudo aprobar y enviar: ')+(err.message||err),true);buttons.forEach(b=>b.disabled=false)}
+  })();
+ },true);
+ document.addEventListener('click',ev=>{
   const g=selected();if(!g||g.provider==='whatsapp')return;
   const target=ev.target;
   if(target.closest('#waAiGenerateDraft')||target.closest('#waAiRefreshDrafts')||target.closest('#waAiSaveSettings')){
