@@ -5236,6 +5236,7 @@ if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();a
  }
  function renderThread(g){
   state.selected=g.key;
+  if(g.provider==='whatsapp'&&g.phone){waSelectConversation(g.phone).catch(err=>console.warn('[Bandeja] No se pudo sincronizar la selección de WhatsApp:',err));}
   $('#nvMcThreadTitle').textContent=`${channelLabel(g.provider)} · ${g.name||g.externalId}`;
   $('#nvMcThreadMeta').textContent=`${g.messages.length} mensajes · último movimiento ${fmt(g.latest?.created_at)}`;
   $('#nvMcThread').innerHTML=g.messages.length?g.messages.map(m=>`<div class="nv-mc-bubble ${m.direction==='outbound'?'outbound':'inbound'}">${esc(m.message_text||'[Mensaje sin texto]')}<small>${m.direction==='outbound'?'NUVORA / enviado':'Cliente / recibido'} · ${fmt(m.sent_at||m.created_at)}${m.status?` · ${esc(m.status)}`:''}</small></div>`).join(''):'<div class="wa-empty">No hay mensajes registrados para esta conversación.</div>';
@@ -5271,9 +5272,10 @@ if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();a
  async function loadMetaSettings(provider){
   const db=client(),ws=workspace();if(!db||!ws)return;
   const agent=$('#waAiAgent')?.value||'commercial';metaStatus('Cargando configuración de '+channelLabel(provider)+'…');
-  const {data,error}=await db.from('meta_agent_reply_settings').select('personality,tone,response_length,emoji_style,instructions,knowledge,auto_enabled,require_approval').eq('workspace_id',ws).eq('provider',provider).eq('agent_code',agent).maybeSingle();
-  if(error)throw error;
-  const v=data||{auto_enabled:false,require_approval:true};state.settings[provider]=v;
+  const g=selected();if(!g?.accountId)throw new Error('La conversación no tiene una cuenta de Meta asociada.');
+  const {data,error}=await db.functions.invoke('meta-agent-settings',{body:{action:'load',workspace_id:ws,provider,account_id:g.accountId,agent_code:agent}});
+  if(error)throw error;if(data?.ok!==true)throw new Error(data?.detail||data?.error||'No se pudo leer la configuración.');
+  const v=data.settings||{auto_enabled:false,require_approval:true};state.settings[provider]=v;
   $('#waAiPersonality').value=v.personality||'professional';$('#waAiTone').value=v.tone||'warm';$('#waAiLength').value=v.response_length||'balanced';$('#waAiEmojis').value=v.emoji_style||'moderate';$('#waAiInstructions').value=v.instructions||'';$('#waAiKnowledge').value=v.knowledge||'';
   const enabled=v.auto_enabled===true;$('#waAiAutoEnabled').checked=enabled;$('#waAiMode').value=enabled?'automatic':'approval';waAiUpdateAutomationBadge(enabled);
   metaStatus(data?'Configuración cargada para '+channelLabel(provider)+'.':'Automatización desactivada por defecto. Configura y guarda para habilitarla.');
@@ -5282,10 +5284,11 @@ if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();a
   const g=selected();if(!g||!['facebook','instagram'].includes(g.provider))return;
   const db=client(),ws=workspace();if(!db||!ws)throw new Error('No hay sesión o workspace activo.');
   const agent=$('#waAiAgent')?.value||'commercial',enabled=$('#waAiAutoEnabled').checked;
-  const payload={workspace_id:ws,provider:g.provider,agent_code:agent,...metaFields(),auto_enabled:enabled,require_approval:!enabled,updated_at:new Date().toISOString()};
-  const {error}=await db.from('meta_agent_reply_settings').upsert(payload,{onConflict:'workspace_id,provider,agent_code'});if(error)throw error;
-  const {data,error:readError}=await db.from('meta_agent_reply_settings').select('auto_enabled,require_approval').eq('workspace_id',ws).eq('provider',g.provider).eq('agent_code',agent).single();if(readError)throw readError;
-  const active=data.auto_enabled===true;$('#waAiAutoEnabled').checked=active;$('#waAiMode').value=active?'automatic':'approval';waAiUpdateAutomationBadge(active);
+  if(!g.accountId)throw new Error('La conversación no tiene una cuenta de Meta asociada.');
+  const payload={action:'save',workspace_id:ws,provider:g.provider,account_id:g.accountId,agent_code:agent,...metaFields(),auto_enabled:enabled};
+  const {data,error}=await db.functions.invoke('meta-agent-settings',{body:payload});if(error)throw error;
+  if(data?.ok!==true)throw new Error(data?.detail||data?.error||'No se pudo guardar la configuración.');
+  const active=data.settings?.auto_enabled===true;$('#waAiAutoEnabled').checked=active;$('#waAiMode').value=active?'automatic':'approval';waAiUpdateAutomationBadge(active);
   if(active===enabled)metaStatus('Configuración guardada y verificada para '+channelLabel(g.provider)+'.');else throw new Error('La base de datos no confirmó el estado solicitado.');
  }
  async function generateMetaDraft(){
@@ -5298,13 +5301,15 @@ if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();a
   try{
    const {data:session,error:sessionError}=await db.auth.getSession();if(sessionError)throw sessionError;
    const agent=$('#waAiAgent')?.value||'commercial';
-   const {data:settings,error:settingsError}=await db.from('meta_agent_reply_settings').select('personality,tone,response_length,emoji_style,instructions,knowledge').eq('workspace_id',ws).eq('provider',g.provider).eq('agent_code',agent).maybeSingle();if(settingsError)throw settingsError;
+   if(!g.accountId)throw new Error('La conversación no tiene una cuenta de Meta asociada.');
+   const {data:settingsResult,error:settingsError}=await db.functions.invoke('meta-agent-settings',{body:{action:'load',workspace_id:ws,provider:g.provider,account_id:g.accountId,agent_code:agent}});if(settingsError)throw settingsError;if(settingsResult?.ok!==true)throw new Error(settingsResult?.detail||settingsResult?.error||'No se pudo leer la configuración.');const settings=settingsResult.settings;
    let transcript=g.messages.slice(-12).map(m=>`${m.direction==='inbound'?'CLIENTE':'SOMOS SOFTWARE'}: ${String(m.message_text||'[mensaje multimedia]').slice(0,700)}`).join('\n');if(transcript.length>3000)transcript=transcript.slice(-3000);
    const s=settings||{},prompt=`Responde como agente ${agent} de Somos Software para ${channelLabel(g.provider)}. Personalidad: ${s.personality||'professional'}. Tono: ${s.tone||'warm'}. Extensión: ${s.response_length||'balanced'}. Emojis: ${s.emoji_style||'moderate'}. Instrucciones: ${(s.instructions||'Atiende cordialmente y con precisión.').slice(0,1000)}. Conocimiento autorizado: ${(s.knowledge||'No inventes información no confirmada.').slice(0,1500)}. Responde en español de Chile, sin encabezados, sin inventar precios ni promesas.\n\nConversación:\n${transcript}\n\nÚltimo mensaje del cliente: ${String(inbound.message_text||'').slice(0,1200)}`.slice(0,7800);
    const ai=await nuvoraAiRequest('/v1/chat',{method:'POST',body:{workspace_id:ws,user_id:session?.session?.user?.id,message:prompt,agent_id:agent}});
    const draft=String(ai?.response||'').trim();if(!draft)throw new Error('NUVORA AI no devolvió una respuesta.');
-   const {error:insertError}=await db.from('meta_ai_messages').insert({workspace_id:ws,company_id:inbound.company_id||null,account_id:g.accountId,connection_id:g.connectionId,provider:g.provider,external_conversation_id:g.externalId,external_message_id:`draft:${inbound.external_message_id||inbound.id}:${Date.now()}`,direction:'outbound',sender_id:inbound.recipient_id,recipient_id:inbound.sender_id,message_text:draft,status:'draft',ai_conversation_id:ai.conversation_id||null,metadata:{source:'manual_ai_draft',inbound_message_id:inbound.id,agent_code:agent}});
-   if(insertError)throw insertError;metaStatus('Borrador generado y guardado. No se ha enviado.');await loadDrafts(g);
+   const {data:saveResult,error:saveError}=await db.functions.invoke('meta-ai-draft-save',{body:{workspace_id:ws,provider:g.provider,account_id:g.accountId,external_conversation_id:g.externalId,inbound_message_id:inbound.id,message_text:draft,agent_code:agent,ai_conversation_id:ai.conversation_id||null}});
+   if(saveError)throw saveError;if(!saveResult?.ok)throw new Error(saveResult?.error||'No se pudo guardar el borrador.');
+   metaStatus('Borrador generado y guardado de forma segura. No se ha enviado.');await loadDrafts(g);
   }finally{button.disabled=false;}
  }
  async function loadDrafts(g=selected()){
@@ -5344,7 +5349,7 @@ if(CRMStore.authenticated){await waAiLoadAgentSettings();await startRealtime();a
   if(e.target.closest('#waAiRefreshDrafts')){const g=selected();if(g?.provider!=='whatsapp'){try{await loadDrafts(g)}catch(err){metaStatus(err.message,true)}return}}
   if(e.target.closest('#waAiSaveSettings')){const g=selected();if(g?.provider!=='whatsapp'){try{await saveMetaSettings()}catch(err){metaStatus('No se pudo guardar: '+err.message,true)}return}}
   const draft=e.target.closest('[data-meta-draft]');if(draft){const g=selected(),id=draft.dataset.metaDraft,text=draft.querySelector('[data-meta-draft-text]')?.value?.trim();if(e.target.closest('[data-meta-use]')){$('#nvMcReply').value=text||'';metaStatus('Borrador cargado en el compositor.');return}if(e.target.closest('[data-meta-reject]')){const {error}=await client().from('meta_ai_messages').update({status:'rejected'}).eq('id',id).eq('workspace_id',workspace());if(error)metaStatus(error.message,true);else await loadDrafts(g);return}if(e.target.closest('[data-meta-send]')){try{if(!text)throw new Error('El borrador está vacío.');await sendMeta(g,text);const {error}=await client().from('meta_ai_messages').update({message_text:text,status:'sent',sent_at:new Date().toISOString(),metadata:{source:'approved_ai_draft'}}).eq('id',id).eq('workspace_id',workspace());if(error)throw error;metaStatus('Respuesta aprobada y enviada.');await load()}catch(err){metaStatus('No se pudo enviar: '+err.message,true)}return}}
-  if(e.target.closest('#nvMcSend')){const g=selected(),message=$('#nvMcReply').value.trim(),out=$('#nvMcComposeStatus');if(!g||!message){out.textContent='Selecciona una conversación y escribe una respuesta.';return}try{if(g.provider==='whatsapp'){$('#waTo').value=g.phone;$('#waMessage').value=message;await waSendMessage()}else await sendMeta(g,message);$('#nvMcReply').value='';out.textContent='Mensaje enviado.';await load()}catch(err){out.textContent='No se pudo enviar: '+err.message}}
+  if(e.target.closest('#nvMcSend')){const g=selected(),message=$('#nvMcReply').value.trim(),out=$('#nvMcComposeStatus');if(!g||!message){out.textContent='Selecciona una conversación y escribe una respuesta.';return}try{if(g.provider==='whatsapp'){const phone=waCleanPhone(g.phone||g.externalId);if(!phone)throw new Error('No se pudo identificar el número de WhatsApp de esta conversación.');await waSelectConversation(phone);waSelectedPhone=phone;$('#waTo').value=phone;$('#waMessage').value=message;await waSendMessage();$('#waMessage').value='';}else await sendMeta(g,message);$('#nvMcReply').value='';out.textContent='Mensaje enviado.';await load()}catch(err){out.textContent='No se pudo enviar: '+err.message}}
  });
  // Mantener el formulario original y sus IDs/listeners para WhatsApp; para Meta se reutilizan los mismos controles con persistencia por provider.
  const aiPanel=$('#waAiReplyPanel');if(aiPanel){$('#nvMcAiDrawer')?.appendChild(aiPanel);const details=aiPanel.querySelector('.wa-ai-settings');if(details)details.open=false;}
