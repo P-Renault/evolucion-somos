@@ -449,8 +449,9 @@ export const CRMStore={
   const{data,error}=await sb.from('crm_recurring_expenses').insert(payload).select().single();
   if(error){console.error('crm save recurring expense:',error);return{__error:true,message:error.message,code:error.code,details:error.details,hint:error.hint}}return data;
  },
- async generateDueRecurringExpenses(today=new Date().toISOString().slice(0,10)){
+ async generateDueRecurringExpenses(today=null){
   if(!sb||!authUser)return{created:0};
+  if(!today){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const dateParts=Object.fromEntries(parts.map(x=>[x.type,x.value]));today=`${dateParts.year}-${dateParts.month}-${dateParts.day}`;}
   const rules=await this.listRecurringExpenses();let created=0;
   const addPeriod=(date,frequency,interval)=>{
    const [y,m,d]=String(date).split('-').map(Number),n=Math.max(1,Number(interval)||1);let dt;
@@ -577,6 +578,9 @@ export const CRMStore={
     .on('postgres_changes',{event:'*',schema:'public',table:'crm_catalog'},payload=>callback({table:'crm_catalog',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'crm_quotes'},payload=>callback({table:'crm_quotes',payload}))
     .on('postgres_changes',{event:'*',schema:'public',table:'crm_sales'},payload=>callback({table:'crm_sales',payload}))
+    // NV-04: refresca indicadores, tablas y distribución ante cambios en gastos.
+    .on('postgres_changes',{event:'*',schema:'public',table:'crm_expenses'},payload=>callback({table:'crm_expenses',payload}))
+    .on('postgres_changes',{event:'*',schema:'public',table:'crm_recurring_expenses'},payload=>callback({table:'crm_recurring_expenses',payload}))
     .subscribe((status,error)=>{if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('CRM Realtime:',status,error)});
   return channel;
  },
