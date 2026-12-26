@@ -8,8 +8,12 @@ describe("NUVORA agent registry", () => {
     expect(Object.keys(AGENTS).sort()).toEqual([...EXPECTED_IDS].sort());
   });
 
-  it("keeps every agent read-only in this phase", () => {
-    for (const agent of Object.values(AGENTS)) expect(agent.permissions).toEqual(["context:read"]);
+  it("grants cross-module read capability while keeping the registry non-writing", () => {
+    for (const agent of Object.values(AGENTS)) {
+      expect(agent.permissions).toContain("context:read");
+      expect(agent.permissions).toContain("modules:read");
+      expect(agent.permissions).not.toContain("modules:write");
+    }
   });
 
   it("filters the public catalog to the effective allowed IDs", () => {
