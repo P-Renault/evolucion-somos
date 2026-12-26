@@ -4349,15 +4349,19 @@ async function renderExpenses(){
  const monthInput=$('#expenseMonth');
  if(monthInput&&!monthInput.value)monthInput.value=expenseLocalDate().slice(0,7);
  try{await CRMStore.generateDueRecurringExpenses?.()}catch(err){console.error('NV-04 generación recurrentes:',err);}
+ // Reconsultar reglas directamente para que la proyección no use datos anteriores en caché.
+ recurringExpenseCache=await CRMStore.listRecurringExpenses?.()||[];
  await renderRecurringExpenses();
+ // Los KPI, el informe y la tabla se alimentan de la misma lectura actualizada.
  expenseRowsCache=await CRMStore.listExpenses?.()||[];
  const month=monthInput?.value||expenseLocalDate().slice(0,7);
  const category=$('#expenseCategory')?.value||'',status=$('#expenseStatus')?.value||'',q=($('#expenseSearch')?.value||'').toLowerCase().trim();
  const excludedStatuses=['Anulado','Cancelado'];
  const monthRows=expenseRowsCache.filter(x=>String(x.expense_date||'').slice(0,7)===month&&!excludedStatuses.includes(String(x.status||'')));
- const rows=expenseRowsCache.filter(x=>String(x.expense_date||'').slice(0,7)===month&&!excludedStatuses.includes(String(x.status||''))&&(!category||x.category===category)&&(!status||x.status===status)&&(!q||[x.description,x.vendor_name,x.document_number,x.category].join(' ').toLowerCase().includes(q)));
+ const rows=expenseRowsCache.filter(x=>String(x.expense_date||'').slice(0,7)===month&&(!category||x.category===category)&&(!status||x.status===status)&&(!q||[x.description,x.vendor_name,x.document_number,x.category].join(' ').toLowerCase().includes(q)));
  const total=monthRows.reduce((n,x)=>n+Number(x.amount||0),0),paid=monthRows.filter(x=>x.status==='Pagado').reduce((n,x)=>n+Number(x.amount||0),0),pending=monthRows.filter(x=>x.status==='Pendiente').reduce((n,x)=>n+Number(x.amount||0),0);
- const projectedRules=recurringExpenseCache.filter(x=>x.status==='Activo');
+ const projectedRules=recurringExpenseCache.filter(x=>String(x.status||'').toLowerCase()==='activo');
+ // Mensual con intervalo 1 aporta 12 ocurrencias; intervalos mayores se respetan.
  const annualProjection=projectedRules.reduce((sum,x)=>sum+expenseAnnualizedAmount(x),0);
  const monthlyProjection=annualProjection/12;
  $('#expenseKpis').innerHTML=[[expenseMoney(total),'GASTOS REGISTRADOS DEL MES'],[expenseMoney(paid),'PAGADOS DEL MES'],[expenseMoney(pending),'PENDIENTES DEL MES'],[expenseMoney(monthlyProjection),'PROYECCIÓN MENSUAL'],[expenseMoney(annualProjection),'PROYECCIÓN ANUAL'],[monthRows.length,'MOVIMIENTOS DEL MES']].map(x=>`<div class="quote-kpi"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
