@@ -463,7 +463,7 @@ export const CRMStore={
     const{data:existing,error:lookupError}=await sb.from('crm_expenses').select('id').eq('recurring_expense_id',rule.id).eq('recurrence_period_date',due).limit(1);
     if(lookupError)throw new Error(lookupError.message||'No fue posible verificar el movimiento recurrente existente.');
     if(!existing?.length){
-     const payload={expense_date:due,due_date:due,description:rule.description,category:rule.category,expense_type:rule.expense_type||'Fijo',vendor_name:rule.vendor_name||null,amount:Number(rule.amount||0),currency:rule.currency||'CLP',payment_method:rule.payment_method||null,status:'Pendiente',notes:rule.notes||null,recurrence_frequency:rule.frequency||'Unico',recurrence_interval:Number(rule.interval_count||1),recurring_expense_id:rule.id,recurrence_period_date:due,created_by:authUser.id};
+     const payload={workspace_id:crmWorkspaceId,expense_date:due,due_date:due,description:rule.description,category:rule.category,expense_type:rule.expense_type||'Fijo',vendor_name:rule.vendor_name||null,amount:Number(rule.amount||0),currency:rule.currency||'CLP',payment_method:rule.payment_method||null,status:'Pendiente',notes:rule.notes||null,recurrence_frequency:rule.frequency||'Unico',recurrence_interval:Number(rule.interval_count||1),recurring_expense_id:rule.id,recurrence_period_date:due,created_by:authUser.id};
      const{error:insertError}=await sb.from('crm_expenses').insert(payload);
      if(insertError){
       // A concurrent render may have inserted this exact occurrence; verify before treating it as a failure.
@@ -487,12 +487,12 @@ export const CRMStore={
  },
  async listExpenses(){
   if(!sb||!authUser)return[];
-  const{data,error}=await sb.from('crm_expenses').select('*').order('expense_date',{ascending:false});
+  const{data,error}=await sb.from('crm_expenses').select('*').eq('workspace_id',crmWorkspaceId).order('expense_date',{ascending:false});
   if(error){console.warn('crm_expenses list:',error);return[]}return data||[];
  },
  async saveExpense(expense){
   if(!sb||!authUser)return null;
-  const payload={...expense,created_by:authUser.id};delete payload.id;
+  const payload={...expense,workspace_id:crmWorkspaceId,created_by:authUser.id};delete payload.id;
   const{data,error}=await sb.from('crm_expenses').insert(payload).select().single();
   if(error){console.warn('crm_expenses save:',error);return null}return data;
  },
@@ -525,12 +525,12 @@ export const CRMStore={
  },
  async listRecurringExpenses(){
   if(!sb||!authUser)return[];
-  const{data,error}=await sb.from('crm_recurring_expenses').select('*').order('next_run_date');
+  const{data,error}=await sb.from('crm_recurring_expenses').select('*').eq('workspace_id',crmWorkspaceId).order('next_run_date');
   if(error){console.warn('crm recurring expenses:',error);return[]}return data||[];
  },
  async saveRecurringExpense(rule){
   if(!sb||!authUser)return null;
-  const payload={...rule,created_by:authUser.id};delete payload.id;
+  const payload={...rule,workspace_id:crmWorkspaceId,created_by:authUser.id};delete payload.id;
   const{data,error}=await sb.from('crm_recurring_expenses').insert(payload).select().single();
   if(error){console.warn('crm save recurring expense:',error);return null}return data;
  },
