@@ -435,6 +435,56 @@ export const CRMStore={
   const{data,error}=await sb.storage.from('crm-document-files').createSignedUrl(row.file_path,300);
   if(error){console.warn('crm document file:',error);return null}return data?.signedUrl||null;
  },
+ async generateDueRecurringExpenses(today=null){
+  if(!sb||!authUser)return{created:0,checked:0};
+  if(!today){
+   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+   const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));today=`${p.year}-${p.month}-${p.day}`;
+  }
+  const rules=await this.listRecurringExpenses();let created=0,checked=0;
+  const addPeriod=(date,frequency,interval)=>{
+   const [y,m,d]=String(date).slice(0,10).split('-').map(Number),n=Math.max(1,Number(interval)||1);let dt;
+   if(frequency==='Semanal')dt=new Date(Date.UTC(y,m-1,d+7*n));
+   else if(frequency==='Quincenal')dt=new Date(Date.UTC(y,m-1,d+14*n));
+   else if(['Mensual','Trimestral','Semestral','Anual'].includes(frequency)){
+    const months=(frequency==='Mensual'?1:frequency==='Trimestral'?3:frequency==='Semestral'?6:12)*n;
+    const first=new Date(Date.UTC(y,m-1+months,1));
+    const lastDay=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
+    dt=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),Math.min(d,lastDay)));
+   }else return null;
+   return dt.toISOString().slice(0,10);
+  };
+  for(const rule of rules){
+   if(rule.status!=='Activo'||!rule.next_run_date)continue;
+   let due=String(rule.next_run_date).slice(0,10),loops=0;
+   while(due<=today&&loops<240&&(!rule.end_date||due<=String(rule.end_date).slice(0,10))){
+    checked++;
+    // Idempotency is enforced by checking the exact rule + occurrence date before inserting.
+    const{data:existing,error:lookupError}=await sb.from('crm_expenses').select('id').eq('recurring_expense_id',rule.id).eq('recurrence_period_date',due).limit(1);
+    if(lookupError)throw new Error(lookupError.message||'No fue posible verificar el movimiento recurrente existente.');
+    if(!existing?.length){
+     const payload={expense_date:due,due_date:due,description:rule.description,category:rule.category,expense_type:rule.expense_type||'Fijo',vendor_name:rule.vendor_name||null,amount:Number(rule.amount||0),currency:rule.currency||'CLP',payment_method:rule.payment_method||null,status:'Pendiente',notes:rule.notes||null,recurrence_frequency:rule.frequency||'Unico',recurrence_interval:Number(rule.interval_count||1),recurring_expense_id:rule.id,recurrence_period_date:due,created_by:authUser.id};
+     const{error:insertError}=await sb.from('crm_expenses').insert(payload);
+     if(insertError){
+      // A concurrent render may have inserted this exact occurrence; verify before treating it as a failure.
+      if(insertError.code!=='23505')throw new Error(insertError.message||'No fue posible generar el movimiento recurrente.');
+      const{data:concurrent,error:verifyError}=await sb.from('crm_expenses').select('id').eq('recurring_expense_id',rule.id).eq('recurrence_period_date',due).limit(1);
+      if(verifyError||!concurrent?.length)throw new Error(verifyError?.message||insertError.message);
+     }else created++;
+    }
+    const next=addPeriod(due,rule.frequency,rule.interval_count);
+    if(!next)break;
+    due=next;loops++;
+   }
+   if(loops>0){
+    const patch={next_run_date:due,updated_at:new Date().toISOString()};
+    if(rule.end_date&&due>String(rule.end_date).slice(0,10))patch.status='Finalizado';
+    const{error:updateError}=await sb.from('crm_recurring_expenses').update(patch).eq('id',rule.id);
+    if(updateError)throw new Error(updateError.message||'No fue posible actualizar la próxima fecha recurrente.');
+   }
+  }
+  return{created,checked};
+ },
  async listExpenses(){
   if(!sb||!authUser)return[];
   const{data,error}=await sb.from('crm_expenses').select('*').order('expense_date',{ascending:false});

@@ -2522,7 +2522,7 @@ body.crm-authenticated #view-intelligence .nuvora-ai-agent-select option{
 <script src="supabase-config.js?v=NV-07.3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="module">
-import { CRMStore } from './crm-data.js?v=NV-08.8.1';
+import { CRMStore } from './crm-data.js?v=NV-08.8.2';
 // Never retain credentials in the URL. Authentication remains exclusively through the login form.
 try{const url=new URL(window.location.href);if(url.searchParams.has('password')||url.searchParams.has('email')){url.searchParams.delete('password');url.searchParams.delete('email');window.history.replaceState({},document.title,url.pathname+url.search+url.hash);}}catch(_){}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -4355,7 +4355,7 @@ async function renderExpenses(){
  const category=$('#expenseCategory')?.value||'',status=$('#expenseStatus')?.value||'',q=($('#expenseSearch')?.value||'').toLowerCase().trim();
  const excludedStatuses=['Anulado','Cancelado'];
  const monthRows=expenseRowsCache.filter(x=>String(x.expense_date||'').slice(0,7)===month&&!excludedStatuses.includes(String(x.status||'')));
- const rows=expenseRowsCache.filter(x=>String(x.expense_date||'').slice(0,7)===month&&(!category||x.category===category)&&(!status||x.status===status)&&(!q||[x.description,x.vendor_name,x.document_number,x.category].join(' ').toLowerCase().includes(q)));
+ const rows=expenseRowsCache.filter(x=>String(x.expense_date||'').slice(0,7)===month&&!excludedStatuses.includes(String(x.status||''))&&(!category||x.category===category)&&(!status||x.status===status)&&(!q||[x.description,x.vendor_name,x.document_number,x.category].join(' ').toLowerCase().includes(q)));
  const total=monthRows.reduce((n,x)=>n+Number(x.amount||0),0),paid=monthRows.filter(x=>x.status==='Pagado').reduce((n,x)=>n+Number(x.amount||0),0),pending=monthRows.filter(x=>x.status==='Pendiente').reduce((n,x)=>n+Number(x.amount||0),0);
  const projectedRules=recurringExpenseCache.filter(x=>x.status==='Activo');
  const annualProjection=projectedRules.reduce((sum,x)=>sum+expenseAnnualizedAmount(x),0);
